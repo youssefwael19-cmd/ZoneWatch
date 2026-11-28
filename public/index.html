@@ -347,6 +347,7 @@
           <div class="grid quotes" id="quotes"></div>
           <div class="hint" id="pollHint">The server checks the market on its own. This page is just a viewer.</div>
           <div id="marketNote" class="strip" style="display:none;margin-top:10px"></div>
+          <div id="guardLine" class="hint" style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">Checking the daily loss guard…</div>
         </div>
 
         <div class="panel">
@@ -2726,16 +2727,30 @@ function renderMarketClock(data) {
 
   if (!note) return;
 
+  // Why alerts are held right now, apart from the loss guard. Worked out before
+  // the guard branches, because a guard that is off must not hide a reason that
+  // is still holding alerts: a closed market, quiet hours, a lab gate.
+  const heldSymbols = [...new Set(held.map((h) => h.symbol))].slice(0, 4).join(", ");
+  const holdReason = held.length
+    ? `${held[0].reason}${heldSymbols ? " — held: " + heldSymbols : ""}`
+    : open
+      ? null
+      : "the market is closed for the weekend";
+
   // The daily loss limit is the most common reason no new signal appears. The
   // server sent the reason all along but nothing printed it, so a stopped day
   // looked exactly like a broken signal engine.
   // The guard is a switch: while it is off nothing below can pause the day, and
-  // the banner says so with the button to arm it again.
+  // the banner says so with the button to arm it again. It still names whatever
+  // else is holding alerts, because off does not mean nothing is holding.
   if (data.guard && data.guard.enabled === false) {
     note.style.display = "";
     note.innerHTML = `<span style="color:var(--warn);font-weight:600">Loss guard off</span>` +
-      `<span style="flex:1">You switched the daily loss guard off, so neither the loss count nor the R limit will pause alerts. ` +
-      `Losses are still recorded and counted.</span>` +
+      `<span style="flex:1">Neither the loss count nor the R limit will pause alerts, and losses are still recorded and counted. ` +
+      (holdReason
+        ? `Alerts are still held back: ${holdReason}.`
+        : `Nothing else is holding alerts right now.`) +
+      `</span>` +
       `<button class="ghost tiny" id="guardOnBtn" title="Arm the daily loss guard again">Turn guard on</button>`;
     return;
   }
@@ -2746,22 +2761,59 @@ function renderMarketClock(data) {
     note.innerHTML = `<span style="color:var(--bad);font-weight:600">Signals paused</span>` +
       `<span style="flex:1">${data.guard.reason || data.blockReason || "the daily loss limit was hit"}` +
       (today.totalR != null ? ` (${today.totalR}R today)` : "") +
-      `. No new alerts until tomorrow; zones and prices are still tracked.</span>` +
+      `. No new alerts until tomorrow; zones and prices are still tracked.` +
+      (held.length && holdReason ? ` Also held: ${holdReason}.` : "") +
+      `</span>` +
       `<button class="ghost tiny" id="guardResetBtn" title="Forgive today's closed signals and resume alerts">Reset today</button>` +
       `<button class="ghost tiny" id="guardOffBtn" title="Turn the daily loss guard off until you turn it back on">Turn guard off</button>`;
     return;
   }
 
-  if (open && !held.length) {
+  if (!holdReason) {
     note.style.display = "none";
     return;
   }
 
-  const reason = held.length ? held[0].reason : "the market is closed for the weekend";
-  const symbolList = [...new Set(held.map((h) => h.symbol))].slice(0, 4).join(", ");
   note.style.display = "";
   note.innerHTML = `<span style="color:var(--warn);font-weight:600">Alerts paused</span>` +
-    `<span style="flex:1">${reason}${symbolList ? " — held: " + symbolList : ""}. Zones are still being tracked, so nothing is lost.</span>`;
+    `<span style="flex:1">${holdReason}. Zones are still being tracked, so nothing is lost.</span>`;
+}
+
+/**
+ * The guard switch, always visible on the Watch tab. It used to appear only
+ * inside the paused banner and in Settings, so an armed guard that had not
+ * tripped yet was invisible. This line shows its state, today's losses and R
+ * against the limits, and the switch itself.
+ */
+function renderGuardLine(data) {
+  const el = document.getElementById("guardLine");
+  if (!el) return;
+  const g = data.guard || {};
+  const st = g.state || {};
+  const t = data.trading || {};
+  const off = g.enabled === false;
+  const losses = Number(st.losses || 0);
+  const r = Number(st.totalR || 0);
+  const lossLimit = Number(t.dailyMaxLosses);
+  const rLimit = Number(t.dailyMaxLossR);
+  const hasLossLimit = Number.isFinite(lossLimit) && lossLimit > 0;
+  const hasRLimit = Number.isFinite(rLimit) && rLimit > 0;
+  const parts = [
+    off
+      ? `<span style="color:var(--warn);font-weight:600">Loss guard off</span>`
+      : `<span style="color:var(--demand);font-weight:600">Loss guard armed</span>`,
+    `<span>today ${losses} loss${losses === 1 ? "" : "es"}` +
+      `${!off && hasLossLimit ? ` of ${lossLimit}` : ""} · ${r > 0 ? "+" : ""}${r}R` +
+      `${!off && hasRLimit ? ` of −${rLimit}R` : ""}</span>`,
+  ];
+  if (off) parts.push(`<span>counted, not pausing</span>`);
+  else if (g.stop) parts.push(`<span style="color:var(--bad);font-weight:600">alerts paused today</span>`);
+  const on = !off;
+  el.innerHTML =
+    parts.join(" · ") +
+    `<button class="quiet tiny" id="${on ? "guardLineOffBtn" : "guardLineOnBtn"}" ` +
+    `title="${on ? "Turn the daily loss guard off until you turn it back on" : "Arm the daily loss guard again"}">` +
+    `${on ? "Turn off" : "Turn on"}</button>`;
 }
 
 function renderNewsBanner(data) {
@@ -2784,6 +2836,7 @@ async function refreshWatch() {
     const srcLabel = [...new Set((data.quotes || []).map(q => q.source))].join(" + ") || "demo";
     document.getElementById("providerPill").textContent = srcLabel;
     renderQuotes(data.quotes, data.nearest || {});
+    renderGuardLine(data);
     renderSignals(data.signals || [], data.signalStats);
     updateZoneHint();
     const ph = document.getElementById("pollHint");
@@ -4700,9 +4753,9 @@ document.getElementById("gatePass").addEventListener("keydown", (e) => {
 // back on) never needs a Settings unlock round trip.
 document.addEventListener("click", async (event) => {
   const id = event.target && event.target.id;
-  if (id !== "guardOffBtn" && id !== "guardOnBtn") return;
+  if (!["guardOffBtn", "guardOnBtn", "guardLineOffBtn", "guardLineOnBtn"].includes(id)) return;
   const btn = event.target;
-  const enable = id === "guardOnBtn";
+  const enable = id === "guardOnBtn" || id === "guardLineOnBtn";
   event.preventDefault();
   btn.disabled = true;
   btn.textContent = enable ? "Turning on…" : "Turning off…";
