@@ -5,15 +5,42 @@
  * limit for the day. This is a behaviour control, not a market view: the point
  * is to stop the kind of day where one bad session turns into five.
  *
- * The day is measured in UTC so it lines up with the rest of the app.
+ * The day is the trading session day, not the UTC calendar day. Trading runs
+ * from Sydney's open at 22:00 UTC through Tokyo, London and New York, so a day
+ * is [22:00 UTC, 22:00 UTC next evening). Counting calendar days split a run
+ * that crossed midnight into two fresh allowances, which is exactly the hole a
+ * daily limit is meant to close. 22:00 UTC is also the hour this app uses for
+ * the FX week, so the guard's day and the week's day agree.
  */
 
-function dayKey(date = new Date()) {
-  return date.toISOString().slice(0, 10);
+const DAY_MS = 86400000;
+/** 22:00 UTC: Sydney's open, and the anchor of this app's FX week. */
+const SESSION_DAY_START_HOUR = 22;
+
+/** The instant the current session day began (ms since epoch). */
+function sessionDayStart(now = new Date()) {
+  const start = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+    SESSION_DAY_START_HOUR
+  );
+  return now.getTime() >= start ? start : start - DAY_MS;
+}
+
+/** The session day, named for the UTC date it opened on. */
+function dayKey(now = new Date()) {
+  return new Date(sessionDayStart(now)).toISOString().slice(0, 10);
+}
+
+/** Did this signal close inside the session day that started at `start`? */
+function inSessionDay(closedAt, start) {
+  const t = Date.parse(closedAt);
+  return Number.isFinite(t) && t >= start && t < start + DAY_MS;
 }
 
 function todayState(history, now = new Date(), ignoredBefore) {
-  const key = dayKey(now);
+  const start = sessionDayStart(now);
   // A manual reset sets the instant the day's history stops counting. Signals
   // that close after it are counted again, so resetting does not disable the
   // guard — it only forgives what happened before the reset.
@@ -21,7 +48,7 @@ function todayState(history, now = new Date(), ignoredBefore) {
   const todays = (history || []).filter(
     (h) =>
       typeof h.closedAt === "string" &&
-      h.closedAt.slice(0, 10) === key &&
+      inSessionDay(h.closedAt, start) &&
       (!Number.isFinite(since) || Date.parse(h.closedAt) >= since)
   );
 
@@ -30,7 +57,11 @@ function todayState(history, now = new Date(), ignoredBefore) {
   const r = todays.reduce((a, h) => a + (h.rMultiple || 0), 0);
 
   return {
-    day: key,
+    day: dayKey(now),
+    // The window itself, so a readout can say which day it is counting.
+    from: new Date(start).toISOString(),
+    to: new Date(start + DAY_MS).toISOString(),
+    startHour: SESSION_DAY_START_HOUR,
     closed: todays.length,
     wins,
     losses,
@@ -91,7 +122,7 @@ const BASIS_NOTE =
   "The daily stop counts every resolved signal, delivered or withheld. A losing signal is still a loss when no alert went out.";
 
 function contributors(history, now = new Date(), ignoredBefore, journal) {
-  const key = dayKey(now);
+  const start = sessionDayStart(now);
   const since = ignoredBefore ? Date.parse(ignoredBefore) : NaN;
   const byId = new Map(
     (Array.isArray(journal) ? journal : []).filter((e) => e && e.id).map((e) => [e.id, e])
@@ -101,7 +132,7 @@ function contributors(history, now = new Date(), ignoredBefore, journal) {
     .filter(
       (h) =>
         typeof h.closedAt === "string" &&
-        h.closedAt.slice(0, 10) === key &&
+        inSessionDay(h.closedAt, start) &&
         (!Number.isFinite(since) || Date.parse(h.closedAt) >= since)
     )
     .map((h) => {
@@ -123,4 +154,13 @@ function contributors(history, now = new Date(), ignoredBefore, journal) {
     .sort((a, b) => String(a.closedAt).localeCompare(String(b.closedAt)));
 }
 
-module.exports = { check, todayState, dayKey, contributors, BASIS, BASIS_NOTE };
+module.exports = {
+  check,
+  todayState,
+  dayKey,
+  sessionDayStart,
+  contributors,
+  SESSION_DAY_START_HOUR,
+  BASIS,
+  BASIS_NOTE,
+};

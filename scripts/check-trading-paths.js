@@ -776,9 +776,9 @@ check("a broker closure reads as closed even when the calendar disagrees", () =>
 check("the daily guard is one switch that turns off both limits", () => {
   const now = new Date("2026-11-26T23:00:00.000Z");
   const history = [
-    { id: "a", symbol: "EURUSD", outcome: "loss", rMultiple: -1, closedAt: "2026-11-26T10:00:00.000Z" },
-    { id: "b", symbol: "BTCUSD", outcome: "loss", rMultiple: -1, closedAt: "2026-11-26T11:00:00.000Z" },
-    { id: "c", symbol: "AUDUSD", outcome: "loss", rMultiple: -1, closedAt: "2026-11-26T12:00:00.000Z" },
+    { id: "a", symbol: "EURUSD", outcome: "loss", rMultiple: -1, closedAt: "2026-11-26T22:05:00.000Z" },
+    { id: "b", symbol: "BTCUSD", outcome: "loss", rMultiple: -1, closedAt: "2026-11-26T22:20:00.000Z" },
+    { id: "c", symbol: "AUDUSD", outcome: "loss", rMultiple: -1, closedAt: "2026-11-26T22:45:00.000Z" },
   ];
 
   // Three losses and more than 2R down: armed, it stops.
@@ -809,17 +809,17 @@ check("the daily guard names the signals it counted", () => {
   assert.match(guard.BASIS_NOTE, /delivered or withheld/);
   const now = new Date("2026-11-26T23:00:00.000Z");
   const history = [
-    { id: "a", symbol: "EURUSD", side: "SELL", outcome: "loss", rMultiple: -1, closedAt: "2026-11-26T10:00:00.000Z" },
-    { id: "b", symbol: "BTCUSD", side: "BUY", outcome: "win", rMultiple: 0.6, closedAt: "2026-11-26T12:00:00.000Z" },
+    { id: "a", symbol: "EURUSD", side: "SELL", outcome: "loss", rMultiple: -1, closedAt: "2026-11-26T22:20:00.000Z" },
+    { id: "b", symbol: "BTCUSD", side: "BUY", outcome: "win", rMultiple: 0.6, closedAt: "2026-11-26T22:40:00.000Z" },
     { id: "c", symbol: "AUDUSD", side: "BUY", outcome: "loss", rMultiple: -1, closedAt: "2026-11-25T10:00:00.000Z" },
-    { id: "d", symbol: "GBPUSD", side: "SELL", outcome: "loss", rMultiple: -1, closedAt: "2026-11-26T09:00:00.000Z" },
+    { id: "d", symbol: "GBPUSD", side: "SELL", outcome: "loss", rMultiple: -1, closedAt: "2026-11-26T22:12:00.000Z" },
   ];
   const journal = [
     { id: "a", status: "held", heldReason: "no proven rule" },
     { id: "b", status: "sent" },
   ];
 
-  const rows = guard.contributors(history, now, "2026-11-26T09:30:00.000Z", journal);
+  const rows = guard.contributors(history, now, "2026-11-26T22:15:00.000Z", journal);
   assert.equal(rows.length, 2, "yesterday and pre-reset signals must not be counted");
   assert.equal(rows[0].symbol, "EURUSD");
   assert.equal(rows[0].delivered, false);
@@ -835,6 +835,54 @@ check("the daily guard names the signals it counted", () => {
   const unknown = guard.contributors(history, now, null, []);
   assert.equal(unknown[0].delivered, null);
   assert.equal(unknown.length, 3, "today's three closed signals should be listed");
+});
+
+check("the daily guard counts the session day, not the UTC calendar day", () => {
+  // The trading day opens at 22:00 UTC, so 23:30 and 00:15 are the same day.
+  const now = new Date("2026-11-27T01:00:00.000Z");
+  const history = [
+    { id: "a", symbol: "EURUSD", outcome: "loss", rMultiple: -1, closedAt: "2026-11-26T23:30:00.000Z" },
+    { id: "b", symbol: "XAUUSD", outcome: "loss", rMultiple: -1, closedAt: "2026-11-27T00:15:00.000Z" },
+    { id: "c", symbol: "NASDAQ", outcome: "loss", rMultiple: -0.5, closedAt: "2026-11-27T00:45:00.000Z" },
+    // 21:30 UTC belongs to the previous session day, whatever the date says.
+    { id: "d", symbol: "GBPUSD", outcome: "loss", rMultiple: -1, closedAt: "2026-11-26T21:30:00.000Z" },
+  ];
+
+  const acrossMidnight = guard.check({ history, maxLosses: 3, maxLossR: 99, now });
+  assert.equal(acrossMidnight.state.losses, 3, "the midnight split must not drop or add signals");
+  assert.equal(acrossMidnight.stop, true, "three losses inside one session day stop it");
+  assert.equal(acrossMidnight.state.startHour, 22);
+  assert.equal(acrossMidnight.state.day, "2026-11-26", "named for the UTC date the session opened");
+  assert.equal(acrossMidnight.state.from, "2026-11-26T22:00:00.000Z");
+
+  // The day key turns over at 22:00 UTC, not at midnight.
+  assert.equal(guard.dayKey(new Date("2026-11-26T23:30:00.000Z")), "2026-11-26");
+  assert.equal(guard.dayKey(new Date("2026-11-27T00:15:00.000Z")), "2026-11-26");
+  assert.equal(guard.dayKey(new Date("2026-11-27T21:59:00.000Z")), "2026-11-26");
+  assert.equal(guard.dayKey(new Date("2026-11-27T22:00:00.000Z")), "2026-11-27");
+
+  // Calendar midnight on its own hands out no fresh allowance: the limit that
+  // was reached at 23:30 is still reached at 01:00.
+  const twoLosses = [
+    { id: "a", symbol: "EURUSD", outcome: "loss", rMultiple: -1, closedAt: "2026-11-26T23:30:00.000Z" },
+    { id: "b", symbol: "XAUUSD", outcome: "loss", rMultiple: -1, closedAt: "2026-11-27T00:15:00.000Z" },
+  ];
+  const afterMidnight = guard.check({ history: twoLosses, maxLosses: 2, maxLossR: 99, now });
+  assert.equal(afterMidnight.state.losses, 2);
+  assert.equal(afterMidnight.stop, true, "a limit reached before midnight still holds after it");
+  assert.equal(afterMidnight.state.day, "2026-11-26");
+
+  // The next session day starts empty, and the switch still means off.
+  const nextSession = guard.check({ history, maxLosses: 3, maxLossR: 2, now: new Date("2026-11-27T22:05:00.000Z") });
+  assert.equal(nextSession.state.losses, 0, "a new session day starts with a clean count");
+  assert.equal(nextSession.stop, false);
+  const off = guard.check({ history, maxLosses: 3, maxLossR: 2, enabled: false, now });
+  assert.equal(off.stop, false);
+  assert.equal(off.state.losses, 3, "off still reports the same day's losses");
+
+  // Contributors use the same window, so the audit cannot disagree with the stop.
+  const rows = guard.contributors(history, now, null, []);
+  assert.deepEqual(rows.map((r) => r.symbol), ["EURUSD", "XAUUSD", "NASDAQ"]);
 });
 
 check("the track record splits by what became of the alert", () => {

@@ -578,6 +578,14 @@ while signals are paused, "Turn guard on" while it is off — next to "Reset
 today", which stays the right action if you only want to forgive the losses
 that have already closed.
 
+The guard's day is the **trading session day**, not the UTC calendar day: a day
+opens at 22:00 UTC (Sydney's open, the same hour the FX week starts here) and
+runs to 22:00 UTC the next evening. Counting calendar days split a run across
+midnight into two fresh allowances, so three losses at 23:00 and three more at
+00:30 used to read as two quiet-ish days instead of one bad one. `guard.state`
+now carries the window it counted (`from`, `to`, `startHour`) as well as the
+`day` it is named for — the UTC date the session opened on.
+
 ### How it decides to trade at all
 
 Three answers, in order, and each one says which it gave:

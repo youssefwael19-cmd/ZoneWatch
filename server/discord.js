@@ -542,7 +542,7 @@ async function sendDailyGuard(guard) {
       embeds: [
         {
           title: "🛑 Daily loss limit reached",
-          description: `${guard.reason}\n\nSignal alerts are paused until the next UTC day. Walk away; the market will still be here tomorrow.`,
+          description: `${guard.reason}\n\nSignal alerts are paused until the next session day (22:00 UTC). Walk away; the market will still be here tomorrow.`,
           color: COLORS.inside,
           fields: [
             { name: "Closed today", value: String(guard.state.closed), inline: true },

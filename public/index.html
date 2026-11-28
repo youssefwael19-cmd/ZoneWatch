@@ -1129,7 +1129,8 @@
       <div class="hint" id="guardHint">
         One switch for both limits. Turned off, neither limit pauses alerts, however many losses close, and it stays off until you
         turn it back on — there is no automatic re-arm. This box saves the moment you click it; the dashboard banner has the same
-        switch without opening Settings.
+        switch without opening Settings. Limits count the trading session day (22:00 UTC to 22:00 UTC), so a run that crosses
+        midnight is one day, not two.
       </div>
       <div style="margin-top:10px">
         <label>Minimum confluence to issue a signal (0–5)</label>
@@ -2761,7 +2762,7 @@ function renderMarketClock(data) {
     note.innerHTML = `<span style="color:var(--bad);font-weight:600">Signals paused</span>` +
       `<span style="flex:1">${data.guard.reason || data.blockReason || "the daily loss limit was hit"}` +
       (today.totalR != null ? ` (${today.totalR}R today)` : "") +
-      `. No new alerts until tomorrow; zones and prices are still tracked.` +
+      `. No new alerts until the next session day (22:00 UTC); zones and prices are still tracked.` +
       (held.length && holdReason ? ` Also held: ${holdReason}.` : "") +
       `</span>` +
       `<button class="ghost tiny" id="guardResetBtn" title="Forgive today's closed signals and resume alerts">Reset today</button>` +
@@ -2798,11 +2799,16 @@ function renderGuardLine(data) {
   const rLimit = Number(t.dailyMaxLossR);
   const hasLossLimit = Number.isFinite(lossLimit) && lossLimit > 0;
   const hasRLimit = Number.isFinite(rLimit) && rLimit > 0;
+  // The limits count the trading session day, so say which one this is.
+  const startHour = Number.isFinite(Number(st.startHour)) ? Number(st.startHour) : 22;
+  const dayTitle =
+    `Trading session day: ${String(startHour).padStart(2, "0")}:00 UTC to the same time the next evening` +
+    ` — a run that crosses midnight counts as one day`;
   const parts = [
     off
       ? `<span style="color:var(--warn);font-weight:600">Loss guard off</span>`
       : `<span style="color:var(--demand);font-weight:600">Loss guard armed</span>`,
-    `<span>today ${losses} loss${losses === 1 ? "" : "es"}` +
+    `<span title="${dayTitle}">today ${losses} loss${losses === 1 ? "" : "es"}` +
       `${!off && hasLossLimit ? ` of ${lossLimit}` : ""} · ${r > 0 ? "+" : ""}${r}R` +
       `${!off && hasRLimit ? ` of −${rLimit}R` : ""}</span>`,
   ];
