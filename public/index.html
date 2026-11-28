@@ -1121,6 +1121,15 @@
         <label>Stop after losing this much R in a day</label>
         <input id="maxLossR" type="number" min="0" step="0.5" placeholder="2" />
       </div>
+      <label class="row" style="margin-top:14px;text-transform:none;letter-spacing:0;font-size:13px">
+        <input type="checkbox" id="guardBox" style="width:auto;margin-right:8px" checked />
+        Daily loss guard — pause alerts when either limit above is hit
+      </label>
+      <div class="hint" id="guardHint">
+        One switch for both limits. Turned off, neither limit pauses alerts, however many losses close, and it stays off until you
+        turn it back on — there is no automatic re-arm. This box saves the moment you click it; the dashboard banner has the same
+        switch without opening Settings.
+      </div>
       <div style="margin-top:10px">
         <label>Minimum confluence to issue a signal (0–5)</label>
         <input id="minConf" type="number" min="0" max="5" step="1" placeholder="3" />
@@ -2720,6 +2729,17 @@ function renderMarketClock(data) {
   // The daily loss limit is the most common reason no new signal appears. The
   // server sent the reason all along but nothing printed it, so a stopped day
   // looked exactly like a broken signal engine.
+  // The guard is a switch: while it is off nothing below can pause the day, and
+  // the banner says so with the button to arm it again.
+  if (data.guard && data.guard.enabled === false) {
+    note.style.display = "";
+    note.innerHTML = `<span style="color:var(--warn);font-weight:600">Loss guard off</span>` +
+      `<span style="flex:1">You switched the daily loss guard off, so neither the loss count nor the R limit will pause alerts. ` +
+      `Losses are still recorded and counted.</span>` +
+      `<button class="ghost tiny" id="guardOnBtn" title="Arm the daily loss guard again">Turn guard on</button>`;
+    return;
+  }
+
   if (data.guard && data.guard.stop) {
     const today = data.guard.state || {};
     note.style.display = "";
@@ -2727,7 +2747,8 @@ function renderMarketClock(data) {
       `<span style="flex:1">${data.guard.reason || data.blockReason || "the daily loss limit was hit"}` +
       (today.totalR != null ? ` (${today.totalR}R today)` : "") +
       `. No new alerts until tomorrow; zones and prices are still tracked.</span>` +
-      `<button class="ghost tiny" id="guardResetBtn" title="Forgive today's closed signals and resume alerts">Reset today</button>`;
+      `<button class="ghost tiny" id="guardResetBtn" title="Forgive today's closed signals and resume alerts">Reset today</button>` +
+      `<button class="ghost tiny" id="guardOffBtn" title="Turn the daily loss guard off until you turn it back on">Turn guard off</button>`;
     return;
   }
 
@@ -3422,6 +3443,8 @@ function paintTrading(t) {
   set("maxLosses", t.dailyMaxLosses);
   set("maxLossR", t.dailyMaxLossR);
   set("minConf", t.minConfluence);
+  const gb = document.getElementById("guardBox");
+  if (gb) gb.checked = t.guardEnabled !== false;
   const bb = document.getElementById("blackoutBox");
   if (bb) bb.checked = t.newsBlackout !== false;
   const mb = document.getElementById("mtfBox");
@@ -3754,6 +3777,7 @@ document.getElementById("saveTrading").addEventListener("click", async () => {
     dailyMaxLosses: num("maxLosses"),
     dailyMaxLossR: num("maxLossR"),
     minConfluence: num("minConf"),
+    guardEnabled: document.getElementById("guardBox").checked,
     newsBlackout: document.getElementById("blackoutBox").checked,
     mtfFilter: document.getElementById("mtfBox").checked,
   };
@@ -4670,6 +4694,59 @@ document.getElementById("pwSave").addEventListener("click", async () => {
 
 document.getElementById("gatePass").addEventListener("keydown", (e) => {
   if (e.key === "Enter") document.getElementById("gateLogin").click();
+});
+
+// The guard switch, reachable from the dashboard banner so turning it off (or
+// back on) never needs a Settings unlock round trip.
+document.addEventListener("click", async (event) => {
+  const id = event.target && event.target.id;
+  if (id !== "guardOffBtn" && id !== "guardOnBtn") return;
+  const btn = event.target;
+  const enable = id === "guardOnBtn";
+  event.preventDefault();
+  btn.disabled = true;
+  btn.textContent = enable ? "Turning on…" : "Turning off…";
+  try {
+    await api("/api/guard/enabled", {
+      method: "POST",
+      body: JSON.stringify({ enabled: enable }),
+    });
+    const box = document.getElementById("guardBox");
+    if (box) box.checked = enable;
+    refreshWatch();
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = /unlock|password/i.test(err.message)
+      ? "Unlock Settings to change the guard"
+      : "Could not change the guard";
+  }
+});
+
+// The same switch as a checkbox in Settings: saving on change is what makes it
+// a switch rather than a preference that has to be re-saved every day.
+document.addEventListener("change", async (event) => {
+  if (!event.target || event.target.id !== "guardBox") return;
+  const box = event.target;
+  const hint = document.getElementById("guardHint");
+  const enable = box.checked;
+  if (hint) hint.textContent = "Saving…";
+  try {
+    const res = await fetch("/api/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ trading: { guardEnabled: enable } }),
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "Could not save");
+    if (hint)
+      hint.textContent = enable
+        ? "Daily loss guard on. Either limit stops alerts for the rest of the UTC day."
+        : "Daily loss guard off. No limit will pause alerts until you switch it back on.";
+    refreshWatch();
+  } catch (err) {
+    box.checked = !enable;
+    if (hint) hint.textContent = /unlock|password/i.test(err.message) ? "Unlock Settings to change the guard." : err.message;
+  }
 });
 
 document.addEventListener("click", async (event) => {

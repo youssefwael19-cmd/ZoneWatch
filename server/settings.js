@@ -188,6 +188,8 @@ function getTradingConfig() {
     newsBlackout: c.newsBlackout !== false,
     blackoutMinutes: num(c.blackoutMinutes, 15, 1),
     mtfFilter: c.mtfFilter !== false,
+    // One switch for the whole daily stop. Off means neither limit applies.
+    guardEnabled: c.guardEnabled !== false,
     dailyMaxLosses: num(c.dailyMaxLosses, 3, 0),
     dailyMaxLossR: num(c.dailyMaxLossR, 2, 0),
     // Measured in research/confluence_test.js: requiring a higher score did not
@@ -207,6 +209,7 @@ function setTradingConfig(patch) {
     if (patch.riskPercent != null) next.riskPercent = Math.max(0, Number(patch.riskPercent) || 0);
     if (patch.blackoutMinutes != null)
       next.blackoutMinutes = Math.max(1, Number(patch.blackoutMinutes) || 15);
+    if (patch.guardEnabled != null) next.guardEnabled = Boolean(patch.guardEnabled);
     if (patch.dailyMaxLosses != null)
       next.dailyMaxLosses = Math.max(0, Number(patch.dailyMaxLosses) || 0);
     if (patch.dailyMaxLossR != null)

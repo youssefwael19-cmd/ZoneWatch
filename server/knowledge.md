@@ -62,6 +62,6 @@ timeframe or rule set, means held — never allowed by default.
 - Alerts are grouped: zones, signals, results to alerts; calendar, sessions and
   market open/close to news; weekly recap to recap.
 - News blackout suppresses signals within 15 minutes of high-impact USD events.
-- Daily guard stops signals after 3 losses or -2R in a day.
+- Daily guard stops signals after 3 losses or -2R in a day. It is one switch (`guardEnabled`): off means neither limit applies and nothing re-arms it on its own.
 - Correlation guard skips an alert if a correlated market alerted in 45 minutes.
 - Quiet hours suppress Discord delivery but not tracking.

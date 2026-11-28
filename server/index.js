@@ -710,6 +710,7 @@ async function buildSnapshot() {
     maxLosses: trading.dailyMaxLosses,
     maxLossR: trading.dailyMaxLossR,
     ignoredBefore: guardResetAt,
+    enabled: trading.guardEnabled !== false,
   });
 
   const blockSignals = blackout.active || guard.stop;
@@ -2576,6 +2577,9 @@ app.get("/api/audit", async (_req, res) => {
             return {
               stop: Boolean(snap.guard.stop),
               reason: snap.guard.reason || null,
+              // Whether the stop is armed at all. Off means both limits are
+              // ignored, so a stop can never be reported while it is off.
+              enabled: snap.guard.enabled !== false,
               state: snap.guard.state || null,
               // The policy the stop applies, stated in the output rather than
               // left to be inferred: withheld losses count toward the limit.
@@ -2991,6 +2995,27 @@ app.post("/api/guard/reset", (req, res) => {
   snapshotAt = 0;
   persistState();
   res.json({ ok: true, resetAt: guardResetAt });
+});
+
+/*
+ * Switch the daily loss guard on or off.
+ *
+ * One switch for both limits (loss count and R). Off is off: the guard stops
+ * tripping, and nothing re-arms it on its own. The day's losses are still
+ * counted and reported, so turning it back on reflects the same day honestly.
+ * A body of `{ enabled: false }` turns it off; without one it flips.
+ */
+app.post("/api/guard/enabled", (req, res) => {
+  const body = req.body || {};
+  const current = settings.getTradingConfig();
+  const next = settings.setTradingConfig({
+    guardEnabled: body.enabled == null ? current.guardEnabled === false : Boolean(body.enabled),
+  });
+  // Re-arming after a limit hit must be able to warn again; disarming clears it.
+  guardSentDay = null;
+  snapshotAt = 0;
+  persistState();
+  res.json({ ok: true, enabled: next.guardEnabled, trading: next });
 });
 
 app.get("/api/news", async (_req, res) => {

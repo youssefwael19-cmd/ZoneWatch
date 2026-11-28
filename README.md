@@ -564,6 +564,20 @@ Withholding an alert is not a way around the limit — a strategy that loses on
 paper is still losing — and the contributor list makes a stop built only from
 withheld signals visible as exactly that.
 
+The guard is **one switch**, and off is off. `trading.guardEnabled` (the
+"Daily loss guard" checkbox in Settings, saved the moment it is clicked) turns
+**both** limits off — the loss count and the R limit — and nothing re-arms it:
+it stays off until you turn it back on. This matters because setting the loss
+count to 0 on its own always left the R limit in place, so the day kept stopping
+itself and "off" looked like it had turned back on. While it is off no stop is
+reported anywhere (`/api/audit` says `gates.guard.enabled: false`), but the day's
+losses are still counted and shown, so switching it back on measures the same
+day honestly. `POST /api/guard/enabled` with `{"enabled": false}` (or `true`)
+is the switch; the dashboard banner carries it as a button — "Turn guard off"
+while signals are paused, "Turn guard on" while it is off — next to "Reset
+today", which stays the right action if you only want to forgive the losses
+that have already closed.
+
 ### How it decides to trade at all
 
 Three answers, in order, and each one says which it gave:

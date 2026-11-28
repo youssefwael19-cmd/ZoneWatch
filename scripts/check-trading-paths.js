@@ -773,6 +773,37 @@ check("a broker closure reads as closed even when the calendar disagrees", () =>
   assert.deepEqual(market.openState("NASDAQ", false, null), { open: false, closedBy: "calendar" });
 });
 
+check("the daily guard is one switch that turns off both limits", () => {
+  const now = new Date("2026-11-26T23:00:00.000Z");
+  const history = [
+    { id: "a", symbol: "EURUSD", outcome: "loss", rMultiple: -1, closedAt: "2026-11-26T10:00:00.000Z" },
+    { id: "b", symbol: "BTCUSD", outcome: "loss", rMultiple: -1, closedAt: "2026-11-26T11:00:00.000Z" },
+    { id: "c", symbol: "AUDUSD", outcome: "loss", rMultiple: -1, closedAt: "2026-11-26T12:00:00.000Z" },
+  ];
+
+  // Three losses and more than 2R down: armed, it stops.
+  const armed = guard.check({ history, maxLosses: 3, maxLossR: 2, now });
+  assert.equal(armed.stop, true);
+  assert.equal(armed.enabled, true);
+  assert.match(armed.reason, /3 losing signals/);
+
+  // Turning the loss count to 0 used to leave the R limit free to trip anyway.
+  const countOff = guard.check({ history, maxLosses: 0, maxLossR: 2, now });
+  assert.equal(countOff.stop, true, "the R limit still stops on its own");
+
+  // Off means off, for both limits, and it stays off with no reset needed.
+  const off = guard.check({ history, maxLosses: 3, maxLossR: 2, enabled: false, now });
+  assert.equal(off.stop, false);
+  assert.equal(off.reason, null);
+  assert.equal(off.enabled, false);
+  // The day is still measured, so the readout does not lose the losses.
+  assert.equal(off.state.losses, 3);
+  assert.equal(off.state.totalR, -3);
+
+  // Default is armed: a caller that forgets the flag keeps the old behaviour.
+  assert.equal(guard.check({ history, maxLosses: 3, maxLossR: 2, now }).enabled, true);
+});
+
 check("the daily guard names the signals it counted", () => {
   assert.equal(guard.BASIS, "all-resolved", "the stop counts withheld signals too");
   assert.match(guard.BASIS_NOTE, /delivered or withheld/);

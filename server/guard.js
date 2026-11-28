@@ -41,16 +41,25 @@ function todayState(history, now = new Date(), ignoredBefore) {
 /**
  * @returns {{ stop: boolean, reason: string|null, state: object }}
  */
-function check({ history, maxLosses, maxLossR, ignoredBefore, now = new Date() }) {
+function check({ history, maxLosses, maxLossR, ignoredBefore, enabled = true, now = new Date() }) {
   const state = todayState(history, now, ignoredBefore);
   const lossLimit = Number(maxLosses);
   const rLimit = Number(maxLossR);
+
+  // The guard is one switch, not two half-switches. Turning it off has to stop
+  // both limits: previously setting the loss count to 0 still left the R limit
+  // in place, so the day kept stopping itself and "off" looked like it had
+  // turned back on. Losses are still counted and reported while it is off.
+  if (enabled === false) {
+    return { stop: false, reason: null, state, enabled: false };
+  }
 
   if (Number.isFinite(lossLimit) && lossLimit > 0 && state.losses >= lossLimit) {
     return {
       stop: true,
       reason: `${state.losses} losing signals today (limit ${lossLimit}). Stop trading for today.`,
       state,
+      enabled: true,
     };
   }
 
@@ -59,10 +68,11 @@ function check({ history, maxLosses, maxLossR, ignoredBefore, now = new Date() }
       stop: true,
       reason: `Down ${Math.abs(state.totalR)}R today (limit ${rLimit}R). Stop trading for today.`,
       state,
+      enabled: true,
     };
   }
 
-  return { stop: false, reason: null, state };
+  return { stop: false, reason: null, state, enabled: true };
 }
 
 /**
