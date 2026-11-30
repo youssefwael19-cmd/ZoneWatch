@@ -437,6 +437,22 @@ on, plus the count — because a provider can answer a range request with far le
 history than the range implies. The dashboard shows it as `data from → to`, so a
 "2y" study on three months of bars cannot pass for two years.
 
+### Where the 15m series comes from
+
+Yahoo answers a 15m request with 60 days and refuses anything longer, and 60
+days of 15m is 7–31 trades. A gate that needs 100 trades could never be reached
+on it, so no market could ever prove itself — every verdict said "not enough
+trades" no matter how the rule performed. The 15m entry series therefore comes
+from Deriv whenever Yahoo is the pick: it serves about a year of 15m (24,000 bars
+once the weekend is gone), which measures 110–120 trades per market. The FX pairs
+and spot gold move; the index and crypto rows stay on Yahoo, because Deriv's OTC
+index trades different hours from the cash `^NDX` the watcher quotes and its
+crypto series is a different market. The lab refuses a verdict measured on a
+series the watcher does not trade, so the watcher reads the same series —
+`/api/candle-feeds` names it, with a `note` giving the reason. Choosing Yahoo
+explicitly in Settings still means 60 days, and the lab then reports a short
+sample instead of pretending otherwise.
+
 `/api/lab` reports that state in `pending`: one row per market with no usable
 verdict, the `reason` (for example `entry series changed (60d/yahoo → 1y/deriv)`,
 `rules changed (...)`, `never measured`), `open` for whether the market is

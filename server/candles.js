@@ -44,6 +44,28 @@ const INSTRUMENTS = {
   "BTC-USD": { deriv: "cryBTCUSD" },
 };
 
+// Yahoo caps every intraday interval at 60 days of history. That is short enough
+// to test a 15m rule (the lab measured 7-31 trades on it) but nowhere near the
+// 100 trades its gate asks for, and asking Yahoo for a year of 15m is refused
+// outright. Deriv serves about a year of 15m for these tickers, and each one is
+// the same instrument the app already quotes, so a 15m entry series comes from
+// there whenever Yahoo is the pick. The index and crypto rows are deliberately
+// absent: Deriv's OTC index trades different hours from the cash ^NDX the
+// watcher compares zones against, and its crypto series is not the Yahoo market.
+// The lab refuses a verdict measured on one series while another is traded, so
+// this applies to the watcher and the lab together, not to the lab alone.
+const DEEP_15M = new Set([
+  "GC=F",
+  "EURUSD=X",
+  "GBPUSD=X",
+  "USDJPY=X",
+  "AUDUSD=X",
+  "USDCAD=X",
+  "USDCHF=X",
+  "AUDJPY=X",
+  "NZDJPY=X",
+]);
+
 const OANDA_BASE = {
   practice: "https://api-fxpractice.oanda.com",
   live: "https://api-fxtrade.oanda.com",
@@ -95,7 +117,18 @@ const RANGE_DAYS = {
 };
 
 const OANDA_MAX_PAGES = 8;
-const DERIV_MAX_PAGES = 16;
+// A year of 15m is about 24,000 bars once the weekend is gone: 18 pages at
+// Deriv's page size, so the old 16 stopped short of a full year.
+const DERIV_MAX_PAGES = 24;
+// Deriv rate-limits long history pulls ("ticks_history_expensive"). Asking one
+// page every 300ms measured clean: three markets in a row each returned their
+// full year. Asking back to back does not.
+const DERIV_PAGE_GAP_MS = 300;
+// Deriv's throttle on long history runs for a minute or so, so the retries
+// have to outlast it: 3s, 6s, 9s and 12s (30s in total) rather than a couple of
+// quick tries that give up inside the window.
+const DERIV_RATE_LIMIT_RETRIES = 4;
+const DERIV_RATE_LIMIT_BACKOFF_MS = 3000;
 
 const cache = new Map();
 const warned = new Set();
@@ -116,6 +149,9 @@ function rememberSeries(ticker, interval, range, configured, used, bars, extra =
     range,
     configuredProvider: configured.source,
     configuredSymbol: configured.symbol || ticker,
+    // Why the configured source is not simply what the setting names, e.g. a
+    // 15m series that had to leave Yahoo for a feed with the history.
+    configuredNote: configured.note || null,
     provider: used.source,
     providerSymbol: used.symbol || ticker,
     fallback: Boolean(used.fallback),
@@ -266,14 +302,25 @@ function candleProviderInfo() {
  * token is saved, Yahoo otherwise. The other values are explicit choices, so
  * nobody silently switches a market to a feed they did not ask for.
  */
-function sourceFor(ticker) {
+function sourceFor(ticker, interval = null) {
   const choice = candleProvider();
   const row = INSTRUMENTS[ticker];
   if (!row || choice === "yahoo") return { source: "yahoo" };
 
-  const wanted = choice === "auto" ? (oandaConfig() ? "oanda" : "yahoo") : choice;
+  let wanted = choice === "auto" ? (oandaConfig() ? "oanda" : "yahoo") : choice;
+  let note = null;
+
+  // Yahoo answers a 15m request with 60 days and refuses anything longer, so a
+  // 15m series can never carry the year the lab measures. The broker feed for
+  // the same instrument can, and both the watcher and the lab read the series
+  // through this function, so they move together.
+  if (wanted === "yahoo" && interval === "15m" && DEEP_15M.has(ticker) && row.deriv) {
+    wanted = "deriv";
+    note = "yahoo caps 15m at 60 days; deriv carries a year";
+  }
+
   const symbol = row[wanted];
-  return symbol ? { source: wanted, symbol } : { source: "yahoo" };
+  return symbol ? { source: wanted, symbol, note } : { source: "yahoo" };
 }
 
 /**
@@ -401,13 +448,27 @@ async function fetchDeriv(ticker, symbol, interval, range) {
   const session = await openDeriv();
   try {
     for (let page = 0; page < DERIV_MAX_PAGES && byTime.size < wanted; page++) {
-      const json = await session.request({
-        ticks_history: symbol,
-        style: "candles",
-        granularity,
-        count: PAGE_SIZE,
-        end,
-      });
+      let json = null;
+      // A long pull is many requests; Deriv throttles them. Wait and ask again
+      // rather than throwing away the year that has already arrived.
+      for (let attempt = 0; attempt <= DERIV_RATE_LIMIT_RETRIES; attempt++) {
+        if (page > 0 || attempt > 0) {
+          await new Promise((resolve) => setTimeout(resolve, DERIV_PAGE_GAP_MS));
+        }
+        json = await session.request({
+          ticks_history: symbol,
+          style: "candles",
+          granularity,
+          count: PAGE_SIZE,
+          end,
+        });
+        const throttled =
+          json && json.error && String(json.error.code || "").toLowerCase() === "ratelimit";
+        if (!throttled || attempt === DERIV_RATE_LIMIT_RETRIES) break;
+        await new Promise((resolve) =>
+          setTimeout(resolve, DERIV_RATE_LIMIT_BACKOFF_MS * (attempt + 1))
+        );
+      }
 
       if (json && json.error) {
         const reason = json.error.message || json.error.code || "request refused";
@@ -451,7 +512,7 @@ function warnOnce(ticker, label, message) {
  * @param {string} range     1d, 5d, 1mo, 3mo
  */
 async function getCandles(ticker, interval = "15m", range = "5d") {
-  const chosen = sourceFor(ticker);
+  const chosen = sourceFor(ticker, interval);
   const key = `${chosen.source}|${ticker}|${interval}|${range}`;
 
   const hit = cache.get(key);
@@ -495,11 +556,14 @@ async function getCandles(ticker, interval = "15m", range = "5d") {
  * first read, then the source of the last successful fetch, including a Yahoo
  * fallback. Read-only and secret-free, so the dashboard can show it.
  */
-function feedInfo(ticker) {
-  const chosen = sourceFor(ticker);
+function feedInfo(ticker, interval = null) {
+  const chosen = sourceFor(ticker, interval);
   const seen = lastUse.get(ticker);
   return {
     configured: candleProvider(),
+    // Empty unless a feed was chosen for a reason other than the setting, such
+    // as a 15m series that had to leave Yahoo to get a year of history.
+    note: seen && seen.fallback ? null : chosen.note || null,
     provider: seen ? seen.source : chosen.source,
     providerSymbol: seen ? seen.symbol : chosen.symbol || ticker,
     fallback: seen ? seen.fallback : false,
@@ -525,7 +589,7 @@ async function getYahooCandles(ticker, interval, range, opts = {}) {
   // A caller that records the deliberate depth fallback itself can keep this
   // read from overwriting the configured series' identity.
   if (opts.record === false) return bars;
-  const configured = sourceFor(ticker);
+  const configured = sourceFor(ticker, interval);
   rememberSeries(
     ticker,
     interval,

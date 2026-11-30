@@ -156,7 +156,7 @@ function currentCost(symbol) {
  * feed fallback or the deliberate long-daily Yahoo fallback.
  */
 function seriesIdentity(ticker, interval, range) {
-  const configured = candlesMod.sourceFor(ticker);
+  const configured = candlesMod.sourceFor(ticker, interval);
   const seen = candlesMod.seriesInfo(ticker, interval, range);
   const known = Boolean(seen && seen.actualKnown);
   return {
@@ -938,7 +938,7 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
 /* ------------------------ research: NASDAQ ORB ------------------------ */
 
 async function orbBars(candleSymbol) {
-  const chosen = candlesMod.sourceFor(candleSymbol);
+  const chosen = candlesMod.sourceFor(candleSymbol, ORB_TIMEFRAME);
   const ranges = chosen.source === "yahoo" ? ORB_YAHOO_RANGES : ORB_RANGES;
   let lastError = null;
   for (const range of ranges) {

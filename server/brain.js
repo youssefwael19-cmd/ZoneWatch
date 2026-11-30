@@ -453,7 +453,7 @@ function isStale(result, brain, now = Date.now()) {
  * way.
  */
 function entrySeries(candleSymbol) {
-  const configured = candlesMod.sourceFor(candleSymbol);
+  const configured = candlesMod.sourceFor(candleSymbol, "1h");
   const seen = candlesMod.seriesInfo(candleSymbol, "1h", "1y");
   const known = Boolean(seen && seen.actualKnown);
   return {
@@ -563,7 +563,7 @@ function signatureFor(instruments, input = {}) {
   const costs = input.costs || null;
   const feeds = instruments.map(
     (inst) =>
-      `${inst.symbol}:${inst.candleSymbol}:${candlesMod.sourceFor(inst.candleSymbol).source}:${
+      `${inst.symbol}:${inst.candleSymbol}:${candlesMod.sourceFor(inst.candleSymbol, "1h").source}:${
         costs && costs[inst.symbol] != null ? costs[inst.symbol] : costFingerprint(inst.symbol)
       }`
   );

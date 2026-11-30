@@ -1800,14 +1800,15 @@ app.get("/api/instruments", (_req, res) => res.json({ ok: true, ...fullInfo() })
 // live price. Public and secret-free, because the readout is only useful if it
 // can be seen without a password.
 app.get("/api/candle-feeds", (_req, res) => {
+  const entryTimeframe = timeframes.entry();
   const feeds = market.instrumentList().map((inst) => ({
     symbol: inst.symbol,
     label: inst.label,
     candleSymbol: inst.candleSymbol,
-    ...candlesMod.feedInfo(inst.candleSymbol),
+    ...candlesMod.feedInfo(inst.candleSymbol, entryTimeframe),
     quote: market.quoteInfo(inst.symbol),
   }));
-  res.json({ ok: true, entryTimeframe: timeframes.entry(), feeds });
+  res.json({ ok: true, entryTimeframe, feeds });
 });
 
 app.get("/api/watch", async (_req, res) => {
