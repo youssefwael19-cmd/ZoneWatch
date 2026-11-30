@@ -476,11 +476,11 @@ supports was measured with the same rule, the same modelled costs and the same
 bar: 5m, 15m, 30m, 1h and 4h, and — for the slower ones — with a trade allowed
 to stay open five days instead of the live 24-hour clock. The sweep is
 reproducible with `node scripts/timeframe-study.js --timeframes 1h,4h --holds
-24,120`; it changes no setting and writes no verdict, because a variant here is
-evidence about a rule the watcher does not trade.
+24,120,240`; it changes no setting and writes no verdict, because a variant here
+is evidence about a rule the watcher does not trade.
 
-Fifty-nine cells, 30 November 2026: nine FX/gold markets at 15m, 30m, 1h and 4h
-(5m on gold and EURUSD; 1h and 4h also at a five-day hold).
+Seventy-six cells, 30 November 2026: nine FX/gold markets at 15m, 30m, 1h and
+4h (1h and 4h at 24-hour, five-day and ten-day holds; 5m on gold and EURUSD).
 
 | Timeframe, hold | Best cell | Why it did not pass |
 | --- | --- | --- |
@@ -488,17 +488,45 @@ Fifty-nine cells, 30 November 2026: nine FX/gold markets at 15m, 30m, 1h and 4h
 | 15m, 24h (live) | XAUUSD +0.107R, 115 trades, 3/3 blocks | t = 0.94 and below +0.08R |
 | 30m, 24h | XAUUSD +0.077R, 54 trades, 1/3 blocks | trade count and folds; every other market negative |
 | 1h, 24h | EURUSD −0.101R, 51 trades | all nine markets negative |
-| 1h, 5d | EURUSD −0.068R (gross +0.019R), 2/3 blocks | still negative after costs, t = −0.33 |
+| 1h, 5d / 10d | USDJPY −0.046R (gross +0.014R), 2/3 blocks | still negative after costs, t = −0.28 |
 | 4h, 24h | EURUSD −0.009R, 57 trades, 2–12% win rates | the 24-hour clock is six bars at 4h: almost every trade dies before it resolves |
 | 4h, 5d | EURUSD +0.057R, 37 trades, 2/3 blocks | 37 trades; two years of 4h cannot reach 100 |
+| 4h, 10d | EURUSD +0.259R, 34 trades, 2/3 blocks | 34 trades and t = 1.23 |
+
+### How much history each timeframe can actually get
+
+Measured, not assumed, on 30 November 2026:
+
+| Interval | Feed | Bars | Oldest bar |
+| --- | --- | ---: | --- |
+| 5m | Deriv (`frx*`) | ~26,000 | about three months |
+| 15m | Deriv (`frx*`) | 24,185 | 2025-12-01 |
+| 30m | Deriv (`frx*`) | ~12,000 | 2025-12-01 |
+| 1h | Yahoo | 12,293 | 2024-12-02 |
+| 4h | Yahoo (built from 1h) | 3,169 | 2024-12-02 |
+
+Deriv's history for these instruments stops at about one year whatever the
+interval: an hourly pull pages back to 6,061 bars on `frxEURUSD` and the next
+page is empty, and asking for an older `start`/`end` window returns the same
+recent page instead of the window. Yahoo refuses anything past 730 days for 1h
+(HTTP 422 on a five-year request). So an hourly entry stays on Yahoo, because
+that is the deeper of the two — routing 1h and 4h to the broker, which looked
+like the obvious next step, would have halved the sample instead of growing it.
+
+That is also why the long-hold cells cannot reach the gate: an hourly verdict
+contains 38–66 trades in the two years available, and 100 trades at that
+frequency needs roughly five years. The cells are measured and reported anyway,
+so the answer to "would holding longer work?" is a number rather than a hunch —
+and nothing is promoted on 34 trades.
 
 What the numbers say, in order of how much they matter:
 
 1. **Slower with the live clock does not work.** At 4h a trade expires after six
    bars, so the entry never gets to play out — win rates collapse to 2–12%. Giving
    the same entries five days fixes most of that (EURUSD 4h: −0.009R → +0.057R;
-   USDCHF: −0.333R → +0.027R), but the samples are 30–48 trades over two years,
-   and 100 trades at that frequency needs about five years of hourly history.
+   USDCHF: −0.333R → +0.027R), and ten days lifts EURUSD to +0.259R, but the
+   samples are 28–48 trades over two years, and 100 trades at that frequency
+   needs about five years of hourly history that no reachable feed sells.
 2. **Faster looks better per trade and cannot be proven.** Gold's 5m cell is the
    best in the whole sweep (+0.187R, all three blocks positive), but it is 48
    trades. Costs also bite hardest there: EURUSD at 5m keeps +0.029R of a
@@ -512,10 +540,10 @@ What the numbers say, in order of how much they matter:
    which none did. The multi-timeframe structure the app already has is the 1h
    trend filter and the daily EMA50/200 bias, which every entry is measured
    against.
-4. **Fifty-nine cells is itself a risk.** At a 95% bar, testing that many cells
-   would be expected to produce a couple of false positives; none passed anyway,
-   and a pass also needs t ≥ 2 and two of three blocks positive. Nothing was
-   promoted, and the live entry timeframe stays 15m.
+4. **Seventy-six cells is itself a risk.** At a 95% bar, testing that many cells
+   would be expected to produce a few false positives; none passed anyway, and a
+   pass also needs t ≥ 2 and two of three blocks positive. Nothing was promoted,
+   and the live entry timeframe stays 15m.
 
 ### Research families
 
