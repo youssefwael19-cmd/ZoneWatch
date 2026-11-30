@@ -47,14 +47,15 @@ const INSTRUMENTS = {
 // Yahoo caps every intraday interval at 60 days of history. That is short enough
 // to test a 15m rule (the lab measured 7-31 trades on it) but nowhere near the
 // 100 trades its gate asks for, and asking Yahoo for a year of 15m is refused
-// outright. Deriv serves about a year of 15m for these tickers, and each one is
-// the same instrument the app already quotes, so a 15m entry series comes from
-// there whenever Yahoo is the pick. The index and crypto rows are deliberately
-// absent: Deriv's OTC index trades different hours from the cash ^NDX the
-// watcher compares zones against, and its crypto series is not the Yahoo market.
-// The lab refuses a verdict measured on one series while another is traded, so
-// this applies to the watcher and the lab together, not to the lab alone.
-const DEEP_15M = new Set([
+// outright. Deriv serves years of the intraday intervals that matter for these
+// tickers, and each one is the same instrument the app already quotes, so an
+// intraday entry series comes from there whenever Yahoo is the pick. The index
+// and crypto rows are deliberately absent: Deriv's OTC index trades different
+// hours from the cash ^NDX the watcher compares zones against, and its crypto
+// series is not the Yahoo market. The lab refuses a verdict measured on one
+// series while another is traded, so this applies to the watcher and the lab
+// together, not to the lab alone.
+const DEEP_INTRADAY = new Set([
   "GC=F",
   "EURUSD=X",
   "GBPUSD=X",
@@ -65,6 +66,11 @@ const DEEP_15M = new Set([
   "AUDJPY=X",
   "NZDJPY=X",
 ]);
+
+// A year of intraday bars is what the 100-trade gate needs, and Yahoo serves 60
+// days of any of these. 1m is left out: its lab range is one week, which cannot
+// hold enough trades to pass anything, so moving it would only add load.
+const DEEP_INTRADAY_INTERVALS = new Set(["5m", "15m", "30m"]);
 
 const OANDA_BASE = {
   practice: "https://api-fxpractice.oanda.com",
@@ -314,9 +320,14 @@ function sourceFor(ticker, interval = null) {
   // 15m series can never carry the year the lab measures. The broker feed for
   // the same instrument can, and both the watcher and the lab read the series
   // through this function, so they move together.
-  if (wanted === "yahoo" && interval === "15m" && DEEP_15M.has(ticker) && row.deriv) {
+  if (
+    wanted === "yahoo" &&
+    DEEP_INTRADAY_INTERVALS.has(interval) &&
+    DEEP_INTRADAY.has(ticker) &&
+    row.deriv
+  ) {
     wanted = "deriv";
-    note = "yahoo caps 15m at 60 days; deriv carries a year";
+    note = `yahoo caps ${interval} at 60 days; deriv carries a year`;
   }
 
   const symbol = row[wanted];

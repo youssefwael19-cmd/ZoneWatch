@@ -762,8 +762,19 @@ function simulateBlock({ symbol, bars, from, to, plan, decimals, trading, exec, 
 
 /* ------------------------- one market -------------------------- */
 
-async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry()) {
+async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry(), opts = {}) {
   const plan = timeframes.plan(timeframe);
+  // A hold-length variant exists so the same rule can be measured as a swing
+  // trade (a trade that may stay open for days) without touching the live rule.
+  // A variant result is research only: no caller may store it as a live verdict,
+  // because the watcher still expires its trades on the 24-hour clock.
+  const holdHours = Number(opts.maxHoldHours);
+  if (Number.isFinite(holdHours) && holdHours > 0) {
+    plan.maxHoldBars = Math.max(1, Math.ceil((holdHours * 60) / plan.minutes));
+    plan.holdHours = holdHours;
+  } else {
+    plan.holdHours = 24;
+  }
   const entry = await labBars(candleSymbol, plan);
   const bars = entry.bars;
   if (bars.length < MIN_HISTORY) {
@@ -920,6 +931,10 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
   return {
     symbol,
     timeframe: plan.timeframe,
+    // The clock a trade was allowed. 24 is the live rule; anything else is a
+    // research variant and must not be written to the live results bucket.
+    holdHours: plan.holdHours,
+    variant: plan.holdHours === 24 ? null : { maxHoldHours: plan.holdHours },
     at: new Date().toISOString(),
     // The window actually measured, which can be shorter than the range asked
     // for. "1y" on a provider that serves eight months is not a year.

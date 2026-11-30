@@ -444,8 +444,10 @@ days of 15m is 7–31 trades. A gate that needs 100 trades could never be reache
 on it, so no market could ever prove itself — every verdict said "not enough
 trades" no matter how the rule performed. The 15m entry series therefore comes
 from Deriv whenever Yahoo is the pick: it serves about a year of 15m (24,000 bars
-once the weekend is gone), which measures 110–120 trades per market. The FX pairs
-and spot gold move; the index and crypto rows stay on Yahoo, because Deriv's OTC
+once the weekend is gone), which measures 110–120 trades per market. 5m and 30m
+are routed the same way, for the same reason: Yahoo caps every intraday interval
+at 60 days, and a timeframe the lab cannot get a year of is a timeframe it
+cannot measure. The FX pairs and spot gold move; the index and crypto rows stay on Yahoo, because Deriv's OTC
 index trades different hours from the cash `^NDX` the watcher quotes and its
 crypto series is a different market. The lab refuses a verdict measured on a
 series the watcher does not trade, so the watcher reads the same series —
@@ -466,6 +468,54 @@ behind. The dashboard shows the same list under **Not measured**.
 `gates.guard.contributors` lists the signals that resolved today, in the order
 they closed, with their side, outcome and R, whether the alert was delivered or
 held (and the held reason), and which of them the loss limit counted.
+
+### Entry timeframe and hold length
+
+A gate needs a sample before it means anything, so every entry timeframe the app
+supports was measured with the same rule, the same modelled costs and the same
+bar: 5m, 15m, 30m, 1h and 4h, and — for the slower ones — with a trade allowed
+to stay open five days instead of the live 24-hour clock. The sweep is
+reproducible with `node scripts/timeframe-study.js --timeframes 1h,4h --holds
+24,120`; it changes no setting and writes no verdict, because a variant here is
+evidence about a rule the watcher does not trade.
+
+Fifty-nine cells, 30 November 2026: nine FX/gold markets at 15m, 30m, 1h and 4h
+(5m on gold and EURUSD; 1h and 4h also at a five-day hold).
+
+| Timeframe, hold | Best cell | Why it did not pass |
+| --- | --- | --- |
+| 5m, 24h | XAUUSD +0.187R, 48 trades, 3/3 blocks | too few trades — Deriv serves about three months of 5m |
+| 15m, 24h (live) | XAUUSD +0.107R, 115 trades, 3/3 blocks | t = 0.94 and below +0.08R |
+| 30m, 24h | XAUUSD +0.077R, 54 trades, 1/3 blocks | trade count and folds; every other market negative |
+| 1h, 24h | EURUSD −0.101R, 51 trades | all nine markets negative |
+| 1h, 5d | EURUSD −0.068R (gross +0.019R), 2/3 blocks | still negative after costs, t = −0.33 |
+| 4h, 24h | EURUSD −0.009R, 57 trades, 2–12% win rates | the 24-hour clock is six bars at 4h: almost every trade dies before it resolves |
+| 4h, 5d | EURUSD +0.057R, 37 trades, 2/3 blocks | 37 trades; two years of 4h cannot reach 100 |
+
+What the numbers say, in order of how much they matter:
+
+1. **Slower with the live clock does not work.** At 4h a trade expires after six
+   bars, so the entry never gets to play out — win rates collapse to 2–12%. Giving
+   the same entries five days fixes most of that (EURUSD 4h: −0.009R → +0.057R;
+   USDCHF: −0.333R → +0.027R), but the samples are 30–48 trades over two years,
+   and 100 trades at that frequency needs about five years of hourly history.
+2. **Faster looks better per trade and cannot be proven.** Gold's 5m cell is the
+   best in the whole sweep (+0.187R, all three blocks positive), but it is 48
+   trades. Costs also bite hardest there: EURUSD at 5m keeps +0.029R of a
+   +0.261R gross edge, because spread and commission take 0.157R per trade, where
+   the same pair at 4h pays 0.021R. The faster the timeframe, the larger the cost
+   as a share of R — that is the real reason scalping is hard here, not the
+   entries.
+3. **Taking several timeframes at once adds nothing.** The book holds one
+   position per market, so a second entry timeframe competes for the same slot
+   instead of diversifying it. And each timeframe must clear the gate on its own,
+   which none did. The multi-timeframe structure the app already has is the 1h
+   trend filter and the daily EMA50/200 bias, which every entry is measured
+   against.
+4. **Fifty-nine cells is itself a risk.** At a 95% bar, testing that many cells
+   would be expected to produce a couple of false positives; none passed anyway,
+   and a pass also needs t ≥ 2 and two of three blocks positive. Nothing was
+   promoted, and the live entry timeframe stays 15m.
 
 ### Research families
 
@@ -682,25 +732,26 @@ three entry cohorts over the deepest history each feed provides and applies one
 fixed gate: 100+ trades, above 0.08R net per trade, t ≥ 2, and 2 of 3 blocks
 positive. There is no parameter grid and no tuning.
 
-As of 25 November 2026, 15m entries, Deriv candles, modelled costs:
+As of 30 November 2026, 15m entries, Deriv candles, modelled costs:
 
 | Market | Trades | Net R/trade | t | Positive blocks | Gate |
 | --- | ---: | ---: | ---: | ---: | --- |
-| XAUUSD | 103 | +0.089 | 0.74 | 2/3 | no edge |
-| NASDAQ | 59 | +0.063 | 0.43 | 2/3 | no edge |
-| BTCUSD | 160 | -0.097 | -1.09 | 1/3 | no edge |
-| EURUSD | 100 | -0.098 | -0.84 | 1/3 | no edge |
-| GBPUSD | 106 | -0.224 | -2.11 | 0/3 | no edge |
-| USDJPY | 105 | -0.092 | -0.81 | 1/3 | no edge |
-| AUDUSD | 107 | -0.296 | -2.85 | 1/3 | no edge |
-| USDCAD | 90 | -0.218 | -1.93 | 1/3 | no edge |
-| USDCHF | 95 | -0.258 | -2.58 | 0/3 | no edge |
-| AUDJPY | 89 | -0.157 | -1.26 | 0/3 | no edge |
-| NZDJPY | 130 | -0.195 | -2.03 | 0/3 | no edge |
+| XAUUSD | 115 | +0.107 | 0.94 | 3/3 | no edge |
+| NZDJPY | 147 | -0.209 | -2.34 | 0/3 | no edge |
+| GBPUSD | 121 | -0.230 | -2.31 | 0/3 | no edge |
+| USDJPY | 118 | -0.068 | -0.64 | 1/3 | no edge |
+| EURUSD | 116 | -0.083 | -0.76 | 1/3 | no edge |
+| AUDUSD | 116 | -0.292 | -2.97 | 0/3 | no edge |
+| USDCHF | 107 | -0.255 | -2.61 | 0/3 | no edge |
+| AUDJPY | 103 | -0.180 | -1.55 | 0/3 | no edge |
+| USDCAD | 96 | -0.245 | -2.28 | 0/3 | no edge |
+| BTCUSD | 32 | -0.094 | -0.45 | 1/3 | no edge |
+| NASDAQ | 0 | — | — | 0/3 | no edge |
 
-None passed. XAUUSD and NASDAQ are the only positive net results; XAUUSD's
-t-statistic is far below 2, and NASDAQ has only 59 trades. The gate was not
-lowered to make either pass. A market with no current verdict — or a verdict
+None passed. XAUUSD is the only positive net result over a full sample, and its
+t-statistic is far below 2; BTCUSD and NASDAQ are still on 60 days of Yahoo
+candles, where 32 trades and no trades at all cannot clear anything. The gate
+was not lowered to make any of them pass. A market with no current verdict — or a verdict
 from another timeframe or rule set — is **held**, not allowed.
 
 ## The assistant
