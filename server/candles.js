@@ -556,19 +556,33 @@ async function getCandles(ticker, interval = "15m", range = "5d") {
  * first read, then the source of the last successful fetch, including a Yahoo
  * fallback. Read-only and secret-free, so the dashboard can show it.
  */
+/** The latest read of one ticker at one interval, whatever range fetched it. */
+function latestSeries(ticker, interval) {
+  let best = null;
+  for (const seen of seriesUse.values()) {
+    if (seen.ticker !== ticker) continue;
+    if (interval && seen.interval !== interval) continue;
+    if (!best || String(seen.at) > String(best.at)) best = seen;
+  }
+  return best;
+}
+
 function feedInfo(ticker, interval = null) {
   const chosen = sourceFor(ticker, interval);
-  const seen = lastUse.get(ticker);
+  // The last read of this interval, not of any interval: the daily bias and the
+  // higher-timeframe filter share the ticker, so a ticker-wide answer would
+  // report their feed as the entry series' feed.
+  const seen = latestSeries(ticker, interval);
   return {
     configured: candleProvider(),
     // Empty unless a feed was chosen for a reason other than the setting, such
     // as a 15m series that had to leave Yahoo to get a year of history.
     note: seen && seen.fallback ? null : chosen.note || null,
-    provider: seen ? seen.source : chosen.source,
-    providerSymbol: seen ? seen.symbol : chosen.symbol || ticker,
-    fallback: seen ? seen.fallback : false,
+    provider: seen ? seen.provider : chosen.source,
+    providerSymbol: seen ? seen.providerSymbol : chosen.symbol || ticker,
+    fallback: seen ? Boolean(seen.fallback) : false,
     reason: seen ? seen.reason : null,
-    checkedAt: seen ? new Date(seen.at).toISOString() : null,
+    checkedAt: seen ? seen.at : null,
     bars: seen ? seen.bars : null,
     lastBar: seen && seen.lastBar ? new Date(seen.lastBar).toISOString() : null,
   };
