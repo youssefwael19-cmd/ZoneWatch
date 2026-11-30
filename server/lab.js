@@ -47,7 +47,10 @@ const LAB_FILE = require("./stateDir").file("lab.json");
 
 // 2: verdicts carry the exact cost model and candle sources they used. A
 // verdict stored without them cannot be checked, so the bump retires it.
-const LAB_RULES_VERSION = "live-rules-v2";
+// 3: the entry series got a feed with a year of 15m history. Verdicts from
+// before it were measured on 60 days, which cannot reach the trade gate, so
+// they are retired rather than left standing as if they were evidence.
+const LAB_RULES_VERSION = "live-rules-v3";
 const BLOCKS = 3;
 const MIN_TEST_TRADES = 100;
 const MIN_EXPECTANCY = 0.08; // R per trade, net of modelled costs
@@ -57,6 +60,10 @@ const RUN_GAP_MS = 45 * 60 * 1000;
 const RESULT_TTL_MS = 24 * 60 * 60 * 1000;
 const MIN_HISTORY = 600;
 const DAILY_RANGE = "10y";
+// A throttled broker needs a moment before it will answer a long pull again.
+// The deep range is the only one that can clear the 100-trade gate — 60 days of
+// 15m is about 20 trades — so it is worth a second ask before falling back.
+const DEEP_RETRY_GAP_MS = 10000;
 
 // A research family is measured by the same gate but is never read by the live
 // watcher. It is stored under `research`, not `results`, so no unrelated
@@ -438,7 +445,15 @@ function biasLookup(bars) {
 
 /** Entry bars plus the exact range and source that answered for them. */
 async function labBars(candleSymbol, plan) {
-  for (const range of [plan.labRange, plan.fallbackRange]) {
+  // The deep range is asked for twice. A long history pull is many broker
+  // requests, and one throttled answer threw away a whole year of gold while a
+  // quiet market pulled a year without complaint.
+  const attempts = [plan.labRange, plan.labRange, plan.fallbackRange];
+  for (let i = 0; i < attempts.length; i++) {
+    const range = attempts[i];
+    if (i > 0 && range === attempts[i - 1]) {
+      await new Promise((resolve) => setTimeout(resolve, DEEP_RETRY_GAP_MS));
+    }
     let bars = [];
     try {
       bars = await candlesMod.getCandles(candleSymbol, plan.timeframe, range);
