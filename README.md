@@ -663,6 +663,53 @@ at every hour, and `minConfluence` and the 2R target are unchanged. It also is
 not stored in any verdict — the hourly breakdown is printed and written to the
 study's `--out` file, and `evaluateMarket` only uses it when the study asks.
 
+### Did the year choose the hours, or the hours choose the year?
+
+A cut picked by looking at 72 buckets is not evidence until it has been tested on
+data that was not used to pick it. `--from`/`--to` restrict which entries count
+(research only; the live walk has no start or end date), so the same rule can be
+walked on half of the history at a time. The folds are recomputed as thirds of
+the window that was walked, so a half is judged on its own blocks rather than on
+empty ones.
+
+The split is 2025-12-01 to 2026-06-02 and 2026-06-02 to 2026-12-02, and the hours
+were chosen from the first half alone, by rule, before the second half was run:
+
+- Negative in **all three** markets: none. Not one hour lost on gold and both
+  majors in the first half.
+- Negative in **two of three**: 01:00, 04:00, 07:00, 08:00, 13:00, 21:00, 23:00.
+
+That second set, re-walked on the untouched second half:
+
+| Market | First half, every hour | Second half, every hour | Second half, hours cut |
+| --- | --- | --- | --- |
+| XAUUSD | 50 trades, +0.175R, t = 0.94 | 67, −0.022R, t = −0.16 | 56, −0.040R, t = −0.26 |
+| EURUSD | 59, +0.084R, t = 0.53 | 56, −0.239R, t = −1.57 | 42, −0.214R, t = −1.19 |
+| USDJPY | 73, −0.046R, t = −0.35 | 46, −0.111R, t = −0.63 | 37, −0.236R, t = −1.24 |
+
+**Gold does not keep its gain.** It made +0.175R on the first half and −0.022R on
+the second with no filter at all, and −0.040R on the second half with the
+first-half losing hours removed — the filter made it slightly worse, because the
+hours it removed were losing in the first half and profitable in the second.
+EURUSD and USDJPY also fail to improve. For reference, the eight hours chosen
+from the whole year (01, 02, 06, 09, 10, 13, 15, 21) score +0.189R on that same
+second half — with t = 1.19 over 51 trades. That is what choosing hours on the
+full sample looks like; it is not a result, because the second half was in the
+window used to choose them.
+
+Hour identity itself carries almost no information across the split. Comparing
+the same hour-market bucket in both halves — 56 buckets — the correlation of
+bucket expectancy is 0.01, and by market it is 0.06 (gold), −0.17 (EURUSD) and
+0.06 (USDJPY). Buckets that lost in the first half averaged −0.016R in the second
+and were still negative 56% of the time; buckets that won averaged −0.128R and
+were positive only 38% of the time. A "bad hour" in one half is a coin flip in
+the other, which is what 1–15 trades per bucket and a 30% win rate look like.
+
+A half-sample cannot answer the gate either: the largest half here is 73 trades
+and the gate asks for 100, so no split cell can pass by construction. The point
+of the exercise is persistence, and the answer is that it is absent. Nothing was
+promoted; the live rule still enters at every hour.
+
 ### Research families
 
 The lab can also measure a rule that is not live. The first is the NASDAQ

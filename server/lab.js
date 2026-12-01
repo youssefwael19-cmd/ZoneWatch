@@ -410,6 +410,42 @@ function researchHours(hours, skipHours) {
   return kept.filter((h) => !skip.includes(h));
 }
 
+/**
+ * Research-only entry window: only entries whose bar starts inside it count.
+ * `from` and `to` are dates (anything `Date.parse` reads) or epoch ms, and
+ * either side may be left out. `null` means the whole history, which is the
+ * live rule. A split-half study uses this so the second half is a walk of its
+ * own, with no entry carried in from the first.
+ */
+function entryWindow(from, to) {
+  const edge = (value, name) => {
+    if (value == null || String(value).trim() === "") return null;
+    const ms = typeof value === "number" ? value : Date.parse(String(value));
+    if (!Number.isFinite(ms)) throw new Error(`${name} is not a date: ${value}`);
+    return ms;
+  };
+  const fromMs = edge(from, "--from");
+  const toMs = edge(to, "--to");
+  if (fromMs == null && toMs == null) return null;
+  if (fromMs != null && toMs != null && toMs <= fromMs) {
+    throw new Error("an entry window has to end after it starts");
+  }
+  return { fromMs, toMs };
+}
+
+/** First bar at or after `ms`, by binary search; bars are oldest first. */
+function firstIndexAt(bars, ms) {
+  if (!Number.isFinite(ms)) return 0;
+  let lo = 0;
+  let hi = bars.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (Number(bars[mid].t) < ms) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
 function summarise(values) {
   const n = values.length;
   if (!n) return { n: 0, winrate: null, totalR: 0, expectancy: null };
@@ -710,7 +746,7 @@ function orbBlocks(trades) {
  * is what the watcher and the executor do; overlapping trades would make the
  * sample look bigger and the t-stat stronger than the live record can be.
  */
-function simulateBlock({ symbol, bars, from, to, plan, decimals, trading, exec, costModel, htfTrendAt, dayBiasAt }) {
+function simulateBlock({ symbol, bars, from, to, plan, decimals, trading, exec, costModel, htfTrendAt, dayBiasAt, entryFromMs, entryToMs }) {
   const trades = [];
   let i = from;
 
@@ -720,6 +756,16 @@ function simulateBlock({ symbol, bars, from, to, plan, decimals, trading, exec, 
       i += 1;
       continue;
     }
+
+    // Research window: entries outside it are not taken, and they do not hold
+    // the market's slot. The trade a bar inside the window opens is then
+    // resolved exactly as the live rule resolves it.
+    const barMs = Number(bar.t);
+    if (Number.isFinite(entryFromMs) && barMs < entryFromMs) {
+      i += 1;
+      continue;
+    }
+    if (Number.isFinite(entryToMs) && barMs >= entryToMs) break;
 
     // Research-only session filter: the entry bar's UTC hour. A skipped hour
     // does not take the slot, so the next qualifying bar can still trade —
@@ -924,6 +970,8 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
   // setup fires, at whatever hour that is. A filter here is a hypothesis about
   // a different rule, so it never reaches the stored verdict.
   const hours = researchHours(opts.hours, opts.skipHours);
+  // A window is research only too: the live walk has no start or end date.
+  const window = entryWindow(opts.from, opts.to);
   plan.targetR = researchTarget;
   plan.minConfluence = rules.minConfluence;
   plan.hours = hours;
@@ -932,6 +980,10 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
   if (researchTarget !== 2) variant.targetR = researchTarget;
   if (rules.minConfluence !== liveConfluence) variant.minConfluence = rules.minConfluence;
   if (hours) variant.hours = hours;
+  if (window) {
+    variant.entryFrom = window.fromMs == null ? null : new Date(window.fromMs).toISOString();
+    variant.entryTo = window.toMs == null ? null : new Date(window.toMs).toISOString();
+  }
 
   // One cost model for the whole study, captured now. If a setting moves while
   // the walk is running, the verdict must name what it actually paid.
@@ -953,7 +1005,15 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
     throw new Error(`not enough ${plan.timeframe} bars after warmup (${bars.length})`);
   }
 
-  const blockSize = Math.floor((bars.length - warmup) / BLOCKS);
+  // Folds are entry cohorts of the window actually measured. A split-half study
+  // is therefore judged on its own three thirds, not on folds left empty by the
+  // first half being skipped.
+  const foldFrom = Math.max(warmup, firstIndexAt(bars, window ? window.fromMs : null));
+  const foldTo = Math.min(bars.length, window && window.toMs != null ? firstIndexAt(bars, window.toMs) : bars.length);
+  if (foldTo - foldFrom <= BLOCKS * 20) {
+    throw new Error(`entry window holds too few ${plan.timeframe} bars (${foldTo - foldFrom})`);
+  }
+  const blockSize = Math.floor((foldTo - foldFrom) / BLOCKS);
   const blocks = [];
 
   // Walk the whole series once, one trade at a time. Splitting the walk into
@@ -973,11 +1033,13 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
     costModel,
     htfTrendAt,
     dayBiasAt,
+    entryFromMs: window ? window.fromMs : null,
+    entryToMs: window ? window.toMs : null,
   });
 
   for (let k = 0; k < BLOCKS; k++) {
-    const from = warmup + k * blockSize;
-    const to = k === BLOCKS - 1 ? bars.length : from + blockSize;
+    const from = foldFrom + k * blockSize;
+    const to = k === BLOCKS - 1 ? foldTo : from + blockSize;
     const trades = all.filter((t) => t.entryIndex >= from && t.entryIndex < to);
     const net = trades.map((t) => t.r);
     const gross = trades.map((t) => t.grossR);
@@ -1026,6 +1088,13 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
     minConfluence: rules.minConfluence,
     // Allowed UTC entry hours, or null for the live rule (any hour).
     hours,
+    // Entries counted, by date, or null for the whole history.
+    window: window
+      ? {
+          from: window.fromMs == null ? null : new Date(window.fromMs).toISOString(),
+          to: window.toMs == null ? null : new Date(window.toMs).toISOString(),
+        }
+      : null,
     variant: Object.keys(variant).length ? variant : null,
     at: new Date().toISOString(),
     // The window actually measured, which can be shorter than the range asked
@@ -1506,6 +1575,7 @@ module.exports = {
   whyUnmeasured,
   pendingReport,
   researchHours,
+  entryWindow,
   hourlyBreakdown,
   LAB_RULES_VERSION,
   RESULT_TTL_MS,

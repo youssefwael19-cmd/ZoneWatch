@@ -359,6 +359,34 @@ check("the hourly breakdown buckets trades by entry hour", () => {
   assert(lab.hourlyBreakdown([]).length === 0, "no trades still produced buckets");
 });
 
+check("an entry window is a research date range or nothing at all", () => {
+  assert(lab.entryWindow() === null, "no dates produced an entry window");
+  assert(lab.entryWindow("", " ") === null, "blank dates produced an entry window");
+  const w = lab.entryWindow("2025-01-01", "2025-07-01");
+  assert(
+    w.fromMs === Date.parse("2025-01-01") && w.toMs === Date.parse("2025-07-01"),
+    "the window dates were not read"
+  );
+  assert(lab.entryWindow("2025-01-01").toMs === null, "an open end was not kept open");
+  assert(lab.entryWindow(undefined, "2025-07-01").fromMs === null, "an open start was not kept open");
+  assert(
+    lab.entryWindow(undefined, "2025-07-01").fromMs !== Date.parse("2025-07-01"),
+    "a missing start collapsed onto the end"
+  );
+  try {
+    lab.entryWindow("2025-07-01", "2025-01-01");
+    throw new Error("a backwards window was accepted");
+  } catch (err) {
+    assert(/end after it starts/.test(err.message), `backwards window error was ${err.message}`);
+  }
+  try {
+    lab.entryWindow("not-a-date");
+    throw new Error("a typo was accepted as a date");
+  } catch (err) {
+    assert(/not a date/.test(err.message), `typo error was ${err.message}`);
+  }
+});
+
 if (failures) {
   console.log(`\n${failures} check${failures === 1 ? "" : "s"} failed`);
   process.exitCode = 1;

@@ -14,6 +14,9 @@
  *
  *   node scripts/timeframe-study.js --symbols XAUUSD --skip-hours 0,1,2,21,22,23
  *
+ *   node scripts/timeframe-study.js --symbols XAUUSD,EURUSD,USDJPY --hourly \
+ *     --from 2025-11-30 --to 2026-05-31 --out /tmp/first-half.json
+ *
  * It changes nothing. No setting moves, no verdict is written to lab.json: the
  * watcher expires its trades on the 24-hour clock and trades one timeframe, so
  * a variant result here is a hypothesis about a different rule, not evidence
@@ -76,6 +79,7 @@ function row(result) {
     targetR: result.targetR,
     minConfluence: result.minConfluence,
     hours: result.hours || null,
+    window: result.window || null,
     hourly: result.hourly || [],
     trades: oos.n,
     winrate: oos.winrate,
@@ -108,7 +112,8 @@ function line(r) {
   return [
     `${r.symbol.padEnd(8)} ${r.timeframe.padEnd(4)} hold ${String(r.holdHours).padStart(3)}h` +
       ` t${String(r.targetR)}R conf${String(r.minConfluence)}` +
-      `${r.hours ? ` hours ${r.hours.join(",")}` : ""}:`,
+      `${r.hours ? ` hours ${r.hours.join(",")}` : ""}` +
+      `${r.window ? ` win ${(r.window.from || "start").slice(0, 10)}..${(r.window.to || "end").slice(0, 10)}` : ""}:`,
     `${String(r.trades).padStart(4)} trades,`,
     `${r.winrate == null ? "n/a" : r.winrate.toFixed(1)}% win,`,
     `${r.expectancy == null ? "n/a" : r.expectancy.toFixed(3)}R net`,
@@ -151,6 +156,14 @@ async function main() {
       ? { skipHours }
       : {};
   const hourly = args.hourly === "true" || args.hourly === "1";
+  // Research-only entry window, in dates: a split-half study runs the first half
+  // to choose the hours and the second half to test them, so the second half is
+  // a walk of its own rather than a filter over the whole history.
+  const windowOpts = {};
+  if (args.from && args.from !== "true") windowOpts.from = args.from;
+  if (args.to && args.to !== "true") windowOpts.to = args.to;
+  // Refuse a typo now rather than measuring the whole history by accident.
+  lab.entryWindow(windowOpts.from, windowOpts.to);
 
   const instruments = market.instrumentList();
   const rows = [];
@@ -158,6 +171,9 @@ async function main() {
   console.log(
     `Studying ${symbols.join(", ")} on ${tfs.join(", ")} at ${holds.join(", ")}h holds,` +
       ` ${targets.join("/")}R targets, confluence ${confs.map((c) => (c === null ? "live" : c)).join("/")}.` +
+      (windowOpts.from || windowOpts.to
+        ? ` Entries ${windowOpts.from || "start"} to ${windowOpts.to || "now"}.`
+        : "") +
       (hours.length
         ? ` Entry hours kept: ${hours.join(",")} UTC.`
         : skipHours.length
@@ -184,6 +200,7 @@ async function main() {
                 targetR: target,
                 ...(conf === null ? {} : { minConfluence: conf }),
                 ...hourOpts,
+                ...windowOpts,
               });
               const r = row(result);
               rows.push(r);
