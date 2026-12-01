@@ -280,12 +280,20 @@ its own box, and news has its own section with a save and test button:
 | Daily recap | the 21:00 UTC daily recap and the daily gate digest |
 | Weekly recap | the weekly recap and the weekly paper review |
 
-Any box left empty falls back to the default webhook, so nothing is lost by
-filling in only the ones you care about — except **news**, which is deliberately
-never sent to the alerts channel. News has its own webhook and its own
-**Save news channel** / **Send test to news** buttons; with no news webhook
-saved, news posts pause rather than mixing into alerts. Alerts keep using the
-default webhook exactly as before.
+Any box left empty falls back to the default webhook, news included: an empty
+news box does not silence news, it sends it wherever the default webhook points.
+A dedicated news webhook always wins when one is saved, and news has its own
+**Save news channel** / **Send test to news** buttons for exactly that reason.
+
+What arrives in the news channel is calendar risk plus session times, and nothing
+else. A **News risk** embed is posted when a high-impact **USD** event is 30
+minutes or less away, once per event (a six-hour guard stops repeats). Headlines
+from the RSS feeds stay in the dashboard's News tab and are never posted. So a
+reading of "sessions arrive, news never does" usually means no qualifying event
+has come inside that window while the app was running — the message is a warning
+before the release, not a feed. The 30-minute window is also the only chance: a
+cycle that does not run inside it (a restart, or a rate-limited calendar fetch)
+loses that event's warning for the day.
 
 Alerts, signals and results are three separate places on purpose: zones fire all
 day, entries are the setups to act on, and results are the record of how they
@@ -697,6 +705,23 @@ second half — with t = 1.19 over 51 trades. That is what choosing hours on the
 full sample looks like; it is not a result, because the second half was in the
 window used to choose them.
 
+Three cut points, not one, because a single split can be unlucky. Each row
+chooses its hours from its own first part by the same two-of-three rule, then
+walks the hours it chose on the rest of the history:
+
+| First part | Hours cut, chosen on that part | Rest of history | XAUUSD | EURUSD | USDJPY |
+| --- | --- | --- | --- | --- | --- |
+| 3 months (Dec–Mar) | 00, 03, 08, 09, 15, 21 | 102 / 86 / 83 trades | +0.017R → −0.043R | −0.129R → −0.141R | −0.164R → −0.220R |
+| 6 months (Dec–Jun) | 01, 04, 07, 08, 13, 21, 23 | 67 / 56 / 46 | −0.022R → −0.040R | −0.239R → −0.214R | −0.111R → −0.236R |
+| 9 months (Dec–Sep) | 01, 02, 03, 04, 07, 08, 09, 11, 12, 13, 15, 18, 21 | 38 / 29 / 27 | +0.092R → −0.013R | −0.159R → −0.184R | −0.191R → −0.455R |
+
+The trade counts are the unfiltered market's in the rest-of-history part; the
+filtered cell trades fewer. Filtering made gold worse in all three splits and
+left it negative in all three, and it made two of the three majors worse in every
+row. The nine-month part is the clearest tell that the method is fitting noise:
+thirteen of the twenty-four hours came out "losing", so the rule needed to skip
+most of the day to remove them.
+
 Hour identity itself carries almost no information across the split. Comparing
 the same hour-market bucket in both halves — 56 buckets — the correlation of
 bucket expectancy is 0.01, and by market it is 0.06 (gold), −0.17 (EURUSD) and
@@ -709,6 +734,67 @@ A half-sample cannot answer the gate either: the largest half here is 73 trades
 and the gate asks for 100, so no split cell can pass by construction. The point
 of the exercise is persistence, and the answer is that it is absent. Nothing was
 promoted; the live rule still enters at every hour.
+
+### What would actually make the edge stable
+
+Not another clock, another payoff multiple or another checklist filter. Those all
+leave the live table where it is, and the live table says why. Net, gross and
+modelled cost per trade on 15m at 2R, one year of Deriv history (1 December 2026):
+
+| Market | Trades | Gross | Cost | Net | t |
+| --- | --- | --- | --- | --- | --- |
+| XAUUSD | 115 | +0.108R | 0.018R | +0.081R | 0.72 |
+| EURUSD | 114 | +0.073R | 0.107R | −0.081R | −0.74 |
+| USDJPY | 119 | +0.056R | 0.081R | −0.061R | −0.57 |
+| GBPUSD | 121 | −0.077R | 0.094R | −0.214R | −2.11 |
+| AUDUSD | 117 | −0.099R | 0.137R | −0.299R | −3.06 |
+| USDCAD | 97 | −0.064R | 0.131R | −0.257R | −2.41 |
+| USDCHF | 105 | −0.024R | 0.147R | −0.239R | −2.42 |
+| AUDJPY | 103 | +0.002R | 0.134R | −0.193R | −1.65 |
+| NZDJPY | 147 | −0.001R | 0.134R | −0.196R | −2.17 |
+| BTCUSD | 33 | −0.044R | 0.059R | −0.127R | −0.62 |
+
+**The rule's gross edge is roughly the size of its own cost.** Four markets have a
+positive gross expectancy and they average +0.060R against +0.085R of cost; across
+all ten the mean gross is −0.007R against 0.104R of cost. Cost, not the entry
+clock, is the boundary the live rule is sitting on. Gold is the one market that
+clears it comfortably, and gold is also the one market whose cost is 0.018R —
+six times cheaper than the FX markets in R terms. Anything that adds trades to a
+market where gross is already negative (AUDUSD, USDCHF, USDCAD, GBPUSD) adds
+loss, and averaging the ten markets together dilutes the one that works.
+
+**The t-statistic needs sample, not tuning.** With a per-trade spread near 1.2R
+(implied by each row's own t and n), gold's +0.081R needs about 880 trades before
+t ≥ 2 — seven and a half years at 115 trades a year. At the current 115 trades the
+same bar needs +0.224R per trade, nearly three times the edge gold shows. A
+half-sample of 50–73 trades cannot reach t = 2 at any plausible edge, which is why
+the split-half tests above are stable/no-stable measurements rather than gate
+attempts.
+
+So the three levers that could change the answer, in order of how much they move
+the arithmetic:
+
+1. **Pay less per trade.** The gap between gross and net is the largest single
+number in this table. A raw-spread account, a better commission schedule or a
+market whose cost is small in R terms turns EURUSD's +0.073R gross from a
+−0.081R loss into a small gain without touching the entry rule. The lab already
+prices the configured cost, so the same study run against a cheaper cost model
+would measure this directly.
+2. **Raise gross per trade without raising trades.** The only filter that ever
+moved a cell the right way was gold at two confluence conditions (+0.111R from
++0.080R, 109 trades, t = 0.96) and it helped nothing else. Improving this needs
+entries whose *average* gross is a multiple of cost, which at 30–36% wins at 2R
+means being much pickier than the current rule — a different rule, to be measured
+as one, not a setting to flip.
+3. **Get more history.** Either years of it on one market, or the same rule on
+several markets pooled once each one's gross clears its own cost. The current
+year is enough to show gold is the only market with a positive net edge and not
+enough to prove it.
+
+What will not work: more hour cuts (three split points above), more payoff
+multiples (1R to 3R all near zero), or more markets on the current cost model
+(the seven-market confluence run did not improve the field). Each of those was
+measured, not assumed, and none of them moves `t`.
 
 ### Research families
 
