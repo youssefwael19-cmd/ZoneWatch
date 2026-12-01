@@ -20,6 +20,9 @@
  *   node scripts/timeframe-study.js --symbols XAUUSD,EURUSD \
  *     --cost-models live,tight,raw --out /tmp/cost.json
  *
+ *   node scripts/timeframe-study.js --symbols XAUUSD,EURUSD \
+ *     --min-stop-spreads 4,6,8,10 --out /tmp/stops.json
+ *
  * It changes nothing. No setting moves, no verdict is written to lab.json: the
  * watcher expires its trades on the 24-hour clock and trades one timeframe, so
  * a variant result here is a hypothesis about a different rule, not evidence
@@ -92,6 +95,7 @@ const COST_MODELS = {
 };
 
 function row(result, model = "live") {
+  const minStopSpreads = result.minStopSpreads;
   const oos = result.oos || {};
   const gross = result.gross || {};
   return {
@@ -112,6 +116,7 @@ function row(result, model = "live") {
     folds: (result.blocks || []).map((b) => b.expectancy),
     avgCostR: result.cost ? result.cost.avgSpreadCommissionR : null,
     costModel: model,
+    minStopSpreads,
     spreadMultiple: result.cost ? result.cost.spreadMultiple : null,
     commissionPerLot: result.cost ? result.cost.commissionPerLot : null,
     from: result.covered ? result.covered.from : null,
@@ -139,7 +144,8 @@ function line(r) {
       ` t${String(r.targetR)}R conf${String(r.minConfluence)}` +
       `${r.hours ? ` hours ${r.hours.join(",")}` : ""}` +
       `${r.window ? ` win ${(r.window.from || "start").slice(0, 10)}..${(r.window.to || "end").slice(0, 10)}` : ""}` +
-      `${r.costModel && r.costModel !== "live" ? ` cost ${r.costModel}` : ""}:`,
+      `${r.costModel && r.costModel !== "live" ? ` cost ${r.costModel}` : ""}` +
+      `${r.minStopSpreads && r.minStopSpreads !== 4 ? ` min stop ${r.minStopSpreads} spreads` : ""}:`,
     `${String(r.trades).padStart(4)} trades,`,
     `${r.winrate == null ? "n/a" : r.winrate.toFixed(1)}% win,`,
     `${r.expectancy == null ? "n/a" : r.expectancy.toFixed(3)}R net`,
@@ -185,6 +191,13 @@ async function main() {
   // Broker models: each cell is walked once per model, against the same bars,
   // so the only thing that changes is what the trade pays.
   const models = list(args["cost-models"], ["live"]).map((m) => m.toLowerCase());
+  // Minimum stop distance in spreads: 4 is what the live watcher already
+  // refuses below, so 4 is the baseline and anything larger is a research
+  // filter that removes trades rather than moving stops.
+  const stopSpreads = list(args["min-stop-spreads"], ["4"])
+    .map(Number)
+    .filter((n) => Number.isFinite(n) && n > 0);
+  if (!stopSpreads.length) throw new Error(`no usable --min-stop-spreads in ${args["min-stop-spreads"]}`);
   const unknownModel = models.find((m) => !COST_MODELS[m]);
   if (unknownModel) {
     throw new Error(
@@ -215,6 +228,7 @@ async function main() {
           ? ` Entry hours skipped: ${skipHours.join(",")} UTC.`
           : "") +
       ` Cost models: ${models.map((m) => `${m} (${COST_MODELS[m].label})`).join(", ")}.` +
+      ` Minimum stop: ${stopSpreads.map((n) => `${n} spreads`).join("/")}.` +
       ` Gate: ${lab.MIN_TEST_TRADES} trades, +${lab.MIN_EXPECTANCY}R, t>=${lab.MIN_TSTAT},` +
       ` ${lab.MIN_POSITIVE_FOLDS}/3 folds.`
   );
@@ -230,27 +244,30 @@ async function main() {
               continue;
             }
             for (const model of models) {
-              const started = Date.now();
-              try {
-                const result = await lab.evaluateMarket(symbol, inst.candleSymbol, tf, {
-                  maxHoldHours: hold,
-                  targetR: target,
-                  ...(conf === null ? {} : { minConfluence: conf }),
-                  ...hourOpts,
-                  ...windowOpts,
-                  cost: COST_MODELS[model].cost,
-                });
-                const r = row(result, model);
-                rows.push(r);
-                console.log(`${line(r)}  [${Math.round((Date.now() - started) / 1000)}s]`);
-                if (hourly) for (const l of hourlyLines(r)) console.log(l);
-              } catch (err) {
-                console.log(
-                  `${symbol} ${tf} ${hold}h t${target}R conf${conf} ${model}: not measured — ${err.message}`
-                );
+              for (const minStop of stopSpreads) {
+                const started = Date.now();
+                try {
+                  const result = await lab.evaluateMarket(symbol, inst.candleSymbol, tf, {
+                    maxHoldHours: hold,
+                    targetR: target,
+                    ...(conf === null ? {} : { minConfluence: conf }),
+                    ...hourOpts,
+                    ...windowOpts,
+                    cost: COST_MODELS[model].cost,
+                    minStopSpreads: minStop,
+                  });
+                  const r = row(result, model);
+                  rows.push(r);
+                  console.log(`${line(r)}  [${Math.round((Date.now() - started) / 1000)}s]`);
+                  if (hourly) for (const l of hourlyLines(r)) console.log(l);
+                } catch (err) {
+                  console.log(
+                    `${symbol} ${tf} ${hold}h t${target}R conf${conf} ${model} stop${minStop}: not measured — ${err.message}`
+                  );
+                }
+                // Long history pulls are throttled when they run back to back.
+                await sleep(1500);
               }
-              // Long history pulls are throttled when they run back to back.
-              await sleep(1500);
             }
           }
         }
@@ -274,7 +291,8 @@ async function main() {
             .map(
               (r) =>
                 `${r.symbol} ${r.timeframe} ${r.holdHours}h ${r.targetR}R conf${r.minConfluence}` +
-                `${r.costModel && r.costModel !== "live" ? ` ${r.costModel}` : ""}`
+                `${r.costModel && r.costModel !== "live" ? ` ${r.costModel}` : ""}` +
+                `${r.minStopSpreads && r.minStopSpreads !== 4 ? ` stop${r.minStopSpreads}` : ""}`
             )
             .join(", ")}`
         : "")

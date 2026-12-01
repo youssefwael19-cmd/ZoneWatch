@@ -864,6 +864,74 @@ node scripts/timeframe-study.js --symbols XAUUSD,BTCUSD,EURUSD,GBPUSD,USDJPY,AUD
 they change the cost model in the walk, never a setting, and their outputs name
 the spread multiple and commission they were walked with.
 
+### Can the rule cut its own cost? (minimum stop distance, measured)
+
+Paying a different broker is one answer to EURUSD's 0.107R of cost. Another is
+inside the rule: its risk is measured in spreads, so a stop only 4 spreads away
+pays a quarter of its own R to the spread before the trade begins. The live
+watcher already refuses a stop closer than 4 spreads; the study can raise that
+**refusal floor** — the stop is never moved, a setup with a thinner stop is
+simply not taken — and the same live rule is walked again (1 December 2026,
+15m, 24h hold, 2R, live confluence, configured costs):
+
+| Market | 4 spreads (live) | 6 | 8 | 10 |
+| --- | --- | --- | --- | --- |
+| XAUUSD | 117 · **+0.069R** | 117 · +0.069R | 117 · +0.069R | 117 · +0.069R |
+| EURUSD | 115 · −0.073R | 97 · −0.046R | 74 · **+0.024R** | 62 · **+0.142R** |
+| AUDJPY | 104 · −0.180R | 71 · −0.007R | 54 · **+0.040R** | 38 · −0.102R |
+| NZDJPY | 149 · −0.193R | 114 · −0.125R | 79 · −0.111R | 56 · −0.068R |
+| USDJPY | 118 · −0.071R | 111 · −0.037R | 96 · −0.057R | 85 · −0.095R |
+| GBPUSD | 122 · −0.204R | 114 · −0.207R | 102 · −0.207R | 84 · −0.101R |
+| USDCAD | 98 · −0.266R | 68 · −0.174R | 56 · −0.105R | 39 · −0.150R |
+| AUDUSD | 116 · −0.317R | 82 · −0.235R | 51 · −0.121R | 39 · −0.062R |
+| USDCHF | 106 · −0.246R | 63 · −0.209R | 38 · −0.243R | 26 · −0.210R |
+| BTCUSD | 33 · −0.185R | 32 · −0.210R | 32 · −0.210R | 28 · −0.249R |
+
+Net expectancy per trade, with the trade count that produced it. Gold's stops are
+already wider than 10 spreads, so every floor is the same cell: 117 trades at
++0.069R.
+
+What turns positive: **EURUSD from 8 spreads (+0.024R on 74 trades, 1/3 folds
+positive, t = 0.18), EURUSD at 10 spreads (+0.142R on 62 trades, 2/3 folds,
+t = 0.97), and AUDJPY at 8 spreads (+0.040R on 54 trades, 3/3 folds, t = 0.24).**
+Nothing else turns positive at any floor, and nothing clears the unchanged gate.
+
+Three things this measurement says, in order of how much they matter:
+
+1. **The cost lever works, and it is bigger than it looks.** EURUSD's cost per
+trade falls from 0.107R to 0.0665R at 8 spreads (−38%) and to 0.056R at 10
+(−47%) — further than the ~25% needed. That is the mechanical half of the
+answer, and it is real: a wider stop relative to the spread is a smaller bill.
+2. **The trade count is the price, and it is steep.** 8 spreads removes 36% of
+EURUSD's trades (115 → 74) and AUDJPY's by half; 10 spreads removes nearly half
+everywhere. The gate asks for 100 trades, so every floor that improves
+expectancy also walks the sample away from the bar it has to clear. This is why
+the stronger cells are the ones with fewer trades.
+3. **Part of the gain is selection, not cost.** At 10 spreads EURUSD's *gross*
+rises from +0.081R to +0.223R, which the spread saving cannot explain (it is
+worth about 0.05R). Dropping 53 trades happened to keep a better trade set on
+this one year — with 62 trades and t = 0.97 that is a hypothesis to test, not an
+edge. The non-monotone rows say the same: AUDJPY is +0.040R at 8 spreads and
+−0.102R at 10, GBPUSD is −0.207R at 8 and −0.101R at 10, and USDCHF's gross falls
+faster than its cost at every floor above 4. A floor chosen per market after seeing this is exactly the
+cherry-picking the gate exists to stop.
+
+So the honest answer to "can the rule lower its own cost?" is yes, but it buys
+that with sample, and on this year only EURUSD and AUDJPY end up positive — with
+too few trades and too weak a t-statistic to be evidence. The rule that would
+actually clear the gate is still a pickier one measured on more history, not a
+fixed number of spreads picked from this table.
+
+```
+node scripts/timeframe-study.js --symbols XAUUSD,BTCUSD,EURUSD,GBPUSD,USDJPY,AUDUSD,USDCAD,USDCHF,AUDJPY,NZDJPY \
+  --timeframes 15m --holds 24 --targets 2 --confluence live \
+  --min-stop-spreads 4,6,8,10 --out /tmp/min-stop.json
+```
+
+`--min-stop-spreads` is research only like every other variant here: 4 is what
+the live watcher already refuses below, and a higher floor only refuses more
+setups, never moves a stop or a target. Nothing is written to `results`.
+
 ### Research families
 
 The lab can also measure a rule that is not live. The first is the NASDAQ

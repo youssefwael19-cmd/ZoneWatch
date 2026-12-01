@@ -419,6 +419,28 @@ check("a cheaper cost model is a label, not a silent change to the live rule", (
   assert(fixed.slippage === 0.00002, `an override slippage was scaled to ${fixed.slippage}`);
 });
 
+check("a minimum stop distance is a refusal floor, not a moved stop", () => {
+  const costs = require("../server/costs");
+  const distance = 5 * 0.00012; // five EURUSD spreads of risk
+  const atLive = costs.thinStop({
+    symbol: "EURUSD",
+    entry: 1.1,
+    stop: 1.1 - distance,
+    config: null,
+  });
+  assert(atLive.thin === false, "a five-spread stop was refused at the live floor of four");
+  const stricter = costs.thinStop({
+    symbol: "EURUSD",
+    entry: 1.1,
+    stop: 1.1 - distance,
+    config: null,
+    multiple: 8,
+  });
+  assert(stricter.thin === true, "a five-spread stop was accepted under an eight-spread floor");
+  assert(stricter.distance === atLive.distance, "the filter moved the stop instead of refusing it");
+  assert(costs.MIN_STOP_SPREAD_MULTIPLE === 4, "the live refusal floor is no longer four spreads");
+});
+
 if (failures) {
   console.log(`\n${failures} check${failures === 1 ? "" : "s"} failed`);
   process.exitCode = 1;

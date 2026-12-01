@@ -843,12 +843,16 @@ function simulateBlock({ symbol, bars, from, to, plan, decimals, trading, exec, 
       continue;
     }
 
-    // Thin stops are refused by the watcher before an order exists.
+    // Thin stops are refused by the watcher before an order exists. A research
+    // floor can raise the refusal multiple — the stop is not moved, a setup
+    // whose stop is too close to the spread is simply not taken — which lowers
+    // what each remaining trade pays in R terms.
     const thin = costsMod.thinStop({
       symbol,
       entry: signal.entry,
       stop: signal.stop,
       config: exec,
+      multiple: plan.minStopSpreads || costsMod.MIN_STOP_SPREAD_MULTIPLE,
     });
     if (thin.thin) {
       i += 1;
@@ -1002,14 +1006,26 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
   const hours = researchHours(opts.hours, opts.skipHours);
   // A window is research only too: the live walk has no start or end date.
   const window = entryWindow(opts.from, opts.to);
+  // A minimum stop distance in spreads is research only too. The live watcher
+  // already refuses a stop closer than 4 spreads; this only raises that floor,
+  // so it removes trades instead of placing different ones.
+  const wantedStopSpreads = Number(opts.minStopSpreads);
+  const minStopSpreads =
+    Number.isFinite(wantedStopSpreads) && wantedStopSpreads > 0
+      ? wantedStopSpreads
+      : costsMod.MIN_STOP_SPREAD_MULTIPLE;
   plan.targetR = researchTarget;
   plan.minConfluence = rules.minConfluence;
   plan.hours = hours;
+  plan.minStopSpreads = minStopSpreads;
   const variant = {};
   if (plan.holdHours !== 24) variant.maxHoldHours = plan.holdHours;
   if (researchTarget !== 2) variant.targetR = researchTarget;
   if (rules.minConfluence !== liveConfluence) variant.minConfluence = rules.minConfluence;
   if (hours) variant.hours = hours;
+  if (minStopSpreads !== costsMod.MIN_STOP_SPREAD_MULTIPLE) {
+    variant.minStopSpreads = minStopSpreads;
+  }
   if (window) {
     variant.entryFrom = window.fromMs == null ? null : new Date(window.fromMs).toISOString();
     variant.entryTo = window.toMs == null ? null : new Date(window.toMs).toISOString();
@@ -1127,6 +1143,9 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
     minConfluence: rules.minConfluence,
     // Allowed UTC entry hours, or null for the live rule (any hour).
     hours,
+    // Minimum stop distance in spreads. 4 is the live refusal; anything higher
+    // is a research filter and must not be written to the live results bucket.
+    minStopSpreads,
     // Entries counted, by date, or null for the whole history.
     window: window
       ? {
