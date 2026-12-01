@@ -690,7 +690,12 @@ function simulateBlock({ symbol, bars, from, to, plan, decimals, trading, exec, 
       htfTrend: htfTrendAt(at),
       dayBias: dayBiasAt(at),
       requireHtf: trading.mtfFilter,
-      minConfluence: trading.minConfluence,
+      // Read from the plan, so a research override is the checklist the walk
+      // actually applies.
+      minConfluence: plan.minConfluence,
+      // Research override only: the live config leaves plan.targetR undefined
+      // so the signal's own 2R default stands.
+      targetR: plan.targetR,
       at,
       barMs: plan.minutes * 60 * 1000,
     });
@@ -775,6 +780,11 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
   } else {
     plan.holdHours = 24;
   }
+  // Payoff variants are research too. The live rule takes profit at 2R, so a
+  // different multiple is a hypothesis about another rule, not a verdict on
+  // this one, and the caller may not store it as the market's live result.
+  const targetR = Number(opts.targetR);
+  const researchTarget = Number.isFinite(targetR) && targetR > 0 ? targetR : 2;
   const entry = await labBars(candleSymbol, plan);
   const bars = entry.bars;
   if (bars.length < MIN_HISTORY) {
@@ -840,10 +850,22 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
   const decimals = Number.isFinite(Number(cfg.decimals)) ? Number(cfg.decimals) : 2;
   const exec = settings.getExecConfig();
   const trading = settings.getTradingConfig();
+  const liveConfluence = Number(trading.minConfluence) || 0;
+  // A confluence variant is measured against the same checklist, just with a
+  // harder entry bar. It is never written back to settings.
+  const wantedConfluence = Number(opts.minConfluence);
   const rules = {
     mtfFilter: trading.mtfFilter === true,
-    minConfluence: Number(trading.minConfluence) || 0,
+    minConfluence: Number.isFinite(wantedConfluence)
+      ? Math.min(5, Math.max(0, Math.trunc(wantedConfluence)))
+      : liveConfluence,
   };
+  plan.targetR = researchTarget;
+  plan.minConfluence = rules.minConfluence;
+  const variant = {};
+  if (plan.holdHours !== 24) variant.maxHoldHours = plan.holdHours;
+  if (researchTarget !== 2) variant.targetR = researchTarget;
+  if (rules.minConfluence !== liveConfluence) variant.minConfluence = rules.minConfluence;
 
   // One cost model for the whole study, captured now. If a setting moves while
   // the walk is running, the verdict must name what it actually paid.
@@ -934,7 +956,9 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
     // The clock a trade was allowed. 24 is the live rule; anything else is a
     // research variant and must not be written to the live results bucket.
     holdHours: plan.holdHours,
-    variant: plan.holdHours === 24 ? null : { maxHoldHours: plan.holdHours },
+    targetR: researchTarget,
+    minConfluence: rules.minConfluence,
+    variant: Object.keys(variant).length ? variant : null,
     at: new Date().toISOString(),
     // The window actually measured, which can be shorter than the range asked
     // for. "1y" on a provider that serves eight months is not a year.

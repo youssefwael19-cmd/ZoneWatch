@@ -477,7 +477,10 @@ bar: 5m, 15m, 30m, 1h and 4h, and — for the slower ones — with a trade allow
 to stay open five days instead of the live 24-hour clock. The sweep is
 reproducible with `node scripts/timeframe-study.js --timeframes 1h,4h --holds
 24,120,240`; it changes no setting and writes no verdict, because a variant here
-is evidence about a rule the watcher does not trade.
+is evidence about a rule the watcher does not trade. `--targets 1,1.5,2,3` and
+`--confluence 0,2,3` measure the other two numbers the entry rule owns: the
+payoff multiple (the live rule takes profit at 2R) and how many of the five
+checklist conditions a setup must meet before it is sent (the live setting is 0).
 
 Seventy-six cells, 30 November 2026: nine FX/gold markets at 15m, 30m, 1h and
 4h (1h and 4h at 24-hour, five-day and ten-day holds; 5m on gold and EURUSD).
@@ -544,6 +547,51 @@ What the numbers say, in order of how much they matter:
    would be expected to produce a few false positives; none passed anyway, and a
    pass also needs t ≥ 2 and two of three blocks positive. Nothing was promoted,
    and the live entry timeframe stays 15m.
+
+### Payoff multiple and entry checklist
+
+Target the same rule at 1R, 1.5R, 2R and 3R on 15m, 30 November 2026, live
+confluence (0), one year of Deriv history:
+
+| Market | 1R | 1.5R | 2R (live) | 3R |
+| --- | --- | --- | --- | --- |
+| XAUUSD | 48.8% win, −0.007R, 1/3 | 37.3%, +0.078R, 2/3 | 36.2%, +0.089R, 3/3 | 36.2%, +0.086R, 3/3 |
+| EURUSD | 50.4%, −0.075R, 1/3 | 33.6%, −0.099R, 1/3 | 33.6%, −0.084R, 1/3 | 32.2%, −0.093R, 1/3 |
+| USDJPY | 44.6%, −0.121R, 0/3 | 30.3%, −0.116R, 0/3 | 30.3%, −0.086R, 1/3 | 30.3%, −0.058R, 1/3 |
+
+A tighter target buys win rate and gives it straight back in payoff: gold goes
+from 36% to 49% wins and still ends at zero, because each win is worth half as
+much. EURUSD at 1R wins 50% of the time and loses money, since 0.106R of cost
+per trade needs 55.3% wins at 1R before anything is left ((1 + cost) / (1 + 1)). The live 2R is
+not the problem the win rate suggests; a low win rate is what a 2R target looks
+like. `t >= 2` was never close in any payoff cell.
+
+Requiring two of the five confluence conditions before entry (`minConfluence 2`,
+15m, 2R):
+
+| Market | live (0) | 2 conditions | 3 conditions |
+| --- | --- | --- | --- |
+| XAUUSD | 116 trades, +0.080R, 3/3 | 109 trades, +0.111R, 3/3, t = 0.96 | 84 trades, +0.059R, 2/3 |
+| EURUSD | 116, −0.083R, 1/3 | 106, −0.062R, 1/3 | 93, +0.012R, 1/3 |
+| USDJPY | 120, −0.070R, 1/3 | 112, −0.077R, 0/3 | 86, −0.095R, 0/3 |
+
+On the other seven markets at 2 conditions the field did not improve: NZDJPY
+−0.179R, GBPUSD −0.206R, AUDUSD −0.283R, USDCHF −0.246R, AUDJPY −0.157R,
+USDCAD −0.206R, BTCUSD −0.151R (33 trades). So the checklist is not a general
+fix — it is one filter that helped gold, on one year of data, by 0.03R, with a
+t-statistic still under 1. A re-run moves a cell by up to ~0.03R because the
+newest bars change which zones exist, so that improvement is inside the noise of
+the measurement itself.
+
+The strongest cell measured anywhere in this sweep is gold at 5m with two
+conditions and a 1.5R target: 46 trades, 45.7% win, +0.263R, t = 1.52, 3/3
+blocks. It is also the smallest sample of any candidate, and Deriv only serves
+about three months of 5m, so it cannot reach 100 trades.
+
+Nothing here was promoted. `minConfluence` stays 0 and the target stays 2R
+because no cell cleared the bar the live rule has to clear, and moving a live
+setting to the best of 20+ measured cells is how a backtest becomes a story
+about the past.
 
 ### Research families
 

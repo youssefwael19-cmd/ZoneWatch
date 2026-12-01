@@ -152,6 +152,10 @@ function evaluateSignal({
   dailyBars,
   requireHtf = false,
   minConfluence = 0,
+  // The live rule takes profit at 2R. A study may pass another multiple to
+  // measure what a different payoff would have won, but nothing persists this:
+  // the watcher, the executor and the journal all read the default.
+  targetR = 2,
   at = Date.now(),
   barMs,
   htfTrend: htfTrendOverride,
@@ -228,7 +232,9 @@ function evaluateSignal({
       ? Math.min(zone.low, sweepLow) - atr * 0.5
       : Math.max(zone.high, sweepHigh) + atr * 0.5;
   const riskPerUnit = Math.abs(price - stop);
-  const target = side === "BUY" ? price + riskPerUnit * 2 : price - riskPerUnit * 2;
+  const rewardR = Number.isFinite(Number(targetR)) && Number(targetR) > 0 ? Number(targetR) : 2;
+  const target =
+    side === "BUY" ? price + riskPerUnit * rewardR : price - riskPerUnit * rewardR;
 
   return {
     symbol,
@@ -244,7 +250,7 @@ function evaluateSignal({
     entry: Number(price.toFixed(decimals)),
     stop: Number(stop.toFixed(decimals)),
     target: Number(target.toFixed(decimals)),
-    riskReward: 2,
+    riskReward: rewardR,
     htfTrend,
     dailyBias: dayBias,
     confluence: conf,
