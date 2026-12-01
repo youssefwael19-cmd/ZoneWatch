@@ -318,6 +318,47 @@ check("an unmeasured market names the input that moved", () => {
   assert(/h old/.test(expired), `an expired verdict got reason ${expired}`);
 });
 
+check("an entry-hour variant is built from the hours named, and only those", () => {
+  assert(lab.researchHours() === null, "no hours produced a filter");
+  assert(lab.researchHours([], []) === null, "empty lists produced a filter");
+  assert(lab.researchHours("7,8").join(",") === "7,8", "a CSV of hours was not read");
+  assert(lab.researchHours([9, 7, 7]).join(",") === "7,9", "hours were not sorted and deduped");
+  assert(lab.researchHours("0,24,99").join(",") === "0", "an impossible hour was kept");
+
+  const skip = lab.researchHours(null, [0, 1, 2]);
+  assert(skip.length === 21 && !skip.includes(0) && !skip.includes(2), "skip hours was not applied");
+  assert(skip.includes(3) && skip.includes(23), "skipping dropped a kept hour");
+
+  assert(
+    lab.researchHours("7,8,9", [9]).join(",") === "7,8",
+    "kept and skipped hours were not intersected"
+  );
+  assert(
+    lab.researchHours(null, [...Array(24).keys()]).length === 0,
+    "excluding all 24 hours did not leave an empty variant"
+  );
+});
+
+check("the hourly breakdown buckets trades by entry hour", () => {
+  const trade = (hour, r) => ({
+    at: new Date(Date.UTC(2026, 0, 5, hour, 15)).toISOString(),
+    r,
+    grossR: r + 0.05,
+    totalCostR: 0.05,
+  });
+  const rows = lab.hourlyBreakdown([
+    trade(3, 2),
+    trade(3, -1),
+    trade(14, -1),
+    trade(14, -1),
+  ]);
+  assert(rows.length === 2, `expected two hours, got ${rows.length}`);
+  assert(rows[0].hour === 3 && rows[0].n === 2, "the first bucket was wrong");
+  assert(rows[0].expectancy === 0.5, `bucket expectancy was ${rows[0].expectancy}`);
+  assert(rows[1].hour === 14 && rows[1].expectancy === -1, "the second bucket was wrong");
+  assert(lab.hourlyBreakdown([]).length === 0, "no trades still produced buckets");
+});
+
 if (failures) {
   console.log(`\n${failures} check${failures === 1 ? "" : "s"} failed`);
   process.exitCode = 1;

@@ -9,6 +9,11 @@
  *   node scripts/timeframe-study.js --symbols XAUUSD --timeframes 15m \
  *     --targets 1,1.5,2,3 --confluence live,2,3
  *
+ *   node scripts/timeframe-study.js --symbols XAUUSD,EURUSD,USDJPY --hourly \
+ *     --out /tmp/tf-hours.json
+ *
+ *   node scripts/timeframe-study.js --symbols XAUUSD --skip-hours 0,1,2,21,22,23
+ *
  * It changes nothing. No setting moves, no verdict is written to lab.json: the
  * watcher expires its trades on the 24-hour clock and trades one timeframe, so
  * a variant result here is a hypothesis about a different rule, not evidence
@@ -70,6 +75,8 @@ function row(result) {
     holdHours: result.holdHours,
     targetR: result.targetR,
     minConfluence: result.minConfluence,
+    hours: result.hours || null,
+    hourly: result.hourly || [],
     trades: oos.n,
     winrate: oos.winrate,
     expectancy: oos.expectancy,
@@ -85,11 +92,23 @@ function row(result) {
   };
 }
 
+function hourlyLines(r) {
+  return (r.hourly || []).map(
+    (h) =>
+      `    ${String(h.hour).padStart(2, "0")}:00 UTC ${String(h.n).padStart(4)} trades,` +
+      ` ${h.winrate == null ? "n/a" : h.winrate.toFixed(1)}% win,` +
+      ` ${h.expectancy == null ? "n/a" : h.expectancy.toFixed(3)}R net` +
+      ` (gross ${h.gross && h.gross.expectancy != null ? h.gross.expectancy.toFixed(3) : "n/a"}R,` +
+      ` cost ${h.avgCostR == null ? "n/a" : h.avgCostR.toFixed(3)}R)`
+  );
+}
+
 function line(r) {
   const folds = r.folds.map((f) => (f == null ? "n/a" : f.toFixed(3))).join("/");
   return [
     `${r.symbol.padEnd(8)} ${r.timeframe.padEnd(4)} hold ${String(r.holdHours).padStart(3)}h` +
-      ` t${String(r.targetR)}R conf${String(r.minConfluence)}:`,
+      ` t${String(r.targetR)}R conf${String(r.minConfluence)}` +
+      `${r.hours ? ` hours ${r.hours.join(",")}` : ""}:`,
     `${String(r.trades).padStart(4)} trades,`,
     `${r.winrate == null ? "n/a" : r.winrate.toFixed(1)}% win,`,
     `${r.expectancy == null ? "n/a" : r.expectancy.toFixed(3)}R net`,
@@ -119,6 +138,19 @@ async function main() {
     .map((v) => (v === "live" ? null : Number(v)))
     .filter((v) => v === null || (Number.isFinite(v) && v >= 0 && v <= 5));
   if (!confs.length) throw new Error(`no usable confluence in ${args.confluence}`);
+  // Entry-hour variants: `--hours 8,9,10` keeps only those UTC hours, while
+  // `--skip-hours 0,1,2` drops those. Both are research only — the live watcher
+  // enters whenever the setup fires.
+  const hours = list(args.hours, []).map(Number).filter((h) => Number.isInteger(h) && h >= 0 && h <= 23);
+  const skipHours = list(args["skip-hours"], [])
+    .map(Number)
+    .filter((h) => Number.isInteger(h) && h >= 0 && h <= 23);
+  const hourOpts = hours.length
+    ? { hours }
+    : skipHours.length
+      ? { skipHours }
+      : {};
+  const hourly = args.hourly === "true" || args.hourly === "1";
 
   const instruments = market.instrumentList();
   const rows = [];
@@ -126,6 +158,11 @@ async function main() {
   console.log(
     `Studying ${symbols.join(", ")} on ${tfs.join(", ")} at ${holds.join(", ")}h holds,` +
       ` ${targets.join("/")}R targets, confluence ${confs.map((c) => (c === null ? "live" : c)).join("/")}.` +
+      (hours.length
+        ? ` Entry hours kept: ${hours.join(",")} UTC.`
+        : skipHours.length
+          ? ` Entry hours skipped: ${skipHours.join(",")} UTC.`
+          : "") +
       ` Gate: ${lab.MIN_TEST_TRADES} trades, +${lab.MIN_EXPECTANCY}R, t>=${lab.MIN_TSTAT},` +
       ` ${lab.MIN_POSITIVE_FOLDS}/3 folds.`
   );
@@ -146,10 +183,12 @@ async function main() {
                 maxHoldHours: hold,
                 targetR: target,
                 ...(conf === null ? {} : { minConfluence: conf }),
+                ...hourOpts,
               });
               const r = row(result);
               rows.push(r);
               console.log(`${line(r)}  [${Math.round((Date.now() - started) / 1000)}s]`);
+              if (hourly) for (const l of hourlyLines(r)) console.log(l);
             } catch (err) {
               console.log(
                 `${symbol} ${tf} ${hold}h t${target}R conf${conf}: not measured — ${err.message}`

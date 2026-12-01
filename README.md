@@ -481,6 +481,8 @@ is evidence about a rule the watcher does not trade. `--targets 1,1.5,2,3` and
 `--confluence 0,2,3` measure the other two numbers the entry rule owns: the
 payoff multiple (the live rule takes profit at 2R) and how many of the five
 checklist conditions a setup must meet before it is sent (the live setting is 0).
+`--hours 7,8,9` and `--skip-hours 0,1,2` restrict the UTC hour the entry bar
+starts in, and `--hourly` prints the per-hour breakdown of whatever cell ran.
 
 Seventy-six cells, 30 November 2026: nine FX/gold markets at 15m, 30m, 1h and
 4h (1h and 4h at 24-hour, five-day and ten-day holds; 5m on gold and EURUSD).
@@ -592,6 +594,74 @@ Nothing here was promoted. `minConfluence` stays 0 and the target stays 2R
 because no cell cleared the bar the live rule has to clear, and moving a live
 setting to the best of 20+ measured cells is how a backtest becomes a story
 about the past.
+
+### Entry hours
+
+The entry rule has no clock: it sends a setup whenever one fires, including at
+03:00 UTC on a Sunday. To ask whether that costs money, the study walks the same
+rule with an entry-hour filter (`--skip-hours`, or `--hourly` for the breakdown
+of a cell it already ran) and buckets every trade by the UTC hour its entry bar
+started in.
+
+The filter is applied inside the walk, so a skipped hour does not take the
+market's single slot — the next qualifying bar can still trade. That is why an
+"exclude these hours" cell has to be simulated again and cannot be derived by
+subtracting the per-hour buckets from the total.
+
+Which hours lost money, 15m, 2R, live confluence, one year of Deriv history
+(30 November 2026). Trades and net R per market:
+
+| UTC hour | XAUUSD | EURUSD | USDJPY | All three |
+| --- | --- | --- | --- | --- |
+| 01:00 | 11, −0.087R | 7, −0.576R | 10, −0.312R | 28, −0.290R |
+| 10:00 | 2, −0.028R | 7, −0.146R | 5, −0.681R | 14, −0.320R |
+| 21:00 | 1, −1.026R | 4, −0.587R | 1, −1.072R | 6, −0.741R |
+| 06:00 | 10, −1.033R | 5, +0.190R | 3, +0.561R | 18, −0.428R |
+| 02:00 | 5, −0.371R | 4, +0.159R | 9, −0.344R | 18, −0.240R |
+| 09:00 | 3, +0.112R | 7, −0.305R | 3, −0.768R | 13, −0.316R |
+| 13:00 | 9, +0.274R | 6, −0.457R | 6, −0.600R | 21, −0.185R |
+| 15:00 | 5, −0.970R | 10, −0.231R | 7, +0.471R | 22, −0.176R |
+
+The three top rows lose in all three markets; the rest lose in two of three.
+No hour loses on every market for a reason anyone can name — 01:00 and 10:00 are
+Tokyo and the London morning, and the biggest single loss, gold at 06:00 (0 wins
+in 10 trades), sits in the quiet pre-London window while EURUSD and USDJPY both
+made money in it. The best hours are equally scattered: 17:00 +0.519R over 13
+trades, 19:00 +0.549R over 7, 12:00 +0.368R over 18, 03:00 +0.394R over 15.
+
+So the fair test is not "which hour is worst" but "does removing the losing ones
+leave a rule that can still be proven". Two rule-based cuts, re-walked:
+
+| Market | Live, every hour | Skip 01, 10, 21 | Skip all eight losing hours |
+| --- | --- | --- | --- |
+| XAUUSD | 116 trades, +0.072R, 3/3, t = 0.64 | 106, +0.088R, 2/3, t = 0.74 | 85, +0.174R, 3/3, t = 1.31 |
+| EURUSD | 115, −0.073R, 1/3, t = −0.66 | 106, −0.031R, 1/3 | 86, −0.056R, 1/3 |
+| USDJPY | 120, −0.055R, 1/3, t = −0.52 | 112, −0.027R, 0/3 | 93, +0.047R, 2/3 |
+
+**Filtering cannot get a cell through the gate, and the trade count is why.** The
+sample and the filter fight each other: 116 trades a year is one entry every 7.5
+hours, so any cut wide enough to lift the expectancy removes a quarter or more of
+the entries and drops the count under 100. Gold's eight-hour cut is the only cell
+anywhere that meets the expectancy, the folds and the direction at once — 85
+trades, +0.174R, all three blocks positive — and it fails the count and the
+t-statistic (1.31 against 2). The widest cut that still keeps 100 trades, gold
+without 01:00/10:00/21:00, lands at +0.088R with t = 0.74: the gate's expectancy
+bar cleared by 0.008R, and nowhere near its t-statistic. At that sample size,
+t = 2 would need roughly 0.24R per trade, three times what the filter produced.
+
+A session cut is arithmetic rather than a discovery: a 9-hour window such as
+12:00–20:00 UTC holds about 50 of gold's 116 trades, so a "trade only the
+overlap" rule starts under the trade gate and cannot pass it, whatever its win
+rate. The same holds for any eight-hour window in this table.
+
+The 24 buckets per market are 1–15 trades each, and the eight excluded hours were
+chosen by looking at those same buckets — 72 of them across three markets. At a
+36% win rate, ten losing trades in a row (gold at 06:00) is unremarkable, and a
+re-run moves a bucket by tens of an R. That is why nothing was promoted: the hour
+filter stays a study flag (`--hours`, `--skip-hours`), the live rule still enters
+at every hour, and `minConfluence` and the 2R target are unchanged. It also is
+not stored in any verdict — the hourly breakdown is printed and written to the
+study's `--out` file, and `evaluateMarket` only uses it when the study asks.
 
 ### Research families
 

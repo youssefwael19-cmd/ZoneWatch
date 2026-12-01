@@ -349,6 +349,25 @@ function writeLab(lab) {
 
 /* ---------------------------- maths ---------------------------- */
 
+/** Entry-hour buckets: where a rule's trades are actually opened, in UTC. */
+function hourlyBreakdown(trades) {
+  const out = [];
+  for (let hour = 0; hour < 24; hour++) {
+    const slice = trades.filter((t) => new Date(t.at).getUTCHours() === hour);
+    if (!slice.length) continue;
+    out.push({
+      hour,
+      ...summarise(slice.map((t) => t.r)),
+      gross: summarise(slice.map((t) => t.grossR)),
+      tStat: tStat(slice.map((t) => t.r)),
+      avgCostR: Number(
+        (slice.reduce((a, t) => a + (Number(t.totalCostR) || 0), 0) / slice.length).toFixed(4)
+      ),
+    });
+  }
+  return out;
+}
+
 function tStat(values) {
   const n = values.length;
   if (n < 2) return null;
@@ -357,6 +376,38 @@ function tStat(values) {
   const sd = Math.sqrt(variance);
   if (!sd) return null;
   return Number((mean / (sd / Math.sqrt(n))).toFixed(2));
+}
+
+/**
+ * UTC entry hours, as a sorted list, from a list/CSV of 0-23. `null` means no
+ * filter at all, which is the live rule.
+ */
+function hourList(value) {
+  const raw = Array.isArray(value) ? value : String(value == null ? "" : value).split(",");
+  const seen = new Set();
+  for (const item of raw) {
+    // A blank entry is absent, not hour zero — Number("") is 0.
+    if (String(item).trim() === "") continue;
+    const n = Number(item);
+    if (Number.isInteger(n) && n >= 0 && n <= 23) seen.add(n);
+  }
+  return seen.size ? [...seen].sort((a, b) => a - b) : null;
+}
+
+/**
+ * The entry hours a research variant is allowed to use: `hours` keeps only
+ * those, `skipHours` drops those, and both together intersect. `null` keeps the
+ * live rule, which enters whenever the setup fires.
+ */
+function researchHours(hours, skipHours) {
+  const keep = hourList(hours);
+  const skip = hourList(skipHours);
+  if (!keep && !skip) return null;
+  if (!skip) return keep;
+  const kept = keep || [...Array(24).keys()];
+  // An empty result is kept as an empty list: a variant that excludes every
+  // hour trades nothing, rather than quietly becoming the live rule.
+  return kept.filter((h) => !skip.includes(h));
 }
 
 function summarise(values) {
@@ -670,6 +721,15 @@ function simulateBlock({ symbol, bars, from, to, plan, decimals, trading, exec, 
       continue;
     }
 
+    // Research-only session filter: the entry bar's UTC hour. A skipped hour
+    // does not take the slot, so the next qualifying bar can still trade —
+    // which is why an "exclude these hours" cell has to be walked again, and
+    // cannot be learned by subtracting the per-hour buckets from the total.
+    if (plan.hours && !plan.hours.includes(new Date(Number(bar.t)).getUTCHours())) {
+      i += 1;
+      continue;
+    }
+
     const zoneStart = Math.max(0, i - plan.zoneWindow + 1);
     const zones = autozones.detectZones(bars.slice(zoneStart, i + 1), { maxPerSide: 3 });
     if (!zones.length) {
@@ -860,12 +920,18 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
       ? Math.min(5, Math.max(0, Math.trunc(wantedConfluence)))
       : liveConfluence,
   };
+  // Entry-hour variants are research only: the live watcher enters whenever the
+  // setup fires, at whatever hour that is. A filter here is a hypothesis about
+  // a different rule, so it never reaches the stored verdict.
+  const hours = researchHours(opts.hours, opts.skipHours);
   plan.targetR = researchTarget;
   plan.minConfluence = rules.minConfluence;
+  plan.hours = hours;
   const variant = {};
   if (plan.holdHours !== 24) variant.maxHoldHours = plan.holdHours;
   if (researchTarget !== 2) variant.targetR = researchTarget;
   if (rules.minConfluence !== liveConfluence) variant.minConfluence = rules.minConfluence;
+  if (hours) variant.hours = hours;
 
   // One cost model for the whole study, captured now. If a setting moves while
   // the walk is running, the verdict must name what it actually paid.
@@ -958,6 +1024,8 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
     holdHours: plan.holdHours,
     targetR: researchTarget,
     minConfluence: rules.minConfluence,
+    // Allowed UTC entry hours, or null for the live rule (any hour).
+    hours,
     variant: Object.keys(variant).length ? variant : null,
     at: new Date().toISOString(),
     // The window actually measured, which can be shorter than the range asked
@@ -970,6 +1038,9 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
     tStat: t,
     positiveFolds,
     blocks,
+    // Which UTC hours the trades were entered in, with the same net/gross and
+    // cost split as the whole sample. Research only; nothing reads it live.
+    hourly: hourlyBreakdown(all),
     expired: all.filter((t) => t.outcome === "expired").length,
     tradable,
     bar: {
@@ -1434,6 +1505,8 @@ module.exports = {
   seriesSignature,
   whyUnmeasured,
   pendingReport,
+  researchHours,
+  hourlyBreakdown,
   LAB_RULES_VERSION,
   RESULT_TTL_MS,
   ORB_SYMBOL,
