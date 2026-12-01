@@ -809,17 +809,30 @@ async function sendSessionEvent(event) {
 }
 
 async function sendNewsRisk(events) {
-  const list = events
-    .map((e) => `• **${e.title}** (${e.country}, ${e.impact}) in ${e.minutesUntil} min`)
-    .join("\n");
+  // An event that has already released is still worth saying: the warning was
+  // kept for it precisely because no cycle ran inside the lead window.
+  const line = (e) => {
+    const clock = new Date(e.date).toISOString().slice(11, 16) + " UTC";
+    return e.minutesUntil < 0
+      ? `• **${e.title}** (${e.country}, ${e.impact}) was released ${Math.abs(e.minutesUntil)} min ago (${clock})`
+      : `• **${e.title}** (${e.country}, ${e.impact}) in ${e.minutesUntil} min (${clock})`;
+  };
+  const list = events.map(line).join("\n");
+  const released = events.some((e) => e.minutesUntil < 0);
 
   return post(
     {
       username: "Zone Watch",
       embeds: [
         {
-          title: "🟠 News risk: high-impact event soon",
-          description: `${list}\n\nConsider flattening or standing aside until it passes.`,
+          title: released
+            ? "🟠 News risk: high-impact event just released"
+            : "🟠 News risk: high-impact event soon",
+          description: `${list}\n\n${
+            released
+              ? "It has already released, so the next move is the reaction, not the setup. Give it time to settle."
+              : "Consider flattening or standing aside until it passes."
+          }`,
           color: COLORS.news,
           footer: { text: "Zone Watch" },
           timestamp: new Date().toISOString(),

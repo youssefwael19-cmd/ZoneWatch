@@ -21,7 +21,7 @@ tracks the economic calendar so you know when news risk is about to hit.
 
 **News**
 - Economic calendar from a free feed, filtered to USD events
-- Flags a "news risk" window in the 30 minutes before a high-impact event
+- Flags a "news risk" window from 60 minutes before a high-impact event until 30 minutes after it, so a missed check cannot lose the warning
 - Recent headlines from financial RSS feeds
 - All cached for 10 minutes so the feeds are not hammered
 
@@ -286,14 +286,22 @@ A dedicated news webhook always wins when one is saved, and news has its own
 **Save news channel** / **Send test to news** buttons for exactly that reason.
 
 What arrives in the news channel is calendar risk plus session times, and nothing
-else. A **News risk** embed is posted when a high-impact **USD** event is 30
+else. A **News risk** embed is posted when a high-impact **USD** event is 60
 minutes or less away, once per event (a six-hour guard stops repeats). Headlines
 from the RSS feeds stay in the dashboard's News tab and are never posted. So a
 reading of "sessions arrive, news never does" usually means no qualifying event
 has come inside that window while the app was running — the message is a warning
-before the release, not a feed. The 30-minute window is also the only chance: a
-cycle that does not run inside it (a restart, or a rate-limited calendar fetch)
-loses that event's warning for the day.
+before the release, not a feed.
+
+The window is deliberately early and deliberately forgiving. It opens an hour
+before the release, which is enough lead for a slow or restarting cycle to still
+warn in time, and it stays open for 30 minutes after the release. That second
+half is what stops an event being lost: if no cycle ran during the whole lead
+window — the host was asleep, a deploy was in flight, the calendar fetch was
+rate-limited — the first cycle that does run still reports it as "released N min
+ago" rather than staying silent for the rest of the day. Events are deduplicated
+by title and release time, so the wider window cannot post the same warning
+twice, and the announcement record survives a restart.
 
 Alerts, signals and results are three separate places on purpose: zones fire all
 day, entries are the setups to act on, and results are the record of how they
@@ -795,6 +803,66 @@ What will not work: more hour cuts (three split points above), more payoff
 multiples (1R to 3R all near zero), or more markets on the current cost model
 (the seven-market confluence run did not improve the field). Each of those was
 measured, not assumed, and none of them moves `t`.
+
+### What a cheaper broker actually does (measured)
+
+Lever 1 was run, not argued. The same live rule — 15m entries, 24-hour hold, 2R
+target, live confluence, the same bars and the same stops — was walked a second
+and third time against two cheaper broker models (1 December 2026):
+
+- **half spread** — 50% of the modelled spread, no commission (a cheap standard
+  account);
+- **raw** — 40% of the modelled spread plus a 7 USD round-turn commission per lot
+  (a raw-spread/ECN account). Both numbers are stated assumptions about a
+  broker, not quotes.
+
+The trade list is identical in all three columns (117 gold trades, 115 EURUSD,
+119 USDJPY, and so on): cost changes what a trade pays, never when it is taken.
+
+| Market | Gross | Live cost → net | Half spread cost → net | Raw cost → net |
+| --- | --- | --- | --- | --- |
+| XAUUSD | +0.098R | 0.018R → **+0.072R** | 0.009R → **+0.085R** | 0.012R → **+0.083R** |
+| EURUSD | +0.081R | 0.107R → −0.073R | 0.053R → **+0.004R** | 0.105R → −0.043R |
+| USDJPY | +0.057R | 0.082R → −0.060R | 0.041R → −0.001R | 0.096R → −0.053R |
+| AUDJPY | +0.013R | 0.133R → −0.180R | 0.067R → −0.083R | 0.125R → −0.136R |
+| NZDJPY | +0.002R | 0.134R → −0.193R | 0.067R → −0.095R | 0.125R → −0.148R |
+| GBPUSD | −0.067R | 0.094R → −0.204R | 0.047R → −0.136R | 0.085R → −0.169R |
+| AUDUSD | −0.099R | 0.137R → −0.299R | 0.068R → −0.199R | 0.114R → −0.239R |
+| USDCAD | −0.080R | 0.130R → −0.272R | 0.065R → −0.176R | 0.123R → −0.227R |
+| USDCHF | −0.042R | 0.146R → −0.256R | 0.073R → −0.149R | 0.109R → −0.178R |
+| BTCUSD | −0.104R | 0.058R → −0.185R | 0.029R → −0.144R | 0.039R → −0.152R |
+
+What turns positive: **gold** (already positive) and **EURUSD, by +0.004R**, plus
+**USDJPY at exactly break-even (−0.001R)** — and only under the commission-free
+half-spread model. Nothing else moves, and nothing clears the gate: the best new
+cell has t = 0.04 and one positive fold of three. Bitcoin, the yen crosses and the dollar pairs are still negative on a half-spread, commission-free account.
+
+The reason is arithmetic, not a broken model. A cheaper spread only rescues a
+market whose **gross** is above its cost; EURUSD's gross is +0.081R against
+0.107R of cost, so it needs roughly a 25% cost cut, and USDJPY's +0.057R needs
+about 30%. Markets with negative gross — GBPUSD, AUDUSD, USDCAD, USDCHF, BTCUSD —
+cannot be rescued by any broker at any spread, because the rule loses before the
+broker is paid.
+
+The raw model is the cautionary one. Halving the FX spread saves about 0.05R per
+trade, but a 7 USD round-turn commission on a 14-pip EURUSD stop costs about the
+same 0.05R, so the raw account lands back at −0.043R. Cheaper quotes plus a
+commission are a different way to pay the same bill. What would actually help is
+a genuinely lower **total** cost per trade — a tighter stop relative to the
+spread, or a market whose cost is small in R terms, which is exactly what gold
+is (0.018R against 0.10R for FX).
+
+Reproduce with:
+
+```
+node scripts/timeframe-study.js --symbols XAUUSD,BTCUSD,EURUSD,GBPUSD,USDJPY,AUDUSD,USDCAD,USDCHF,AUDJPY,NZDJPY \
+  --timeframes 15m --holds 24 --targets 2 --confluence live \
+  --cost-models live,tight,raw --out /tmp/cost-models.json
+```
+
+`--cost-models` cells are research only, like every other variant in this study:
+they change the cost model in the walk, never a setting, and their outputs name
+the spread multiple and commission they were walked with.
 
 ### Research families
 

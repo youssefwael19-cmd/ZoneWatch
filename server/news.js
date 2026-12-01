@@ -35,7 +35,15 @@ const RSS_FEEDS = [
 const RELEVANT_COUNTRIES = new Set(["USD", "US"]);
 
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
-const MINUTES_BEFORE_EVENT = 30; // "news risk" window
+// The warning is deliberately early. An hour of lead means a watcher cycle can
+// be slow, rate-limited or restarting and still warn before the release.
+const MINUTES_BEFORE_EVENT = 60; // "news risk" lead window
+// An event used to be warnable only inside that lead window. If no cycle ran in
+// it — the host was asleep, a deploy was in flight, the calendar was mid-retry —
+// the release passed and the warning was never sent. Keeping the event for a
+// while after it releases means the first cycle that does run still says "this
+// just happened" instead of losing it.
+const MINUTES_AFTER_EVENT = 30; // keep warning this long after the release
 
 const cache = {
   calendar: { at: 0, data: null, error: null },
@@ -257,10 +265,13 @@ async function getNewsSummary() {
 
   const upcoming = relevant.filter((e) => !e.isPast && e.minutesUntil <= 24 * 60);
 
+  // A high-impact event is warnable from an hour before it releases until half
+  // an hour after: the release itself is inside the window, so a missed cycle
+  // cannot make the event disappear before anyone has seen it.
   const highImpactSoon = relevant.filter(
     (e) =>
-      !e.isPast &&
       e.minutesUntil <= MINUTES_BEFORE_EVENT &&
+      e.minutesUntil >= -MINUTES_AFTER_EVENT &&
       impactRank(e.impact) >= 3
   );
 
@@ -271,6 +282,7 @@ async function getNewsSummary() {
     calendarSource: calendar.source || (calendar.savedAt ? "saved" : null),
     headlinesError: headlines.error,
     windowMinutes: MINUTES_BEFORE_EVENT,
+    graceMinutes: MINUTES_AFTER_EVENT,
     highImpactSoon,
     newsRisk: highImpactSoon.length > 0,
     upcoming: upcoming.slice(0, 25),

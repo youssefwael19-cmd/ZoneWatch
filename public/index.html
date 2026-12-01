@@ -2827,10 +2827,11 @@ function renderNewsBanner(data) {
   if (data.newsRisk && data.newsRiskEvents && data.newsRiskEvents.length) {
     const e = data.newsRiskEvents[0];
     el.className = "banner risk";
-    el.innerHTML = `⚠️ News risk: <strong>${e.title}</strong> (${e.country}, ${e.impact}) in ${e.minutesUntil} min. Consider standing aside.`;
+    const when = e.minutesUntil < 0 ? `released ${Math.abs(e.minutesUntil)} min ago` : `in ${e.minutesUntil} min`;
+    el.innerHTML = `⚠️ News risk: <strong>${e.title}</strong> (${e.country}, ${e.impact}) ${when}. Consider standing aside.`;
   } else {
     el.className = "banner calm";
-    el.textContent = "No high-impact USD events in the next 30 minutes.";
+    el.textContent = "No high-impact USD events in the next 60 minutes.";
   }
 }
 

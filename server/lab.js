@@ -158,6 +158,36 @@ function currentCost(symbol) {
 }
 
 /**
+ * Research-only cost model: the same rule measured on a cheaper broker.
+ *
+ * A raw-spread account quotes a fraction of the standard table's spread and
+ * charges a round-turn commission instead, so the two levers move together —
+ * cutting only the spread would describe a broker that does not exist.
+ * `spreadMultiple` scales the spread, and the modelled slippage with it, because
+ * slippage is a fraction of the spread; `commissionPerLot` replaces the
+ * commission. An omitted field leaves the live model alone, which is what every
+ * verdict in `results` still pays.
+ */
+function researchCostModel(cost, override = {}) {
+  const multiple = Number(override && override.spreadMultiple);
+  const spreadMultiple = Number.isFinite(multiple) && multiple >= 0 ? multiple : 1;
+  const commission = Number(override && override.commissionPerLot);
+  return {
+    spread: Number((cost.spread * spreadMultiple).toFixed(8)),
+    // A slippage override is the caller's own number, not a fraction of the
+    // spread, so it is left exactly as the live model has it.
+    slippage:
+      cost.slippageSource === "model"
+        ? Number((cost.slippage * spreadMultiple).toFixed(8))
+        : cost.slippage,
+    commissionPerLot:
+      Number.isFinite(commission) && commission >= 0 ? commission : cost.commissionPerLot,
+    valuePerUnit: cost.valuePerUnit,
+    spreadMultiple,
+  };
+}
+
+/**
  * One requested series as this process read it. `configured*` is what the
  * current settings pick; `provider*` is what actually answered, including a
  * feed fallback or the deliberate long-daily Yahoo fallback.
@@ -988,12 +1018,21 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
   // One cost model for the whole study, captured now. If a setting moves while
   // the walk is running, the verdict must name what it actually paid.
   const cost = currentCost(symbol);
+  const cheaper = researchCostModel(cost, opts.cost);
   const costModel = {
-    spread: cost.spread,
-    slippage: cost.slippage,
-    commissionPerLot: cost.commissionPerLot,
-    valuePerUnit: cost.valuePerUnit,
+    spread: cheaper.spread,
+    slippage: cheaper.slippage,
+    commissionPerLot: cheaper.commissionPerLot,
+    valuePerUnit: cheaper.valuePerUnit,
   };
+  // A cheaper broker is a hypothesis about another account, so the variant
+  // names it. The live rule still pays `cost`.
+  if (cheaper.spreadMultiple !== 1 || cheaper.commissionPerLot !== cost.commissionPerLot) {
+    variant.costModel = {
+      spreadMultiple: cheaper.spreadMultiple,
+      commissionPerLot: cheaper.commissionPerLot,
+    };
+  }
 
   const htfTrendAt = trendLookup(htfBars, plan.htfMinutes * 60 * 1000);
   const dayBiasAt = biasLookup(dailyBars);
@@ -1122,6 +1161,7 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
       spreadUnits: costModel.spread,
       slippageUnits: costModel.slippage,
       commissionPerLot: costModel.commissionPerLot,
+      spreadMultiple: cheaper.spreadMultiple,
       avgSpreadCommissionR: avgCost,
       known: cost.spreadKnown,
     },
@@ -1575,6 +1615,7 @@ module.exports = {
   whyUnmeasured,
   pendingReport,
   researchHours,
+  researchCostModel,
   entryWindow,
   hourlyBreakdown,
   LAB_RULES_VERSION,

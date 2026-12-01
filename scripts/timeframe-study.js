@@ -17,6 +17,9 @@
  *   node scripts/timeframe-study.js --symbols XAUUSD,EURUSD,USDJPY --hourly \
  *     --from 2025-11-30 --to 2026-05-31 --out /tmp/first-half.json
  *
+ *   node scripts/timeframe-study.js --symbols XAUUSD,EURUSD \
+ *     --cost-models live,tight,raw --out /tmp/cost.json
+ *
  * It changes nothing. No setting moves, no verdict is written to lab.json: the
  * watcher expires its trades on the 24-hour clock and trades one timeframe, so
  * a variant result here is a hypothesis about a different rule, not evidence
@@ -69,7 +72,26 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function row(result) {
+/**
+ * The broker models a cell can be walked against. `live` is exactly what the
+ * app's verdict pays now; the others are research hypotheses about a cheaper
+ * account, pre-declared here rather than tuned per market.
+ *
+ *   tight — a cheap standard account: half the table's spread, no commission.
+ *   raw   — a raw-spread/ECN account: ~40% of the spread plus a 7 USD
+ *           round-turn commission per lot. Both numbers are assumptions about
+ *           a broker, not quotes, and the result is labelled as such.
+ */
+const COST_MODELS = {
+  live: { label: "live model", cost: {} },
+  tight: { label: "half spread", cost: { spreadMultiple: 0.5 } },
+  raw: {
+    label: "40% spread + 7/lot comm",
+    cost: { spreadMultiple: 0.4, commissionPerLot: 7 },
+  },
+};
+
+function row(result, model = "live") {
   const oos = result.oos || {};
   const gross = result.gross || {};
   return {
@@ -89,6 +111,9 @@ function row(result) {
     positiveFolds: result.positiveFolds,
     folds: (result.blocks || []).map((b) => b.expectancy),
     avgCostR: result.cost ? result.cost.avgSpreadCommissionR : null,
+    costModel: model,
+    spreadMultiple: result.cost ? result.cost.spreadMultiple : null,
+    commissionPerLot: result.cost ? result.cost.commissionPerLot : null,
     from: result.covered ? result.covered.from : null,
     to: result.covered ? result.covered.to : null,
     tradable: result.tradable,
@@ -113,7 +138,8 @@ function line(r) {
     `${r.symbol.padEnd(8)} ${r.timeframe.padEnd(4)} hold ${String(r.holdHours).padStart(3)}h` +
       ` t${String(r.targetR)}R conf${String(r.minConfluence)}` +
       `${r.hours ? ` hours ${r.hours.join(",")}` : ""}` +
-      `${r.window ? ` win ${(r.window.from || "start").slice(0, 10)}..${(r.window.to || "end").slice(0, 10)}` : ""}:`,
+      `${r.window ? ` win ${(r.window.from || "start").slice(0, 10)}..${(r.window.to || "end").slice(0, 10)}` : ""}` +
+      `${r.costModel && r.costModel !== "live" ? ` cost ${r.costModel}` : ""}:`,
     `${String(r.trades).padStart(4)} trades,`,
     `${r.winrate == null ? "n/a" : r.winrate.toFixed(1)}% win,`,
     `${r.expectancy == null ? "n/a" : r.expectancy.toFixed(3)}R net`,
@@ -156,6 +182,15 @@ async function main() {
       ? { skipHours }
       : {};
   const hourly = args.hourly === "true" || args.hourly === "1";
+  // Broker models: each cell is walked once per model, against the same bars,
+  // so the only thing that changes is what the trade pays.
+  const models = list(args["cost-models"], ["live"]).map((m) => m.toLowerCase());
+  const unknownModel = models.find((m) => !COST_MODELS[m]);
+  if (unknownModel) {
+    throw new Error(
+      `unknown cost model ${unknownModel}; available: ${Object.keys(COST_MODELS).join(", ")}`
+    );
+  }
   // Research-only entry window, in dates: a split-half study runs the first half
   // to choose the hours and the second half to test them, so the second half is
   // a walk of its own rather than a filter over the whole history.
@@ -179,6 +214,7 @@ async function main() {
         : skipHours.length
           ? ` Entry hours skipped: ${skipHours.join(",")} UTC.`
           : "") +
+      ` Cost models: ${models.map((m) => `${m} (${COST_MODELS[m].label})`).join(", ")}.` +
       ` Gate: ${lab.MIN_TEST_TRADES} trades, +${lab.MIN_EXPECTANCY}R, t>=${lab.MIN_TSTAT},` +
       ` ${lab.MIN_POSITIVE_FOLDS}/3 folds.`
   );
@@ -193,26 +229,29 @@ async function main() {
               console.log(`${symbol} ${tf} ${hold}h: unknown symbol`);
               continue;
             }
-            const started = Date.now();
-            try {
-              const result = await lab.evaluateMarket(symbol, inst.candleSymbol, tf, {
-                maxHoldHours: hold,
-                targetR: target,
-                ...(conf === null ? {} : { minConfluence: conf }),
-                ...hourOpts,
-                ...windowOpts,
-              });
-              const r = row(result);
-              rows.push(r);
-              console.log(`${line(r)}  [${Math.round((Date.now() - started) / 1000)}s]`);
-              if (hourly) for (const l of hourlyLines(r)) console.log(l);
-            } catch (err) {
-              console.log(
-                `${symbol} ${tf} ${hold}h t${target}R conf${conf}: not measured — ${err.message}`
-              );
+            for (const model of models) {
+              const started = Date.now();
+              try {
+                const result = await lab.evaluateMarket(symbol, inst.candleSymbol, tf, {
+                  maxHoldHours: hold,
+                  targetR: target,
+                  ...(conf === null ? {} : { minConfluence: conf }),
+                  ...hourOpts,
+                  ...windowOpts,
+                  cost: COST_MODELS[model].cost,
+                });
+                const r = row(result, model);
+                rows.push(r);
+                console.log(`${line(r)}  [${Math.round((Date.now() - started) / 1000)}s]`);
+                if (hourly) for (const l of hourlyLines(r)) console.log(l);
+              } catch (err) {
+                console.log(
+                  `${symbol} ${tf} ${hold}h t${target}R conf${conf} ${model}: not measured — ${err.message}`
+                );
+              }
+              // Long history pulls are throttled when they run back to back.
+              await sleep(1500);
             }
-            // Long history pulls are throttled when they run back to back.
-            await sleep(1500);
           }
         }
       }
@@ -232,7 +271,11 @@ async function main() {
     `\n${rows.length} cells measured, ${passing.length} cleared the gate` +
       (passing.length
         ? `: ${passing
-            .map((r) => `${r.symbol} ${r.timeframe} ${r.holdHours}h ${r.targetR}R conf${r.minConfluence}`)
+            .map(
+              (r) =>
+                `${r.symbol} ${r.timeframe} ${r.holdHours}h ${r.targetR}R conf${r.minConfluence}` +
+                `${r.costModel && r.costModel !== "live" ? ` ${r.costModel}` : ""}`
+            )
             .join(", ")}`
         : "")
   );

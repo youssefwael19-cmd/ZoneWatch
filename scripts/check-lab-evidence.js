@@ -387,6 +387,38 @@ check("an entry window is a research date range or nothing at all", () => {
   }
 });
 
+check("a cheaper cost model is a label, not a silent change to the live rule", () => {
+  const live = {
+    spread: 0.00012,
+    slippage: 0.00003,
+    commissionPerLot: 0,
+    valuePerUnit: 100000,
+    spreadKnown: true,
+    spreadSource: "model",
+    slippageSource: "model",
+  };
+  const same = lab.researchCostModel(live, {});
+  assert(same.spread === live.spread, "the live spread moved with no override");
+  assert(same.slippage === live.slippage, "the live slippage moved with no override");
+  assert(same.commissionPerLot === 0, "the live commission moved with no override");
+  assert(same.spreadMultiple === 1, `the live multiple was ${same.spreadMultiple}`);
+
+  const raw = lab.researchCostModel(live, { spreadMultiple: 0.4, commissionPerLot: 7 });
+  assert(raw.spread === 0.000048, `the scaled spread was ${raw.spread}`);
+  // Slippage is modelled as a fraction of the spread, so it has to move with it.
+  assert(raw.slippage === 0.000012, `the scaled slippage was ${raw.slippage}`);
+  assert(raw.commissionPerLot === 7, "the commission override was lost");
+  assert(raw.valuePerUnit === live.valuePerUnit, "the contract size moved");
+
+  // An explicit slippage number is the caller's own, not a fraction of the
+  // spread, so it must not be scaled.
+  const fixed = lab.researchCostModel(
+    { ...live, slippage: 0.00002, slippageSource: "override" },
+    { spreadMultiple: 0.5 }
+  );
+  assert(fixed.slippage === 0.00002, `an override slippage was scaled to ${fixed.slippage}`);
+});
+
 if (failures) {
   console.log(`\n${failures} check${failures === 1 ? "" : "s"} failed`);
   process.exitCode = 1;
