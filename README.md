@@ -1002,7 +1002,8 @@ the trades a wide floor keeps are drawn from the same weak edge — and the leve
 the full-year table showed (+0.024R at 8 spreads, +0.142R at 10) was the best of
 four draws, not a floor that reproduces. The floor is a known-quantity cost
 lever worth about 0.2R per trade on EURUSD, paid for with roughly half the sample,
-and it is not the rule that would clear the gate.
+and it is not the rule that would clear the gate. How much of that 0.2R is the
+spread and how much is the trade set the floor keeps is measured next.
 
 #### The same protocol on the other eight markets
 
@@ -1091,6 +1092,92 @@ done
 `--from` / `--to` are the same research-only entry window the hour study uses:
 entries outside it are dropped, nothing is carried in from the other half, and
 the window is printed in every row so a result cannot be quoted without it.
+
+#### Does a gentler floor keep the saving? (5, 6 and 7 spreads)
+
+The ~0.2R saving above came from a floor wide enough to remove about half the
+trades, so the obvious next question is whether a gentler one — less sample
+lost — keeps most of the money. The same three cuts and the same choose-on-the-
+first-half rule were run on EURUSD, GBPUSD and USDCAD at **5, 6 and 7 spreads**,
+with the live 4-spread floor walked on the same bars as the control. The floors
+5/6/7 could be chosen; 4 was only ever the baseline.
+
+First halves (the choices), net expectancy and trades:
+
+| Cut | Market | 4 (control) | 5 | 6 | 7 |
+| --- | --- | --- | --- | --- | --- |
+| 2 Apr | EURUSD | 38 · +0.076R | 36 · +0.127R | 35 · +0.106R | 30 · **+0.262R** ← |
+| 2 Apr | GBPUSD | 41 · −0.326R | 41 · **−0.348R** ← | 41 · −0.348R | 39 · −0.379R |
+| 2 Apr | USDCAD | 43 · +0.011R | 39 · −0.076R | 30 · **+0.012R** ← | 28 · −0.016R |
+| 2 Jun | EURUSD | 58 · +0.035R | 55 · +0.094R | 52 · +0.085R | 44 · **+0.160R** ← |
+| 2 Jun | GBPUSD | 63 · −0.386R | 61 · −0.400R | 60 · **−0.385R** ← | 56 · −0.396R |
+| 2 Jun | USDCAD | 58 · −0.221R | 51 · −0.240R | 38 · **−0.155R** ← | 35 · −0.157R |
+| 2 Aug | EURUSD | 77 · −0.064R | 70 · +0.020R | 66 · +0.030R | 56 · **+0.072R** ← |
+| 2 Aug | GBPUSD | 88 · −0.245R | 84 · **−0.248R** ← | 83 · −0.248R | 77 · −0.252R |
+| 2 Aug | USDCAD | 73 · −0.262R | 64 · −0.263R | 48 · **−0.160R** ← | 45 · −0.161R |
+
+Every 5/6/7 cell kept at least 28 first-half trades, so the 20-trade rule never
+had to exclude one and all nine choices were eligible picks.
+
+Second halves (the tests), chosen floor against the live 4-spread floor on the
+same bars, with the 10-spread figure from the table above for comparison:
+
+| Cut | Market | Chosen floor | Second half | Saving here | Saving at 10 spreads |
+| --- | --- | --- | --- | --- | --- |
+| 2 Apr | EURUSD | 7 | 53 · −0.163R | +0.024R | +0.205R |
+| 2 Apr | GBPUSD | 5 | 76 · −0.141R | +0.016R | +0.197R |
+| 2 Apr | USDCAD | 6 | 38 · −0.305R | +0.167R | +0.304R |
+| 2 Jun | EURUSD | 7 | 39 · −0.200R | +0.039R | +0.232R |
+| 2 Jun | GBPUSD | 6 | 53 · −0.010R | +0.001R | +0.232R |
+| 2 Jun | USDCAD | 6 | 30 · −0.163R | +0.143R | +0.266R |
+| 2 Aug | EURUSD | 7 | 27 · −0.178R | −0.005R | +0.234R |
+| 2 Aug | GBPUSD | 5 | 32 · −0.096R | +0.007R | +0.269R |
+| 2 Aug | USDCAD | 6 | 20 · −0.204R | +0.072R | +0.277R |
+
+What this says about the ~0.2R figure:
+
+1. **The gentler floor does keep the trades.** At 5 spreads the floor is barely
+   binding — 6 of 76 EURUSD second-half trades removed at 2 Apr, 5 of 81 GBPUSD,
+   9 of 55 USDCAD. At 7 spreads it still keeps 70–80% of the sample, where 10
+   spreads kept 50–55%. So the sample cost of a gentle floor is small.
+2. **It does not keep the saving.** EURUSD's saving falls from +0.205/+0.232/
+   +0.234R at 10 spreads to +0.024/+0.039/−0.005R at 7, on two to three times
+   as many trades. GBPUSD goes from +0.197/+0.232/+0.269R to
+   +0.016/+0.001/+0.007R — effectively zero. Only USDCAD keeps a real saving at
+   a gentle floor (+0.167/+0.143/+0.072R), and even it is roughly half the
+   10-spread figure with more trades kept.
+3. **That is what the cost arithmetic predicts, and no more.** EURUSD's cost per
+   trade on the 2 Apr second half is 0.114R at the live floor and 0.077R at 7
+   spreads; at 2 Jun 0.109R → 0.070R; at 2 Aug 0.109R → 0.076R. A gentle floor
+   can only return the ~0.03–0.04R it takes off the bill, and that is close to
+   what the zero-noise case shows. The 0.2R at 10 spreads was not the bill being
+   halved — it was 40–50% of the trades leaving, and the kept set happening to
+   do better on that year, which the columns above confirm: at 10 spreads
+   EURUSD's *gross* rose to +0.223R, a trade-set effect the spread cannot buy.
+4. **The levels still do not survive, and the gate never opens.** Every chosen
+   floor is negative in the second half; the least bad are GBPUSD at 2 Jun
+   (−0.010R on 53 trades) and GBPUSD at 2 Aug (−0.096R on 32), and the
+   t-statistics run from −1.76 to 0.32. 72 cells, two halves, four floors, three
+   markets: 0 passes.
+
+So the answer to "does a gentler floor keep enough trades while keeping the
+~0.2R?" is no on both counts being true at once. Trade count and saving move
+together: 5–7 spreads keeps most of the sample and returns only the 0.02–0.17R
+the spread actually takes off, while the 0.2R needs the 10-spread floor and the
+half-sample it throws away — and even then it is a level that does not reproduce
+out of sample. The cost lever is real and its size is the cost delta; the rest
+of the headline number was selection.
+
+```
+for cut in 2026-04-02 2026-06-02 2026-08-02; do
+  node scripts/timeframe-study.js --symbols EURUSD,GBPUSD,USDCAD --timeframes 15m --holds 24 \
+    --targets 2 --confluence live --min-stop-spreads 4,5,6,7 \
+    --from 2025-12-02 --to $cut --out /tmp/g1-$cut.json
+  node scripts/timeframe-study.js --symbols EURUSD,GBPUSD,USDCAD --timeframes 15m --holds 24 \
+    --targets 2 --confluence live --min-stop-spreads 4,5,6,7 \
+    --from $cut --out /tmp/g2-$cut.json
+done
+```
 
 ### Research families
 
