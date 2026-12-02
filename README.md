@@ -932,6 +932,65 @@ node scripts/timeframe-study.js --symbols XAUUSD,BTCUSD,EURUSD,GBPUSD,USDJPY,AUD
 the live watcher already refuses below, and a higher floor only refuses more
 setups, never moves a stop or a target. Nothing is written to `results`.
 
+### Does a chosen floor survive the other half? (split-half, measured)
+
+The table above lets you pick the floor that looked best, which is the one thing
+a study must not do. So the same 15m history (Deriv, 60 days short of a year:
+2 December 2025 → 2 December 2026) was cut in half at 2 June 2026. Each market's
+floor was chosen on the **first half only** — the highest net expectancy among
+floors that kept at least 20 first-half trades, no other input — and then run
+once on the second half, a walk that shares no entries with the choice.
+
+First half (the choice, 2 Dec 2025 → 2 Jun 2026):
+
+| Market | 4 spreads | 6 | 8 | 10 |
+| --- | --- | --- | --- | --- |
+| EURUSD | 58 · +0.054R | 52 · +0.106R | 39 · +0.148R | 32 · **+0.279R** ← picked |
+| AUDJPY | 56 · −0.108R | 37 · **+0.047R** ← picked | 33 · +0.037R | 21 · −0.019R |
+
+Second half (the test, 2 Jun 2026 → 2 Dec 2026), the picked floor against the
+live 4-spread floor on the same bars:
+
+| Market | Live 4 spreads | Picked floor | First half | Second half |
+| --- | --- | --- | --- | --- |
+| EURUSD | 56 · −0.241R | 10 → 30 · **−0.009R** | +0.279R | −0.009R |
+| AUDJPY | 47 · −0.255R | 6 → 34 · **−0.065R** | +0.047R | −0.065R |
+
+Neither positive cell survives as a positive cell. EURUSD's +0.279R is worth
+−0.009R out of sample (t = −0.04, 1/3 folds); AUDJPY's +0.047R becomes −0.065R
+(t = −0.30, 1/3 folds). Choosing the floor on half the data and testing on the
+other half is enough to show that the levels in the first table were the best
+four draws of a noisy sample, not a property of the market. Nothing clears the
+unchanged gate in either half, at any floor.
+
+What does survive is the mechanism, and only the mechanism. On the second half
+the picked floor still beats the live floor by a wide margin — EURUSD −0.009R
+against −0.241R, AUDJPY −0.065R against −0.255R — and the second half's floor
+ordering is monotone in the same direction for EURUSD (56 · −0.241R, 45 ·
+−0.224R, 35 · −0.118R, 30 · −0.009R). The cost saving is real and roughly
+reproducible; the trade set that produces it is not, and EURUSD's gross swings
+from +0.362R in the first half to +0.070R in the second, which is the part the
+spread explains none of.
+
+So a fixed spreads floor is not the rule that would clear the gate, and this is
+the measurement that says so rather than the intuition. The floor is now a
+known-quantity cost lever: worth roughly 0.2R per trade on EURUSD and AUDJPY
+when it is wide enough to matter, paid for with 40–50% of the sample, and not
+reliably positive on its own.
+
+```
+node scripts/timeframe-study.js --symbols EURUSD,AUDJPY --timeframes 15m --holds 24 \
+  --targets 2 --confluence live --min-stop-spreads 4,6,8,10 \
+  --from 2025-12-02 --to 2026-06-02 --out /tmp/half1.json
+node scripts/timeframe-study.js --symbols EURUSD,AUDJPY --timeframes 15m --holds 24 \
+  --targets 2 --confluence live --min-stop-spreads 4,6,8,10 \
+  --from 2026-06-02 --out /tmp/half2.json
+```
+
+`--from` / `--to` are the same research-only entry window the hour study uses:
+entries outside it are dropped, nothing is carried in from the other half, and
+the window is printed in every row so a result cannot be quoted without it.
+
 ### Research families
 
 The lab can also measure a rule that is not live. The first is the NASDAQ
