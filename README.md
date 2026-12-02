@@ -1004,6 +1004,70 @@ four draws, not a floor that reproduces. The floor is a known-quantity cost
 lever worth about 0.2R per trade on EURUSD, paid for with roughly half the sample,
 and it is not the rule that would clear the gate.
 
+#### The same protocol on the other eight markets
+
+EURUSD alone cannot say whether that is a property of the market or of one pair,
+so the three-cut protocol was repeated on every other market at 8 and 10 spreads
+(gold, BTCUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, USDCHF, NZDJPY), with the live
+4-spread floor walked on the same bars as the control. Same rule to choose: on
+the first half only, the higher net expectancy of 8 and 10 spreads, and only if
+that floor kept at least 20 first-half trades.
+
+Each cell is the chosen floor's second half: trades · net expectancy, and in
+brackets the saving against the live floor on those same bars.
+
+| Market | 2 Apr | 2 Jun | 2 Aug |
+| --- | --- | --- | --- |
+| GBPUSD | 10 → 51 · +0.040R (+0.197R) | 10 → 36 · +0.221R (+0.232R) | 10 → 20 · +0.166R (+0.269R) |
+| USDCAD | 8 → 30 · −0.179R (+0.304R) | 8 → 24 · −0.065R (+0.266R) | 8 → 15 · −0.001R (+0.277R) |
+| EURUSD | 10 → 39 · +0.014R (+0.205R) | 10 → 30 · −0.009R (+0.232R) | 10 → 21 · +0.057R (+0.234R) |
+| AUDUSD | 10 → 14 · −0.324R (+0.083R) | 10 → 9 · +0.067R (+0.268R) | 10 → 4 · +0.474R (+0.583R) |
+| NZDJPY | 8 → 57 · −0.058R (+0.137R) | 10 → 29 · −0.271R (−0.038R) | 10 → 23 · −0.184R (−0.188R) |
+| USDJPY | 8 → 58 · −0.094R (+0.028R) | 8 → 37 · −0.089R (−0.021R) | 8 → 29 · −0.277R (−0.112R) |
+| USDCHF | no floor reached 20 trades (26 · −0.202R) | no floor reached 20 trades (22 · −0.282R) | 10 → 6 · −0.432R (−0.261R) |
+| XAUUSD | 99 · +0.038R (0.000R) | 68 · −0.022R (0.000R) | 45 · +0.014R (0.000R) |
+| BTCUSD | not measurable | not measurable | not measurable |
+
+What the eight add to the EURUSD result:
+
+1. **The stable saving is not EURUSD-only, but it is not general either.** Three
+of the nine markets give the same answer three times running: EURUSD
++0.205/+0.232/+0.234R, GBPUSD +0.197/+0.232/+0.269R, USDCAD
++0.304/+0.266/+0.277R. Each market's three draws sit within 0.08R of each other
+and the sign never flips — that is a cost lever, not luck.
+2. **Cost falling is necessary and not sufficient.** NZDJPY halves its bill at
+the 2 June cut (0.133R → 0.075R) and its net still drops 0.038R; USDJPY does the
+same (0.089R → 0.064R) and drops 0.021R, then 0.112R. The floor removes trades,
+and where the removed trades were the ones carrying the edge, paying half the
+spread on a worse trade set loses money. That is why the saving is positive in
+some markets and negative in others while the cost arithmetic is identical.
+3. **AUDUSD is the trap the protocol exists to catch.** It shows a saving in all
+three cuts — and the largest, +0.583R, is four trades at 10 spreads, where one
+trade moves the cell by a quarter of an R. The 2 June cell is nine trades. Two
+positive numbers on single-digit samples are not a finding, and the sample rule
+that picked the floors cannot manufacture trades that are not there.
+4. **Gold cannot answer the question at all.** Every gold stop is already wider
+than 10 spreads, so 4, 8 and 10 spreads are the same cell — 99, 68 and 45 trades
+with a saving of exactly 0.000R. Its inclusion is a control, and it behaves like
+one.
+5. **The levels still do not survive, except once.** Of the chosen floors, only
+GBPUSD's is positive in the second half all three times (+0.040R, +0.221R,
++0.166R, on 51, 36 and 20 trades). Everything else is near zero or negative, and
+no cell clears the unchanged gate: 135 measured cells across the nine markets,
+6 half-samples and 3 floors, 0 passes.
+6. **Two markets could not be tested as asked.** BTCUSD has no 15m history before
+October (Yahoo caps it at 60 days), so its first-half window holds too few bars
+and no floor can be chosen; its second-half cells would be ~60 days, not the
+months the other markets get. USDCHF's floors fell to 17, 14, 12 and 9 trades at
+the shorter cuts, below the 20-trade rule, so those two cells are unselected
+observations rather than tested picks.
+
+So the answer to "is the ~0.2R saving EURUSD-only or general?" is neither: it
+reproduces in about a third of the markets measured, is exactly zero where the
+floor cannot bind (gold), and is negative or unstable in the rest. It is a real
+cost lever with a market-dependent trade-set side effect, and on no market, at
+any cut, at any floor, does it come close to the gate.
+
 ```
 for cut in 2026-04-02 2026-06-02 2026-08-02; do
   node scripts/timeframe-study.js --symbols EURUSD,AUDJPY --timeframes 15m --holds 24 \
@@ -1012,6 +1076,15 @@ for cut in 2026-04-02 2026-06-02 2026-08-02; do
   node scripts/timeframe-study.js --symbols EURUSD,AUDJPY --timeframes 15m --holds 24 \
     --targets 2 --confluence live --min-stop-spreads 4,6,8,10 \
     --from $cut --out /tmp/half2-$cut.json
+done
+# the same protocol on the other markets, at 8 and 10 spreads
+for cut in 2026-04-02 2026-06-02 2026-08-02; do
+  node scripts/timeframe-study.js --symbols XAUUSD,BTCUSD,GBPUSD,USDJPY,AUDUSD,USDCAD,USDCHF,NZDJPY \
+    --timeframes 15m --holds 24 --targets 2 --confluence live --min-stop-spreads 4,8,10 \
+    --from 2025-12-02 --to $cut --out /tmp/m-half1-$cut.json
+  node scripts/timeframe-study.js --symbols XAUUSD,BTCUSD,GBPUSD,USDJPY,AUDUSD,USDCAD,USDCHF,NZDJPY \
+    --timeframes 15m --holds 24 --targets 2 --confluence live --min-stop-spreads 4,8,10 \
+    --from $cut --out /tmp/m-half2-$cut.json
 done
 ```
 
