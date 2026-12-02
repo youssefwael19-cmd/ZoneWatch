@@ -441,6 +441,22 @@ check("a minimum stop distance is a refusal floor, not a moved stop", () => {
   assert(costs.MIN_STOP_SPREAD_MULTIPLE === 4, "the live refusal floor is no longer four spreads");
 });
 
+check("a per-trade list is a readout, not part of the verdict", () => {
+  // The null test needs individual R values, which is why evaluateMarket can
+  // return them. They are a readout of the walk, so asking for them must not
+  // make a stored verdict look stale, and not asking must not either.
+  const listed = { ...clone(BASE), trades: [{ entryIndex: 3, r: 2, risk: 0.0012 }] };
+  assert(
+    lab.sameEvidence(listed, BASE) === true,
+    "a per-trade list made a matching verdict look stale"
+  );
+  assert(
+    lab.sameEvidence(BASE, listed) === true,
+    "a missing per-trade list made a fresh verdict look stale"
+  );
+  assert(lab.sameEvidence(BASE, clone(BASE)) === true, "the base record stopped matching itself");
+});
+
 if (failures) {
   console.log(`\n${failures} check${failures === 1 ? "" : "s"} failed`);
   process.exitCode = 1;

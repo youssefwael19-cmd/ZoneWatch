@@ -1168,6 +1168,23 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
     // Which UTC hours the trades were entered in, with the same net/gross and
     // cost split as the whole sample. Research only; nothing reads it live.
     hourly: hourlyBreakdown(all),
+    // Per-trade records, only on request. A null test needs the individual R
+    // values to draw subsets from, and the summary cannot reconstruct them.
+    // Opt-in so the stored live verdict stays the small object it is.
+    ...(opts.includeTrades
+      ? {
+          trades: all.map((t) => ({
+            entryIndex: t.entryIndex,
+            at: t.at,
+            outcome: t.outcome,
+            r: t.r,
+            grossR: t.grossR,
+            risk: t.risk,
+            spreadR: t.spreadR,
+            totalCostR: t.totalCostR,
+          })),
+        }
+      : {}),
     expired: all.filter((t) => t.outcome === "expired").length,
     tradable,
     bar: {

@@ -1166,7 +1166,9 @@ together: 5–7 spreads keeps most of the sample and returns only the 0.02–0.1
 the spread actually takes off, while the 0.2R needs the 10-spread floor and the
 half-sample it throws away — and even then it is a level that does not reproduce
 out of sample. The cost lever is real and its size is the cost delta; the rest
-of the headline number was selection.
+of the headline number was the trade set the floor kept — selection, though the
+null test below shows it is not the kind a random drop of the same size
+reproduces.
 
 ```
 for cut in 2026-04-02 2026-06-02 2026-08-02; do
@@ -1178,6 +1180,81 @@ for cut in 2026-04-02 2026-06-02 2026-08-02; do
     --from $cut --out /tmp/g2-$cut.json
 done
 ```
+
+#### Is the 10-spread saving just a smaller random sample? (null test)
+
+The gentler-floor result says the 0.2R is not the spread alone. It does not say
+whether the floor selects something or merely keeps fewer trades. That is a
+question a null test can answer directly: keep the live 4-spread trades, throw
+away the same *number* of them at random, and see how often the random drop does
+as well as the floor.
+
+For each market and cut, on the second half only, the live 4-spread walk and the
+10-spread walk were both re-run on the same bars, then **20,000 random subsets of
+the live trades, each the size of the 10-spread cell, drawn without replacement**
+(seeded, so the count is reproducible). A random draw "matches or beats" the
+floor when its net expectancy is at least the floor's. Both walks pay the live
+cost model; the floor only refuses setups, it never moves a stop.
+
+| Cut | Market | Kept | Live 4 | Floor 10 | Saving | Random 5–95% | Floor percentile | Random ≥ floor | Cost/trade |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2 Apr | EURUSD | 39/76 | −0.187R | +0.022R | +0.209R | −0.402..+0.031R | 94.2 | 5.8% | 0.114 → 0.059R |
+| 2 Apr | GBPUSD | 51/81 | −0.157R | +0.040R | +0.196R | −0.321..+0.001R | 98.0 | 2.0% | 0.101 → 0.065R |
+| 2 Apr | USDCAD | 22/55 | −0.490R | −0.066R | +0.423R | −0.754..−0.216R | 99.5 | 0.5% | 0.132 → 0.069R |
+| 2 Jun | EURUSD | 30/56 | −0.239R | −0.005R | +0.234R | −0.473..−0.005R | 95.1 | 4.9% | 0.109 → 0.054R |
+| 2 Jun | GBPUSD | 36/58 | −0.011R | +0.221R | +0.233R | −0.208..+0.183R | 97.5 | 2.5% | 0.100 → 0.066R |
+| 2 Jun | USDCAD | 18/40 | −0.341R | +0.171R | +0.512R | −0.637..−0.039R | 99.8 | 0.2% | 0.124 → 0.064R |
+| 2 Aug | EURUSD | 21/37 | −0.173R | +0.063R | +0.236R | −0.450..+0.105R | 91.7 | 8.3% | 0.109 → 0.062R |
+| 2 Aug | GBPUSD | 20/33 | −0.103R | +0.166R | +0.269R | −0.371..+0.162R | 95.4 | 4.6% | 0.101 → 0.070R |
+| 2 Aug | USDCAD | 11/25 | −0.294R | +0.209R | +0.502R | −0.683..+0.109R | 98.0 | 2.0% | 0.130 → 0.074R |
+
+Nineteen or more of each cell's 20–51 entries are trades the live walk also took
+(87–97%); the rest are entries the live walk missed because it was still in a
+trade the floor had refused. The comparison is therefore very nearly a subset.
+
+What the null test establishes:
+
+1. **A random drop of the same size does not reproduce the saving.** In 0 of the
+   9 cells did a random draw beat the floor even half the time: the beat rate is
+   0.2–8.3% (mean 3.4%), and the floor sits at the 91.7th–99.8th percentile of
+   its own null distribution. Throwing away 45–55% of the live trades at random
+   would have left expectancy where it started — mean −0.187R, −0.239R, −0.173R
+   for EURUSD, essentially the live floor's own level. The saving is not a
+   quantity artifact of a smaller sample.
+2. **What the floor selects is stop distance, and that selection is
+   informative.** The setups it refuses are the ones whose stop sits closer than
+   10 spreads, which are exactly the ones paying the most spread in R: USDCAD's
+   cost per trade on the 2 Jun half was 0.124R at the live floor and 0.064R in
+   the kept set. So the kept trades pay less — and on this year they also did
+   better on gross, which is what the extra 0.15–0.45R is. Stop distance is a
+   real, observable criterion, not a coin flip.
+3. **That is exactly why it still is not an edge.** The >95th percentile is a
+   statement about *these* trades in *this* year: both walks share the same
+   entries, so the null conditions on the population that was measured and
+   cannot certify that the kept set repeats. The earlier section shows it does
+   not — the first-half pick shrinks toward zero on the other half. And the
+   floor's cells hold 11–51 trades against a 100-trade gate.
+4. **The gate and the live rule are untouched.** No cell here comes near 100
+   trades, so 0 of 9 pass; the script writes nothing to `results`, the stop is
+   never moved, and `LAB_RULES_VERSION` does not change.
+
+So the honest reading of the 0.2R changed twice and settled here: it is not the
+spread arithmetic (that is worth ~0.05R), and it is not random thinning (a random
+drop never beats it) — it is a genuine, repeatable-looking selection on an
+observable (stops far from the spread), measured inside one year on 11–51-trade
+cells, whose level does not survive the other half of that same year. A cost
+saving and a selection effect that happen to point the same way.
+
+```
+node scripts/stop-selection-null.js --symbols EURUSD,GBPUSD,USDCAD \
+  --cuts 2026-04-02,2026-06-02,2026-08-02 --floor 10 --draws 20000 --out /tmp/null.json
+```
+
+`--draws` is the number of random subsets per cell, `--seed` fixes them. The
+script reads per-trade R values through an opt-in `includeTrades` on
+`evaluateMarket`; that flag returns the trades the verdict was already built
+from and changes no number in it — the same walk returns 76 trades and −0.187R
+with it and without it.
 
 ### Research families
 
