@@ -936,55 +936,83 @@ setups, never moves a stop or a target. Nothing is written to `results`.
 
 The table above lets you pick the floor that looked best, which is the one thing
 a study must not do. So the same 15m history (Deriv, 60 days short of a year:
-2 December 2025 → 2 December 2026) was cut in half at 2 June 2026. Each market's
-floor was chosen on the **first half only** — the highest net expectancy among
-floors that kept at least 20 first-half trades, no other input — and then run
-once on the second half, a walk that shares no entries with the choice.
+2 December 2025 → 2 December 2026) was cut at **three** points — 2 April, 2 June
+and 2 August 2026 — and the test repeated at each. Every time, each market's
+floor was chosen on the **first half only**: the highest net expectancy among
+floors that kept at least 20 first-half trades, no other input. The chosen floor
+was then run once on the second half, a walk that shares no entries with the
+choice. The selection rule never saw a second-half number, so the three tests are
+three independent draws of the same procedure.
 
-First half (the choice, 2 Dec 2025 → 2 Jun 2026):
+First halves (the choices):
 
-| Market | 4 spreads | 6 | 8 | 10 |
+| Cut | Market | 4 spreads | 6 | 8 | 10 |
+| --- | --- | --- | --- | --- | --- |
+| 2 Apr (4 months) | EURUSD | 38 · +0.105R | 35 · +0.137R | 27 · +0.233R | 23 · **+0.346R** ← |
+| 2 Apr (4 months) | AUDJPY | 41 · −0.060R | 26 · **+0.234R** ← | 24 · +0.129R | 16 · +0.056R |
+| 2 Jun (6 months) | EURUSD | 58 · +0.054R | 52 · +0.106R | 39 · +0.148R | 32 · **+0.279R** ← |
+| 2 Jun (6 months) | AUDJPY | 56 · −0.108R | 37 · **+0.047R** ← | 33 · +0.037R | 21 · −0.019R |
+| 2 Aug (8 months) | EURUSD | 77 · −0.050R | 66 · +0.047R | 50 · +0.079R | 41 · **+0.183R** ← |
+| 2 Aug (8 months) | AUDJPY | 75 · −0.107R | 52 · +0.018R | 43 · **+0.047R** ← | 27 · −0.148R |
+
+The 16-trade AUDJPY cell at 10 spreads is below the 20-trade floor and could not
+be chosen even though it is not the maximum anyway.
+
+Second halves (the tests), the chosen floor against the live 4-spread floor on
+the very same bars:
+
+| Cut | Market | Live 4 spreads | Chosen floor | First half → second half |
 | --- | --- | --- | --- | --- |
-| EURUSD | 58 · +0.054R | 52 · +0.106R | 39 · +0.148R | 32 · **+0.279R** ← picked |
-| AUDJPY | 56 · −0.108R | 37 · **+0.047R** ← picked | 33 · +0.037R | 21 · −0.019R |
+| 2 Apr | EURUSD | 76 · −0.191R | 10 → 39 · **+0.014R** | +0.346R → +0.014R |
+| 2 Apr | AUDJPY | 62 · −0.251R | 6 → 45 · **−0.145R** | +0.234R → −0.145R |
+| 2 Jun | EURUSD | 56 · −0.241R | 10 → 30 · **−0.009R** | +0.279R → −0.009R |
+| 2 Jun | AUDJPY | 47 · −0.255R | 6 → 34 · **−0.065R** | +0.047R → −0.065R |
+| 2 Aug | EURUSD | 37 · −0.177R | 10 → 21 · **+0.057R** | +0.183R → +0.057R |
+| 2 Aug | AUDJPY | 28 · −0.357R | 8 → 11 · **+0.009R** | +0.047R → +0.009R |
 
-Second half (the test, 2 Jun 2026 → 2 Dec 2026), the picked floor against the
-live 4-spread floor on the same bars:
+Reading the six tests together:
 
-| Market | Live 4 spreads | Picked floor | First half | Second half |
-| --- | --- | --- | --- | --- |
-| EURUSD | 56 · −0.241R | 10 → 30 · **−0.009R** | +0.279R | −0.009R |
-| AUDJPY | 47 · −0.255R | 6 → 34 · **−0.065R** | +0.047R | −0.065R |
+1. **The chosen floor does not keep its level.** Every first-half winner shrinks
+toward zero: EURUSD +0.346R → +0.014R, +0.279R → −0.009R, +0.183R → +0.057R;
+AUDJPY +0.234R → −0.145R, +0.047R → −0.065R, +0.047R → +0.009R. Two of the six
+are positive out of sample, both barely, and none of the six is positive enough
+to matter. With 11–45 trades in a half and t-statistics between −0.82 and 0.22,
+none of these cells is evidence of anything but noise, and nothing clears the
+unchanged gate in either half at any floor (48 cells, 0 passes).
+2. **The saving itself is the stable part, and it is stable for EURUSD.** Measured
+as the chosen floor's second-half expectancy minus the live floor's on the same
+bars: +0.205R (2 Apr), +0.232R (2 Jun), +0.234R (2 Aug). Three independent
+halves, one answer to within 0.03R, and the same sign every time. EURUSD chose
+10 spreads in all three first halves, which is the one selection that repeats.
+3. **AUDJPY is a different story, and it is the warning.** Its chosen floor moved
+(6, 6, 8), its first-half winner moved (+0.234R, +0.047R, +0.047R), and its
+second-half gain went +0.106R, +0.190R, +0.366R — the largest number coming from
+the smallest sample (28 live-floor trades, 11 at 8 spreads). The cost saving is
+there in all three, but the level and the floor are unstable, so quoting "AUDJPY
+at 8 spreads is +0.040R" from the full-year table would be quoting one draw.
+4. **The mechanical half is not in doubt.** EURUSD's cost per trade is 0.105R,
+0.113R and 0.109R at the live floor on the three second halves, and 0.052R,
+0.058R and 0.063R at 10 spreads — about half the bill, every time. That is
+arithmetic about spreads and stop distance, and no split changes it.
 
-Neither positive cell survives as a positive cell. EURUSD's +0.279R is worth
-−0.009R out of sample (t = −0.04, 1/3 folds); AUDJPY's +0.047R becomes −0.065R
-(t = −0.30, 1/3 folds). Choosing the floor on half the data and testing on the
-other half is enough to show that the levels in the first table were the best
-four draws of a noisy sample, not a property of the market. Nothing clears the
-unchanged gate in either half, at any floor.
-
-What does survive is the mechanism, and only the mechanism. On the second half
-the picked floor still beats the live floor by a wide margin — EURUSD −0.009R
-against −0.241R, AUDJPY −0.065R against −0.255R — and the second half's floor
-ordering is monotone in the same direction for EURUSD (56 · −0.241R, 45 ·
-−0.224R, 35 · −0.118R, 30 · −0.009R). The cost saving is real and roughly
-reproducible; the trade set that produces it is not, and EURUSD's gross swings
-from +0.362R in the first half to +0.070R in the second, which is the part the
-spread explains none of.
-
-So a fixed spreads floor is not the rule that would clear the gate, and this is
-the measurement that says so rather than the intuition. The floor is now a
-known-quantity cost lever: worth roughly 0.2R per trade on EURUSD and AUDJPY
-when it is wide enough to matter, paid for with 40–50% of the sample, and not
-reliably positive on its own.
+So the answer to "is the cost saving stable or one lucky split?" is: the cost
+saving is stable, and it is not enough. A floor wide enough to halve EURUSD's
+cost per trade still leaves the rule at roughly break-even out of sample, because
+the trades a wide floor keeps are drawn from the same weak edge — and the level
+the full-year table showed (+0.024R at 8 spreads, +0.142R at 10) was the best of
+four draws, not a floor that reproduces. The floor is a known-quantity cost
+lever worth about 0.2R per trade on EURUSD, paid for with roughly half the sample,
+and it is not the rule that would clear the gate.
 
 ```
-node scripts/timeframe-study.js --symbols EURUSD,AUDJPY --timeframes 15m --holds 24 \
-  --targets 2 --confluence live --min-stop-spreads 4,6,8,10 \
-  --from 2025-12-02 --to 2026-06-02 --out /tmp/half1.json
-node scripts/timeframe-study.js --symbols EURUSD,AUDJPY --timeframes 15m --holds 24 \
-  --targets 2 --confluence live --min-stop-spreads 4,6,8,10 \
-  --from 2026-06-02 --out /tmp/half2.json
+for cut in 2026-04-02 2026-06-02 2026-08-02; do
+  node scripts/timeframe-study.js --symbols EURUSD,AUDJPY --timeframes 15m --holds 24 \
+    --targets 2 --confluence live --min-stop-spreads 4,6,8,10 \
+    --from 2025-12-02 --to $cut --out /tmp/half1-$cut.json
+  node scripts/timeframe-study.js --symbols EURUSD,AUDJPY --timeframes 15m --holds 24 \
+    --targets 2 --confluence live --min-stop-spreads 4,6,8,10 \
+    --from $cut --out /tmp/half2-$cut.json
+done
 ```
 
 `--from` / `--to` are the same research-only entry window the hour study uses:
