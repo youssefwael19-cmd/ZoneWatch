@@ -457,6 +457,32 @@ check("a per-trade list is a readout, not part of the verdict", () => {
   assert(lab.sameEvidence(BASE, clone(BASE)) === true, "the base record stopped matching itself");
 });
 
+check("a stop-distance bucket starts at the live floor and is entry-time only", () => {
+  // The bucket readout is the null test's next question: where in the live
+  // trades does the floor's selection live? Its edges must begin at the live
+  // refusal floor, so a bucket cannot quietly start above the rule it is meant
+  // to describe, and a stop exactly on an edge belongs to the wider bucket.
+  const costs = require("../server/costs");
+  const buckets = require("./stop-distance-buckets");
+  const edges = buckets.bucketEdges(buckets.defaultEdges);
+  assert(edges[0] === costs.MIN_STOP_SPREAD_MULTIPLE, `the first edge was ${edges[0]}`);
+  assert(
+    edges.every((edge, i) => i === 0 || edge > edges[i - 1]),
+    `the edges are not increasing: ${edges.join(",")}`
+  );
+  assert(buckets.bucketOf(edges, 4) === 0, "a four-spread stop did not start in the first bucket");
+  assert(buckets.bucketOf(edges, 6) === 1, "a stop on an edge stayed in the narrower bucket");
+  assert(
+    buckets.bucketOf(edges, 1000) === edges.length - 1,
+    "a very wide stop fell outside the last bucket"
+  );
+  // A monotone gradient must read as +1, a monotone decline as -1, and a flat
+  // one as null rather than as perfect agreement.
+  assert(buckets.spearman([1, 2, 3, 4], [0.1, 0.2, 0.3, 0.4]) === 1, "an increasing gradient did not read +1");
+  assert(buckets.spearman([1, 2, 3, 4], [0.4, 0.3, 0.2, 0.1]) === -1, "a falling gradient did not read -1");
+  assert(buckets.spearman([1, 2, 3, 4], [0.2, 0.2, 0.2, 0.2]) === null, "a flat readout got a direction");
+});
+
 if (failures) {
   console.log(`\n${failures} check${failures === 1 ? "" : "s"} failed`);
   process.exitCode = 1;
