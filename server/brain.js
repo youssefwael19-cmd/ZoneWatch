@@ -23,6 +23,7 @@
 const fs = require("fs");
 const path = require("path");
 const { writeJson } = require("./atomicWrite");
+const cycleCache = require("./cycleCache");
 
 const candlesMod = require("./candles");
 const regime = require("./regime");
@@ -118,14 +119,23 @@ function familiesNow() {
   }
 }
 
-/** The file as written, including verdicts this build no longer trusts. */
+/**
+ * The file as written, including verdicts this build no longer trusts.
+ *
+ * Parsed once per watch cycle: the gate asks for it for every market on every
+ * cycle, and at ~550 kB that is the second-largest read on the folder. A save
+ * drops the cached copy (atomicWrite.js), so a measurement written by this
+ * process is visible to the very next read.
+ */
 function readBrainRaw() {
-  try {
-    const raw = fs.readFileSync(FILE, "utf-8").trim();
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+  return cycleCache.get("brain.json", () => {
+    try {
+      const raw = fs.readFileSync(FILE, "utf-8").trim();
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
 }
 
 function readBrain() {

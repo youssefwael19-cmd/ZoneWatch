@@ -31,6 +31,7 @@
 
 const fs = require("fs");
 const { writeJson } = require("./atomicWrite");
+const cycleCache = require("./cycleCache");
 
 const candlesMod = require("./candles");
 const autozones = require("./autozones");
@@ -309,14 +310,24 @@ function sameResearchEvidence(stored, expected) {
   return sameSeries(stored.entry, expected.entry, "entry");
 }
 
-/** The file as written, including verdicts this build no longer trusts. */
+/**
+ * The file as written, including verdicts this build no longer trusts.
+ *
+ * Parsed once per watch cycle: the gate, the strategy readout and the research
+ * runner all ask within the same few seconds, and the file is ~120 kB, so the
+ * repeat reads were a real share of the folder traffic the counter reported. A
+ * save drops the cached copy, so a verdict written by this process is what the
+ * next read in the same cycle sees.
+ */
 function readLabRaw() {
-  try {
-    const raw = fs.readFileSync(LAB_FILE, "utf-8").trim();
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+  return cycleCache.get("lab.json", () => {
+    try {
+      const raw = fs.readFileSync(LAB_FILE, "utf-8").trim();
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
 }
 
 /**
@@ -1514,11 +1525,7 @@ async function runOrbFor(candleSymbol) {
     // has not fetched their series yet. Preserve the raw live bucket and let
     // readLab() decide what is usable at read time. An older rules version is
     // different: those verdicts belong to a rule this build no longer runs.
-    let lab = null;
-    try {
-      const raw = fs.readFileSync(LAB_FILE, "utf-8").trim();
-      if (raw) lab = JSON.parse(raw);
-    } catch {}
+    let lab = readLabRaw();
     if (!lab || lab.rulesVersion !== LAB_RULES_VERSION) {
       lab = { results: {}, updatedAt: null };
     }

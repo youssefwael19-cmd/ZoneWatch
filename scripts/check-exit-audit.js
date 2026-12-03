@@ -15,6 +15,11 @@ process.env.STATE_DIR = dir;
 // its file path, and do not carry any existing ledger into it.
 require("../server/stateDir").prepare({ dir, root: dir });
 const tracker = require("../server/signaltracker");
+// The app's own write path: a state file is written through the atomic writer,
+// which also tells the per-cycle read cache that this file changed. Writing it
+// with fs.writeFileSync would be a change no code in the app makes, and the next
+// read would rightly still serve the cycle's cached copy.
+const { writeJson } = require("../server/atomicWrite");
 
 let passed = 0;
 let failed = 0;
@@ -117,7 +122,7 @@ check("trail delta", audit.trail.deltaR, 2.1);
 const file = path.join(dir, "signals.json");
 const state = JSON.parse(fs.readFileSync(file, "utf8"));
 state.history.push({ id: "old", symbol: "NZDUSD", side: "BUY", outcome: "win", rMultiple: 1.5, heldMinutes: 60 });
-fs.writeFileSync(file, JSON.stringify(state));
+writeJson(file, state);
 audit = tracker.exitAudit();
 check("older rows are excluded from the measured sample", audit.measured, 4);
 check("but still counted as closed", audit.closed, 5);

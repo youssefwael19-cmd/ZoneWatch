@@ -12,15 +12,38 @@ const { writeJson, realTarget } = require("./atomicWrite");
 
 const FILE = require("./stateDir").file("settings.json");
 
+/*
+ * The parsed settings, held in memory between writes.
+ *
+ * This file is asked for a few thousand times inside one watch cycle — every
+ * getter parses it again — and the counters at /api/state-io showed that was the
+ * single largest source of folder traffic on the host, tens of gigabytes a day
+ * of reading the same unchanged bytes. It only ever changes through write()
+ * below, in this process, so invalidation is exact: a save clears the cache and
+ * the next getter reads the file once.
+ *
+ * read() hands back a shallow copy so a caller doing `const s = read(); s.x =
+ * ...` before write(s) cannot alter the cached object behind write's back.
+ * Nothing here mutates a nested value in place; the setters replace a whole
+ * top-level key, which the copy contains.
+ */
+let cache = null;
+
 function read() {
+  if (cache) return { ...cache };
+  let stored = {};
   try {
     const raw = fs.readFileSync(FILE, "utf-8").trim();
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" ? parsed : {};
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") stored = parsed;
+    }
   } catch {
-    return {};
+    // No file yet, or unreadable: an empty record, cached like any other so a
+    // broken file is not re-parsed on every getter. The next write replaces it.
   }
+  cache = stored;
+  return { ...cache };
 }
 
 function write(obj) {
@@ -30,6 +53,8 @@ function write(obj) {
   try {
     fs.chmodSync(realTarget(FILE), 0o600);
   } catch {}
+  // The file on disk is now the truth; the next getter re-reads it.
+  cache = null;
 }
 
 /**

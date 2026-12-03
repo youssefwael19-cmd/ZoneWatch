@@ -12,6 +12,7 @@ stateDirMod.prepare();
 // one is counted, so /api/state-io can say what this run really pushed through
 // the folder. It only counts; the fs calls are the same ones as before.
 const stateIO = require("./stateIO");
+const cycleCache = require("./cycleCache");
 
 const market = require("./market");
 const zonesStore = require("./zones");
@@ -1770,6 +1771,10 @@ async function buildSnapshot() {
 
 function runWatchCycle() {
   if (inFlight) return inFlight;
+  // A new cycle starts with a clean read cache: settings are held until their
+  // next write, but brain/lab/signals are re-read from the folder once here
+  // rather than once per caller.
+  cycleCache.tick();
   inFlight = buildSnapshot().finally(() => {
     inFlight = null;
     // The app keeps testing itself in the background, one market at a time.

@@ -1,0 +1,96 @@
+/*
+ * Scratch check, not part of the app: does the read cache hold settings in
+ * memory without ever serving a stale value, and does a save drop the per-cycle
+ * cache so the next reader sees what was just written?
+ *
+ * The state files go to a temp directory: STATE_DIR is set and stateDir is
+ * prepared before any module resolves a path, so this cannot touch the repo's
+ * own ledger.
+ */
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "cycle-cache-"));
+process.env.STATE_DIR = TMP;
+
+// Before the modules: counts the fs calls the checks below make.
+const stateIO = require("../server/stateIO");
+const stateDir = require("../server/stateDir");
+stateDir.prepare();
+const cycleCache = require("../server/cycleCache");
+const { writeJson } = require("../server/atomicWrite");
+const settings = require("../server/settings");
+
+let passed = 0;
+let failed = 0;
+function check(name, actual, expected) {
+  const ok = JSON.stringify(actual) === JSON.stringify(expected);
+  console.log(
+    `${ok ? "PASS" : "FAIL"}  ${name} = ${JSON.stringify(actual)}${ok ? "" : "  expected " + JSON.stringify(expected)}`
+  );
+  if (ok) passed++;
+  else failed++;
+}
+
+function reads(name) {
+  const row = stateIO.summary().files.find((entry) => entry.file === name);
+  return row ? row.reads : 0;
+}
+
+/* ---------------- settings held in memory ---------------- */
+
+settings.setKey("first-key");
+const afterSet = reads("settings.json");
+check("getKey after set", settings.getKey(), "first-key");
+check("getKey reads once", reads("settings.json") - afterSet, 1);
+
+const afterFirstGet = reads("settings.json");
+check("second getKey", settings.getKey(), "first-key");
+check("third getKey", settings.getKey(), "first-key");
+check("later getters read nothing", reads("settings.json") - afterFirstGet, 0);
+
+/* A write must invalidate: the next getter sees the new value. */
+settings.setKey("second-key");
+check("getKey after rewrite", settings.getKey(), "second-key");
+
+/* A different getter sees the whole cached record, not just the key. */
+settings.setTradingConfig({ mtfFilter: false });
+check("trading config written", settings.getTradingConfig().mtfFilter, false);
+
+/* After a save the record is cold: the first getter reads it, the rest do not. */
+settings.setKey("third-key");
+const beforeRead = reads("settings.json");
+settings.getBrainGate();
+settings.getQuietHours();
+settings.getEnabledMarkets();
+check("one read serves three getters", reads("settings.json") - beforeRead, 1);
+
+/* ---------------- one read per cycle ---------------- */
+
+const LAB = path.join(TMP, "lab.json");
+writeJson(LAB, { v: 1 });
+cycleCache.tick();
+const load = () => JSON.parse(fs.readFileSync(LAB, "utf-8"));
+const first = reads("lab.json");
+check("first read in a cycle", cycleCache.get("lab.json", load).v, 1);
+check("second ask uses the cache", cycleCache.get("lab.json", load).v, 1);
+check("one file read for both asks", reads("lab.json") - first, 1);
+
+/* A write in the same cycle must be visible to the next read. */
+writeJson(LAB, { v: 2 });
+check("save invalidates the cache", cycleCache.get("lab.json", load).v, 2);
+
+/* The next cycle re-reads the folder rather than trusting last cycle. */
+cycleCache.tick();
+const beforeTickRead = reads("lab.json");
+check("new cycle value", cycleCache.get("lab.json", load).v, 2);
+check("new cycle reads the file", reads("lab.json") - beforeTickRead, 1);
+
+/* A skipped save (identical bytes) must not break the cached value. */
+writeJson(LAB, { v: 2 });
+check("skip keeps the same value", cycleCache.get("lab.json", load).v, 2);
+
+fs.rmSync(TMP, { recursive: true, force: true });
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

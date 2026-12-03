@@ -18,6 +18,7 @@
 const fs = require("fs");
 const path = require("path");
 const { writeJson } = require("./atomicWrite");
+const cycleCache = require("./cycleCache");
 
 const stopsMod = require("./stops");
 
@@ -35,18 +36,29 @@ function stripExpiredR(h) {
   return { ...h, rMultiple: 0 };
 }
 
+/**
+ * The tracker state, parsed once per watch cycle.
+ *
+ * Every caller in a cycle — each market's zone touch, the resolution pass, the
+ * dashboard summary — needs the same file, and it is only changed by save()
+ * below. Reading it once per cycle instead of once per caller is what keeps
+ * signals.json off the host's operations meter. The arrays are copied so a
+ * caller that appends without saving cannot leave its edit in the cache.
+ */
 function load() {
-  try {
-    const raw = fs.readFileSync(FILE, "utf-8").trim();
-    if (!raw) return { open: [], history: [] };
-    const parsed = JSON.parse(raw);
-    return {
-      open: Array.isArray(parsed.open) ? parsed.open : [],
-      history: Array.isArray(parsed.history) ? parsed.history.map(stripExpiredR) : [],
-    };
-  } catch {
-    return { open: [], history: [] };
-  }
+  return cycleCache.get("signals.json", () => {
+    try {
+      const raw = fs.readFileSync(FILE, "utf-8").trim();
+      if (!raw) return { open: [], history: [] };
+      const parsed = JSON.parse(raw);
+      return {
+        open: Array.isArray(parsed.open) ? parsed.open.slice() : [],
+        history: Array.isArray(parsed.history) ? parsed.history.map(stripExpiredR) : [],
+      };
+    } catch {
+      return { open: [], history: [] };
+    }
+  });
 }
 
 function save(state) {
