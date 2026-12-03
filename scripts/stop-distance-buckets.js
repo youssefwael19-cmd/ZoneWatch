@@ -25,6 +25,12 @@
  * half" is then a question with a visible answer: does the second half repeat
  * the first half's sign, and does the widest bucket still beat the tightest.
  *
+ * The pooled block also prints everything the README table needs, so one rerun
+ * regenerates it: net and gross expectancy per bucket, the modelled cost per
+ * trade (gross minus net), the same buckets after subtracting each trade's own
+ * market-half mean, and the "keep only stops wider than N spreads" row
+ * (`--select`, default 12) pooled and within each market.
+ *
  * It changes nothing. No setting moves, nothing is written to `results`, and
  * the gate is the live one, unchanged. Research only, like every variant script.
  */
@@ -43,6 +49,7 @@ const market = require("../server/market");
 const DEFAULT_FROM = "2025-12-02";
 const DEFAULT_TO = "2026-12-02";
 const DEFAULT_BUCKETS = "4,6,8,12,20";
+const DEFAULT_SELECT = "12";
 
 function parseArgs(argv) {
   const out = {};
@@ -188,6 +195,72 @@ function bucketRows(trades, edges) {
   return rows;
 }
 
+/**
+ * Each market's own mean in one half. Subtracting it turns a pooled bucket read
+ * into "this bucket against the rest of its own market", which is the control
+ * for the pooled table's confound: tight-stop markets are also the losing ones.
+ */
+function marketMeans(trades) {
+  const groups = new Map();
+  for (const t of trades) {
+    if (!groups.has(t.symbol)) groups.set(t.symbol, []);
+    groups.get(t.symbol).push(t.r);
+  }
+  const out = new Map();
+  for (const [symbol, rs] of groups) out.set(symbol, mean(rs));
+  return out;
+}
+
+function centredBucketRows(trades, edges) {
+  const means = marketMeans(trades);
+  const rows = [];
+  for (let i = 0; i < edges.length; i++) {
+    const slice = trades.filter((t) => bucketOf(edges, t.stopSpreads) === i);
+    if (!slice.length) continue;
+    const centred = slice.map((t) => t.r - means.get(t.symbol));
+    rows.push({
+      bucket: bucketLabel(edges, i),
+      index: i,
+      n: slice.length,
+      centredExpectancy: Number(mean(centred).toFixed(3)),
+      tStat: tStat(centred),
+    });
+  }
+  return rows;
+}
+
+/**
+ * The selection row: what the live trades look like if only stops at least N
+ * spreads wide are kept. Pooled, plus the same cut against each market's own
+ * half mean, so a saving that is only "which market" is visible as such.
+ */
+function selectionRows(trades, threshold) {
+  const kept = trades.filter((t) => t.stopSpreads >= threshold);
+  if (!kept.length) return { from: threshold, n: 0 };
+  const means = marketMeans(trades);
+  const deltas = [];
+  let removedMarkets = 0;
+  for (const [symbol, baseline] of means) {
+    const own = trades.filter((t) => t.symbol === symbol);
+    const sel = own.filter((t) => t.stopSpreads >= threshold);
+    // A market the cut cannot bind on (gold: every stop is wider than 20) says
+    // nothing about selection, so it is not averaged in as a zero.
+    if (!sel.length || sel.length === own.length) continue;
+    removedMarkets += 1;
+    deltas.push(mean(sel.map((t) => t.r)) - baseline);
+  }
+  return {
+    from: threshold,
+    n: kept.length,
+    share: Number(((kept.length / trades.length) * 100).toFixed(0)),
+    expectancy: Number(mean(kept.map((t) => t.r)).toFixed(3)),
+    grossExpectancy: Number(mean(kept.map((t) => t.grossR)).toFixed(3)),
+    tStat: tStat(kept.map((t) => t.r)),
+    markets: removedMarkets,
+    marketDelta: deltas.length ? Number(mean(deltas).toFixed(3)) : null,
+  };
+}
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function walk(symbol, candleSymbol) {
@@ -223,6 +296,7 @@ async function main() {
   ]);
   const cuts = list(args.cuts, ["2026-04-02", "2026-06-02", "2026-08-02"]);
   const edges = bucketEdges(args.buckets);
+  const selectAt = Number(args.select || DEFAULT_SELECT);
   const fromMs = Date.parse(DEFAULT_FROM_START);
   const toMs = Date.parse(DEFAULT_TO_END);
   const instruments = market.instrumentList();
@@ -346,6 +420,9 @@ async function main() {
         n: first.length,
         expectancy: Number(mean(first.map((t) => t.r)).toFixed(3)),
         buckets: b1,
+        centred: centredBucketRows(first, edges),
+        widestMinusTightest: b1.length >= 2 ? Number((b1[b1.length - 1].expectancy - b1[0].expectancy).toFixed(3)) : null,
+        selection: selectionRows(first, selectAt),
         ...slope(first),
         rho: spearman(b1.map((b) => b.index), b1.map((b) => b.expectancy)),
       },
@@ -353,17 +430,49 @@ async function main() {
         n: second.length,
         expectancy: Number(mean(second.map((t) => t.r)).toFixed(3)),
         buckets: b2,
+        centred: centredBucketRows(second, edges),
+        widestMinusTightest: b2.length >= 2 ? Number((b2[b2.length - 1].expectancy - b2[0].expectancy).toFixed(3)) : null,
+        selection: selectionRows(second, selectAt),
         ...slope(second),
         rho: spearman(b2.map((b) => b.index), b2.map((b) => b.expectancy)),
       },
     };
     pooled.push(row);
     const bar = (h) => h.buckets.map((b) => `${b.bucket} ${b.n}·${b.expectancy.toFixed(2)}`).join("  ");
+    const fixed = (v) => (v == null ? "n/a" : v.toFixed(3));
+    const table = (h) =>
+      h.buckets
+        .map(
+          (b) =>
+            `    ${b.bucket.padEnd(6)} ${String(b.n).padStart(4)}  net ${fixed(b.expectancy).padStart(6)}  ` +
+            `gross ${fixed(b.grossExpectancy).padStart(6)}  ` +
+            // The bill the bucket pays is what gross loses to net; the stored
+            // totalCostR is only the part the cost model itemises.
+            `cost ${fixed(b.grossExpectancy - b.expectancy).padStart(5)}`
+        )
+        .join("\n");
+    const centred = (h) =>
+      h.centred.map((c) => `${c.bucket} ${fixed(c.centredExpectancy)}R`).join("  ");
+    const sel = (h) =>
+      `≥${h.selection.from} spreads: ${h.selection.n} trades (${h.selection.share}%), ` +
+      `net ${fixed(h.selection.expectancy)}R (t ${h.selection.tStat}), ` +
+      `gross ${fixed(h.selection.grossExpectancy)}R, ` +
+      `within-market ${fixed(h.selection.marketDelta)}R over ${h.selection.markets} markets`;
     console.log(
       `\nPOOLED ${cut} first:  ${bar(row.first)}\n` +
         `POOLED ${cut} second: ${bar(row.second)}\n` +
-        `POOLED ${cut} first n ${row.first.n} ${row.first.expectancy}R rho ${row.first.rho} slope ${row.first.slope} (t=${row.first.tStat})\n` +
-        `POOLED ${cut} second n ${row.second.n} ${row.second.expectancy}R rho ${row.second.rho} slope ${row.second.slope} (t=${row.second.tStat})`
+        `POOLED ${cut} first n ${row.first.n} ${row.first.expectancy}R rho ${row.first.rho} ` +
+        `slope ${row.first.slope} (t=${row.first.tStat})\n` +
+        `${table(row.first)}\n` +
+        `    widest−tightest ${fixed(row.first.widestMinusTightest)}R\n` +
+        `    centred ${centred(row.first)}\n` +
+        `    ${sel(row.first)}\n` +
+        `POOLED ${cut} second n ${row.second.n} ${row.second.expectancy}R rho ${row.second.rho} ` +
+        `slope ${row.second.slope} (t=${row.second.tStat})\n` +
+        `${table(row.second)}\n` +
+        `    widest−tightest ${fixed(row.second.widestMinusTightest)}R\n` +
+        `    centred ${centred(row.second)}\n` +
+        `    ${sel(row.second)}`
     );
   }
 

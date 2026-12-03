@@ -1272,16 +1272,19 @@ halves are not fresh walks, so no trade is lost to a window boundary; the
 consequence is that a few entries can differ from the windowed halves by one
 slot. Buckets are 4–6, 6–8, 8–12, 12–20 and 20+ spreads.
 
-Nine markets pooled, one trade one observation, `n · R net` per bucket:
+Nine markets pooled, one trade one observation, `n · R net` per bucket. One
+rerun prints all four readouts below — this table, the gross and bill per
+bucket, the market-centred rows, and the selection row — so none of them is
+retyped from a separate pass:
 
 | Cut | Half | 4–6 | 6–8 | 8–12 | 12–20 | 20+ | All | ρ | Slope (t) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2 Apr | first | 73 · −0.39R | 54 · +0.08R | 78 · −0.12R | 66 · −0.09R | 72 · +0.12R | 343 · −0.09R | 0.7 | +0.0023R (0.9) |
-| 2 Apr | second | 176 · −0.45R | 111 · −0.25R | 146 · −0.23R | 112 · −0.03R | 154 · +0.02R | 699 · −0.20R | 1.0 | +0.0034R (2.4) |
-| 2 Jun | first | 124 · −0.49R | 90 · −0.20R | 117 · −0.14R | 97 · −0.07R | 119 · +0.08R | 547 · −0.17R | 1.0 | +0.0045R (2.3) |
-| 2 Jun | second | 125 · −0.38R | 75 · −0.07R | 107 · −0.25R | 81 · −0.03R | 107 · +0.01R | 495 · −0.16R | 0.9 | +0.0020R (1.2) |
-| 2 Aug | first | 173 · −0.51R | 124 · −0.20R | 145 · −0.16R | 123 · −0.03R | 161 · +0.04R | 726 · −0.18R | 1.0 | +0.0029R (2.2) |
-| 2 Aug | second | 76 · −0.27R | 41 · +0.02R | 79 · −0.25R | 55 · −0.12R | 65 · +0.07R | 316 · −0.13R | 0.7 | +0.0039R (1.2) |
+| 2 Apr | first | 71 · −0.37R | 54 · +0.10R | 78 · −0.15R | 65 · −0.09R | 71 · +0.14R | 339 · −0.08R | 0.7 | +0.0023R (0.9) |
+| 2 Apr | second | 175 · −0.45R | 112 · −0.26R | 146 · −0.22R | 113 · −0.02R | 154 · +0.02R | 700 · −0.20R | 1.0 | +0.0033R (2.4) |
+| 2 Jun | first | 122 · −0.48R | 90 · −0.19R | 117 · −0.15R | 96 · −0.07R | 118 · +0.09R | 543 · −0.17R | 1.0 | +0.0045R (2.3) |
+| 2 Jun | second | 124 · −0.37R | 76 · −0.09R | 107 · −0.24R | 82 · −0.02R | 107 · +0.01R | 496 · −0.16R | 0.9 | +0.0019R (1.2) |
+| 2 Aug | first | 170 · −0.49R | 125 · −0.20R | 145 · −0.17R | 122 · −0.03R | 160 · +0.05R | 722 · −0.18R | 1.0 | +0.0029R (2.2) |
+| 2 Aug | second | 76 · −0.27R | 41 · +0.02R | 79 · −0.24R | 56 · −0.10R | 65 · +0.07R | 317 · −0.13R | 0.7 | +0.0038R (1.2) |
 
 ρ is the rank correlation between bucket order and bucket net expectancy; the
 slope is a trade-level fit of R on stop distance, in R per extra spread, with
@@ -1295,19 +1298,19 @@ stop". The control is to centre every trade on its own market-half mean first:
 
 | Cut | Half | 4–6 vs own market | 20+ vs own market | Widest−tightest, all trades |
 | --- | --- | --- | --- | --- |
-| 2 Apr | first | −0.26R | +0.12R | +0.51R |
+| 2 Apr | first | −0.24R | +0.12R | +0.51R |
 | 2 Apr | second | −0.18R | +0.06R | +0.47R |
-| 2 Jun | first | −0.27R | +0.12R | +0.57R |
+| 2 Jun | first | −0.26R | +0.12R | +0.57R |
 | 2 Jun | second | −0.17R | +0.08R | +0.39R |
-| 2 Aug | first | −0.26R | +0.09R | +0.55R |
-| 2 Aug | second | −0.11R | +0.11R | +0.34R |
+| 2 Aug | first | −0.25R | +0.09R | +0.54R |
+| 2 Aug | second | −0.12R | +0.11R | +0.34R |
 
 And the second confound is the bill itself: a wider stop pays the spread over a
 longer distance whatever the trade does. The modelled cost per trade (gross
 minus net) is **0.30, 0.21, 0.15, 0.09 and 0.03R** in the five buckets, within
-0.01R of that in all six halves — a 0.27R decline that is arithmetic, not
-selection. Against the tightest-to-widest net gap of 0.34–0.57R, cost is
-roughly half the gap in the first halves (49–53%) and 57–79% of it in the
+0.01R of that in all six halves — a decline of about 0.27R that is arithmetic,
+not selection. Against the tightest-to-widest net gap of 0.34–0.57R, cost is
+roughly half the gap in the first halves (48–52%) and 60–81% of it in the
 second.
 
 What the buckets establish:
@@ -1315,27 +1318,31 @@ What the buckets establish:
 1. **The gradient is monotone at the ends, not step by step.** The 4–6 bucket is
    the worst in 6 of 6 pooled halves and the 20+ bucket is the best in 6 of 6;
    the 20+ bucket is positive in all six while every other bucket is negative in
-   at least four. But 6–8 beats 8–12 in 3 of 6 halves, so the middle is not
+   at least four. But 6–8 beats 8–12 in 4 of 6 halves, so the middle is not
    ordered, and ρ is 0.7–1.0 rather than 1 throughout.
 2. **Most of the gradient is the bill, and the rest is a weaker outcome
-   effect.** Gross expectancy also rises with stop distance: −0.20R…+0.04R in
-   the 4–6 bucket against +0.04R…+0.16R in 20+, so the kept trades really do win
+   effect.** Gross expectancy also rises with stop distance: −0.19R…+0.04R in
+   the 4–6 bucket against +0.04R…+0.17R in 20+, so the kept trades really do win
    more before costs, not just pay less. But that gross gap is 0.07–0.30R across
    the six halves against a cost gap of 0.27R, and it is the part that is noisy.
 3. **It survives the other half in aggregate, not market by market.** Pooled ρ
    is positive in all six halves (0.7→1.0, 1.0→0.9, 1.0→0.7), the widest bucket
-   beats the narrowest available one in 23 of 27 market-cuts, and the trade-level
-   slope keeps its sign in 19 of 27. The eight flips are EURUSD, USDCAD, USDCHF and NZDJPY,
-   and in most of them the first-half slope was a near-zero negative (EURUSD
-   −0.0007, −0.0003) rather than a reversed gradient. Per-market ρ still ranges
+   beats the narrowest available one in 43 of the 48 market-halves (23 of 27
+   second halves), and the trade-level slope keeps its sign in 18 of 27. The nine flips are two
+   each in EURUSD, USDCAD, USDCHF and NZDJPY plus AUDUSD at 2 Apr, and in most
+   of them the first-half slope was a near-zero negative (EURUSD −0.0029,
+   −0.0017) rather than a reversed gradient. Per-market ρ still ranges
    from −0.8 to 0.9, so any single market's ordering is not something to rely on.
 4. **It explains the floor's saving without producing an edge.** Requiring
    12 spreads or more — a slightly wider floor than the 10 tested above — pools
-   to −0.004, −0.006 and −0.015R in the three second halves on 266, 188 and 120
-   trades, against −0.20, −0.16 and −0.13R for taking every trade. That is
-   +0.11R to +0.20R, the same size as the 10-spread floor's saving, and it is
-   still below zero. Within each market the same cut is +0.11, +0.10 and +0.08R
-   better than that market's own average, and still negative overall.
+   to −0.001, 0.000 and −0.007R in the three second halves on 267, 189 and 121
+   trades (38% of the pool), against −0.20, −0.16 and −0.13R for taking every
+   trade. That is +0.12R to +0.20R, the same size as the 10-spread floor's
+   saving, and it is still not above zero. Against each market's own half mean
+   the cut is worth +0.28, +0.22 and +0.17R on an equal-weight average of the
+   eight markets where it binds (pooled it is the smaller +0.20, +0.16 and
+   +0.12R, because the markets with the most trades gain least). Every pooled
+   cut is still at or below zero.
 5. **Nothing here is close to the gate, and the gate did not move.** The widest
    pooled bucket is the only positive one (+0.02, +0.01, +0.07R), with
    t-statistics of 0.19, 0.14 and 0.52; every per-market bucket in the second
@@ -1363,9 +1370,10 @@ node scripts/stop-distance-buckets.js \
 ```
 
 `--buckets` sets the edges in spreads and must start at the live 4-spread
-refusal; the evidence check holds it to that. The feeds are live, so a rerun can
-move a cell by a trade where a bar appeared between two pulls — the table above
-is one run, not an average of several. `--from`/`--to` are the same
+refusal; the evidence check holds it to that. `--select` sets the wider-floor
+cut for the selection row and defaults to 12 spreads. The feeds are live, so a
+rerun can move a cell by a few trades where bars appeared between two pulls —
+the tables above are one run, not an average of several. `--from`/`--to` are the same
 research window as every other study. Gold is a control here rather than a
 participant: every gold stop is wider than 20 spreads, so all of its trades
 land in the last bucket and it cannot show a gradient.
