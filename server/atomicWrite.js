@@ -27,13 +27,27 @@ function realTarget(file) {
 
 function writeJson(file, value, indent = 2) {
   const target = realTarget(file);
+  const text = JSON.stringify(value, null, indent);
+
+  // A save that changes nothing must not touch the volume. On a host where the
+  // state folder is network storage — metered per operation, not per byte — a
+  // watcher rewriting alerts.json and state.json every ten seconds is a lot of
+  // traffic for two identical files. One read to find that out is cheaper than
+  // a write, a rename and the block-sized transfer both of them cost.
+  try {
+    if (fs.readFileSync(target, "utf-8") === text) return false;
+  } catch {
+    // No file yet, or unreadable: write it.
+  }
+
   const tmp = `${target}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(value, null, indent), "utf-8");
+  fs.writeFileSync(tmp, text, "utf-8");
   fs.renameSync(tmp, target);
   // On a host with an ephemeral disk the local file is a cache: the copy that
   // has to survive a restart is the one sent out here. A no-op when the state
   // store is switched off.
   stateStore.persist(path.basename(target), value);
+  return true;
 }
 
 module.exports = { writeJson, realTarget };

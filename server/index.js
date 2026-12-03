@@ -448,9 +448,21 @@ function readHeartbeat() {
   }
 }
 
-function writeHeartbeat() {
+/*
+ * The beat is a liveness stamp, not a log line: the gap detector calls anything
+ * over 15 minutes a gap, and /api/heartbeat calls it stale after three beats.
+ * Rewriting it on every ten-second cycle therefore buys nothing and costs a
+ * write plus a rename on the state volume each time — so it is stamped at most
+ * every other cycle.
+ */
+const HEARTBEAT_WRITE_MS = 2 * WATCH_INTERVAL_MS;
+let lastHeartbeatBeat = 0;
+
+function writeHeartbeat(force = false) {
+  if (!force && Date.now() - lastHeartbeatBeat < HEARTBEAT_WRITE_MS) return;
+  lastHeartbeatBeat = Date.now();
   try {
-    writeJson(HEARTBEAT_FILE, { at: Date.now(), iso: new Date().toISOString() }, 0);
+    writeJson(HEARTBEAT_FILE, { at: lastHeartbeatBeat, iso: new Date(lastHeartbeatBeat).toISOString() }, 0);
   } catch {}
 }
 
@@ -2659,7 +2671,7 @@ app.get("/api/audit", async (_req, res) => {
           intervalSeconds: Math.round(WATCH_INTERVAL_MS / 1000),
           lastCheck: beat ? beat.iso : null,
           ageSeconds: ageMs == null ? null : Math.round(ageMs / 1000),
-          stale: ageMs == null ? true : ageMs > WATCH_INTERVAL_MS * 3,
+          stale: ageMs == null ? true : ageMs > HEARTBEAT_WRITE_MS * 3,
         },
         uptimePing: { configured: Boolean(settings.getStatusPingUrl()), error: lastStatusPingError },
       };
@@ -2756,7 +2768,7 @@ app.get("/api/heartbeat", (_req, res) => {
     ok: true,
     lastBeat: beat ? beat.iso : null,
     ageSeconds: ageMs == null ? null : Math.round(ageMs / 1000),
-    stale: ageMs == null ? true : ageMs > WATCH_INTERVAL_MS * 3,
+    stale: ageMs == null ? true : ageMs > HEARTBEAT_WRITE_MS * 3,
   });
 });
 
