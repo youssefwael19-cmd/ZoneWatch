@@ -8,6 +8,10 @@ const path = require("path");
 // paths have to point into it from their first use, not once the server starts.
 const stateDirMod = require("./stateDir");
 stateDirMod.prepare();
+// Before any module touches a state file: from here on every read and write of
+// one is counted, so /api/state-io can say what this run really pushed through
+// the folder. It only counts; the fs calls are the same ones as before.
+const stateIO = require("./stateIO");
 
 const market = require("./market");
 const zonesStore = require("./zones");
@@ -1807,6 +1811,14 @@ app.get("/api/health", (_req, res) =>
   res.json({ ok: true, version: "4.0.0", state: stateDirMod.status(), ...fullInfo() })
 );
 app.get("/api/instruments", (_req, res) => res.json({ ok: true, ...fullInfo() }));
+
+/**
+ * What this run has asked of the state folder, per file. Read-only, unauthenticated
+ * like /api/health, and honest about its window: the counters start at boot, so a
+ * redeploy resets them. `skipped` counts the saves atomicWrite.js found to be
+ * unchanged and did not perform.
+ */
+app.get("/api/state-io", (_req, res) => res.json({ ok: true, ...stateIO.summary() }));
 
 // Which candle feed each market actually read last, and which feed served its
 // live price. Public and secret-free, because the readout is only useful if it

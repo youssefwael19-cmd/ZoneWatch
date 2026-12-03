@@ -11,6 +11,7 @@
 const fs = require("fs");
 const path = require("path");
 const stateStore = require("./stateStore");
+const stateIO = require("./stateIO");
 
 /** The file the bytes really belong to, following a symlink if there is one. */
 function realTarget(file) {
@@ -35,7 +36,10 @@ function writeJson(file, value, indent = 2) {
   // traffic for two identical files. One read to find that out is cheaper than
   // a write, a rename and the block-sized transfer both of them cost.
   try {
-    if (fs.readFileSync(target, "utf-8") === text) return false;
+    if (fs.readFileSync(target, "utf-8") === text) {
+      stateIO.noteSkip(target);
+      return false;
+    }
   } catch {
     // No file yet, or unreadable: write it.
   }
