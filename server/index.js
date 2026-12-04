@@ -63,8 +63,8 @@ const dailyRecapMod = require("./dailyrecap");
 const gateDigestMod = require("./gatedigest");
 const websearchMod = require("./websearch");
 const paperReviewMod = require("./paperreview");
+const heartbeatMod = require("./heartbeat");
 const ivbSent = new Set();
-const HEARTBEAT_FILE = require("./stateDir").file("heartbeat.json");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -444,32 +444,19 @@ function persistState() {
   });
 }
 
-function readHeartbeat() {
-  try {
-    const raw = fs.readFileSync(HEARTBEAT_FILE, "utf-8").trim();
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
 /*
  * The beat is a liveness stamp, not a log line: the gap detector calls anything
  * over 15 minutes a gap, and /api/heartbeat calls it stale after three beats.
- * Rewriting it on every ten-second cycle therefore buys nothing and costs a
- * write plus a rename on the state volume each time — so it is stamped at most
- * every other cycle.
+ * Rewriting it every ten-second cycle therefore bought nothing and cost a read
+ * on every cycle plus a write and a rename per beat on the metered folder — so
+ * it is stamped at most once a minute (six cycles), and the read is held in
+ * server/heartbeat.js and refreshed by every beat it writes.
+ *
+ * The staleness limits below are derived from this interval rather than fixed
+ * at ninety seconds, so a watcher that is beating exactly on schedule is never
+ * reported stale, and a wedged one is still caught within three beats.
  */
-const HEARTBEAT_WRITE_MS = 2 * WATCH_INTERVAL_MS;
-let lastHeartbeatBeat = 0;
-
-function writeHeartbeat(force = false) {
-  if (!force && Date.now() - lastHeartbeatBeat < HEARTBEAT_WRITE_MS) return;
-  lastHeartbeatBeat = Date.now();
-  try {
-    writeJson(HEARTBEAT_FILE, { at: lastHeartbeatBeat, iso: new Date(lastHeartbeatBeat).toISOString() }, 0);
-  } catch {}
-}
+const HEARTBEAT_WRITE_MS = 6 * WATCH_INTERVAL_MS;
 
 /**
  * Dead-man's switch. The app pings an external service on a schedule; that
@@ -576,7 +563,7 @@ async function autoZonesFor(inst, price) {
 
 async function buildSnapshot() {
   // Heartbeat: notice if the watcher itself was down for a while
-  const previousBeat = readHeartbeat();
+  const previousBeat = heartbeatMod.read();
   let watcherGapMinutes = null;
   // The window matters as much as the length: it is what lets you match the
   // gap against the host's own start/stop events instead of guessing.
@@ -590,7 +577,7 @@ async function buildSnapshot() {
       watcherGapTo = new Date().toISOString();
     }
   }
-  writeHeartbeat();
+  heartbeatMod.write({ everyMs: HEARTBEAT_WRITE_MS });
   pingStatus().catch(() => {});
 
   const manualZones = zonesStore.loadZones().filter((z) => z.active !== false);
@@ -2681,7 +2668,7 @@ app.get("/api/audit", async (_req, res) => {
       provider: market.providerInfo(),
     },
     health: (() => {
-      const beat = readHeartbeat();
+      const beat = heartbeatMod.read();
       const ageMs = beat && Number.isFinite(beat.at) ? Date.now() - beat.at : null;
       return {
         watcher: {
@@ -2704,10 +2691,8 @@ app.get("/api/learning", (_req, res) => {
   const lab = labMod.summary();
   const stats = tracker.stats();
 
-  let heartbeatAt = null;
-  try {
-    heartbeatAt = JSON.parse(fs.readFileSync(HEARTBEAT_FILE, "utf-8")).iso || null;
-  } catch {}
+  const beatNow = heartbeatMod.read();
+  const heartbeatAt = beatNow ? beatNow.iso || null : null;
 
   const deliveries = discord.getDeliveries ? discord.getDeliveries() : [];
 
@@ -2779,7 +2764,7 @@ app.post("/api/lab/run", async (req, res) => {
 
 app.get("/api/heartbeat", (_req, res) => {
   noteExternalCheck();
-  const beat = readHeartbeat();
+  const beat = heartbeatMod.read();
   const ageMs = beat && Number.isFinite(beat.at) ? Date.now() - beat.at : null;
   res.json({
     ok: true,
@@ -2796,9 +2781,11 @@ app.get("/api/heartbeat", (_req, res) => {
  */
 app.get("/healthz", (_req, res) => {
   noteExternalCheck();
-  const beat = readHeartbeat();
+  const beat = heartbeatMod.read();
   const ageMs = beat && Number.isFinite(beat.at) ? Date.now() - beat.at : null;
-  const limitMs = Math.max(90 * 1000, WATCH_INTERVAL_MS * 4);
+  // Three beats, and never less than the old ninety seconds: a watcher that is
+  // stamping on schedule must pass even while the beat is at its oldest.
+  const limitMs = Math.max(90 * 1000, HEARTBEAT_WRITE_MS * 3);
   const healthy = ageMs != null && ageMs < limitMs;
 
   res.status(healthy ? 200 : 503).json({

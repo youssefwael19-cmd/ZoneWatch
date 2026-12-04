@@ -394,6 +394,46 @@ const revived = executor.revive();
 check("revive clears the switch", revived.killSwitch, false);
 check("revive survives a re-read", executor.status({}).killSwitch, false);
 
+/* ---------------- heartbeat.json: stamped into the cache, never re-read ---------------- */
+
+const heartbeat = require("../server/heartbeat");
+const beatFile = require("../server/stateDir").file("heartbeat.json");
+writeJson(beatFile, { at: 1000, iso: new Date(1000).toISOString() });
+
+cycleCache.tick();
+const beforeBeatReads = reads("heartbeat.json");
+check("beat is read", heartbeat.read().at, 1000);
+cycleCache.tick();
+cycleCache.tick();
+check("beat held across cycles", heartbeat.read().at, 1000);
+check("beat read once across three cycles", reads("heartbeat.json") - beforeBeatReads, 1);
+
+// A beat is what /healthz sees next, and it must not cost a disk read.
+const writtenBeat = heartbeat.write({ force: true });
+const afterBeatWrite = reads("heartbeat.json");
+const afterBeatWrites = writes("heartbeat.json");
+check("beat write stamps now", Number.isFinite(writtenBeat.at), true);
+check("write puts the new stamp in the cache", heartbeat.read().at, writtenBeat.at);
+check("that read went to the cache, not the folder", reads("heartbeat.json") - afterBeatWrite, 0);
+check("the stamp is on disk", JSON.parse(fs.readFileSync(beatFile, "utf-8")).at, writtenBeat.at);
+
+// The liveness check must not be able to see a stale stamp, nor change it: the
+// reader gets a copy, and the writer is the only thing that moves the stamp.
+const handedBeat = heartbeat.read();
+handedBeat.at = 1;
+check("beat is copied per read", heartbeat.read().at, writtenBeat.at);
+
+// Beating inside the interval is the whole point: it may not touch the folder.
+const beforeThrottled = reads("heartbeat.json");
+check("a beat inside the interval writes nothing", heartbeat.write({ everyMs: 60 * 1000 }), null);
+check("a throttled beat touches no file", reads("heartbeat.json") - beforeThrottled, 0);
+check("a throttled beat keeps the last stamp", heartbeat.read().at, writtenBeat.at);
+
+// Even without a beat, the window still expires so a hand edit is picked up.
+fs.writeFileSync(beatFile, JSON.stringify({ at: 42, iso: new Date(42).toISOString() }), "utf-8");
+cycleCache.drop("heartbeat.json");
+check("a hand edit is seen after the entry is dropped", heartbeat.read().at, 42);
+
 fs.rmSync(TMP, { recursive: true, force: true });
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

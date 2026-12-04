@@ -75,6 +75,18 @@ function drop(name) {
   cache.delete(name);
 }
 
+/**
+ * Record a value this process has just written, so the next reader gets it
+ * without asking the folder for bytes it already has. The save path drops the
+ * entry before calling this (atomicWrite.js), so the stored value is always the
+ * one that landed on disk last; the ttl only ever controls when an edit made
+ * outside this process is picked up.
+ */
+function set(name, value, opts = {}) {
+  const ttl = Number(opts.ttl) > 0 ? Number(opts.ttl) : 0;
+  cache.set(name, { value, ttl, expiresAt: ttl ? Date.now() + ttl : 0 });
+}
+
 /** What is held right now, for a test or a readout. */
 function stats() {
   return {
@@ -87,4 +99,4 @@ function stats() {
   };
 }
 
-module.exports = { tick, get, drop, stats };
+module.exports = { tick, get, drop, set, stats };
