@@ -11,20 +11,31 @@
 const fs = require("fs");
 const path = require("path");
 const { writeJson } = require("./atomicWrite");
+const cycleCache = require("./cycleCache");
 
 const FILE = require("./stateDir").file("dailyrecap.json");
 const SEND_HOUR_UTC = 21;
 const MAX_CHARS = 1900;
 
-function readState() {
+// Asked once every watch cycle and changed once a day, so the parse is held for
+// five minutes; a save drops it, so a day that was just marked sent is never
+// served as unsent.
+const SAVED_REFRESH_MS = 5 * 60 * 1000;
+
+function parseSaved() {
   try {
     const raw = fs.readFileSync(FILE, "utf-8").trim();
-    if (!raw) return { lastSentDay: null };
+    if (!raw) return {};
     const parsed = JSON.parse(raw);
-    return { lastSentDay: parsed.lastSentDay || null };
+    return parsed && typeof parsed === "object" ? parsed : {};
   } catch {
-    return { lastSentDay: null };
+    return {};
   }
+}
+
+function readState() {
+  const saved = cycleCache.get("dailyrecap.json", parseSaved, { ttl: SAVED_REFRESH_MS });
+  return { lastSentDay: saved.lastSentDay || null };
 }
 
 function writeState(state) {

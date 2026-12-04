@@ -332,6 +332,68 @@ const thirdBad = health.observe({ ...bad, now: 5000 });
 check("third bad cycle writes nothing", writes("health.json") - afterConfirm, 0);
 check("third bad cycle repeats no alert", thirdBad.actions.length, 0);
 
+/* ---------------- the recap bookkeeping files: one read per window ---------------- */
+
+const recap = require("../server/recap");
+const dailyrecap = require("../server/dailyrecap");
+const paperreview = require("../server/paperreview");
+const recapFile = require("../server/stateDir").file("recap.json");
+const dailyFile = require("../server/stateDir").file("dailyrecap.json");
+const paperFile = require("../server/stateDir").file("paperreview.json");
+writeJson(recapFile, { lastSentWeek: "2026-11-30" });
+writeJson(dailyFile, { lastSentDay: "2026-12-03" });
+writeJson(paperFile, { lastSentWeek: "2026-11-30" });
+
+cycleCache.tick();
+const beforeRecapReads = reads("recap.json");
+const beforeDailyReads = reads("dailyrecap.json");
+const beforePaperReads = reads("paperreview.json");
+check("recap week", recap.readState().lastSentWeek, "2026-11-30");
+check("daily day", dailyrecap.readState().lastSentDay, "2026-12-03");
+check("paper week", paperreview.readState().lastSentWeek, "2026-11-30");
+cycleCache.tick();
+cycleCache.tick();
+recap.readState();
+check("recap due on a new week", recap.shouldSend(new Date("2026-12-07T09:00:00Z")), true);
+dailyrecap.readState();
+dailyrecap.shouldSend(new Date("2026-12-04T22:00:00Z"));
+paperreview.readState();
+paperreview.shouldSend(new Date("2026-12-07T09:00:00Z"));
+check("recap read once across three cycles", reads("recap.json") - beforeRecapReads, 1);
+check("daily recap read once across three cycles", reads("dailyrecap.json") - beforeDailyReads, 1);
+check("paper review read once across three cycles", reads("paperreview.json") - beforePaperReads, 1);
+
+// A save has to invalidate, or a recap could send twice in the same window.
+recap.markSent(new Date("2026-12-07T09:00:00Z"));
+check("save invalidates recap", recap.readState().lastSentWeek, "2026-12-07");
+dailyrecap.markSent(new Date("2026-12-04T22:00:00Z"));
+check("save invalidates daily recap", dailyrecap.readState().lastSentDay, "2026-12-04");
+paperreview.markSent(new Date("2026-12-07T09:00:00Z"));
+check("save invalidates paper review", paperreview.readState().lastSentWeek, "2026-W50");
+
+/* ---------------- executor.json: one read per cycle, a copy per caller ---------------- */
+
+const executor = require("../server/executor");
+const executorFile = require("../server/stateDir").file("executor.json");
+writeJson(executorFile, { balance: 1000, open: [], closed: [{ id: "t1", pnl: 5 }], spreads: {} });
+
+cycleCache.tick();
+const beforeExecReads = reads("executor.json");
+check("executor balance", executor.status({}).balance, 1000);
+cycleCache.tick();
+cycleCache.tick();
+executor.status({});
+executor.liveSpreads();
+check("executor read once across three cycles", reads("executor.json") - beforeExecReads, 1);
+
+// The ledger is mutated by its readers; that must never reach the cache.
+const killedBy = executor.kill("checked by the cache script");
+check("kill switch is on", killedBy.killSwitch, true);
+check("kill survives a re-read", executor.status({}).killSwitch, true);
+const revived = executor.revive();
+check("revive clears the switch", revived.killSwitch, false);
+check("revive survives a re-read", executor.status({}).killSwitch, false);
+
 fs.rmSync(TMP, { recursive: true, force: true });
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

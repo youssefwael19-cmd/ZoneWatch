@@ -34,6 +34,7 @@
 const fs = require("fs");
 const path = require("path");
 const { writeJson } = require("./atomicWrite");
+const cycleCache = require("./cycleCache");
 const settings = require("./settings");
 const costsMod = require("./costs");
 const market = require("./market");
@@ -62,15 +63,37 @@ const FX_VALUE_PER_UNIT = 100000;
 // the Nasdaq something else entirely. Overridable in settings.
 const EXNESS_NAMES = { NASDAQ: "USTEC" };
 
-function readState() {
+/*
+ * The ledger is read several times inside one cycle (mark, trail, reconcile,
+ * status) and only ever changed by this process. Re-parsing the same bytes each
+ * time was most of what this file cost on a folder billed per operation.
+ *
+ * So the parse is held for five minutes like the other ledgers, and every save
+ * drops it (atomicWrite.js), which is what keeps it honest: a fresh read after
+ * this process writes always sees the new file, and a copy that is five minutes
+ * old is byte-identical to disk because nothing else writes here. Each caller
+ * gets its own deep copy, so a close recorded by one path can never leak into
+ * another path's view of the book.
+ *
+ * The one thing this makes slower is a hand edit of executor.json: it is picked
+ * up within five minutes rather than at the next cycle.
+ */
+const EXECUTOR_REFRESH_MS = 5 * 60 * 1000;
+
+function parseState() {
   try {
     const raw = fs.readFileSync(FILE, "utf-8").trim();
-    if (!raw) return fresh();
+    if (!raw) return {};
     const parsed = JSON.parse(raw);
-    return { ...fresh(), ...parsed };
+    return parsed && typeof parsed === "object" ? parsed : {};
   } catch {
-    return fresh();
+    return {};
   }
+}
+
+function readState() {
+  const saved = cycleCache.get("executor.json", parseState, { ttl: EXECUTOR_REFRESH_MS });
+  return { ...fresh(), ...structuredClone(saved) };
 }
 
 function fresh() {

@@ -15,20 +15,30 @@
 const fs = require("fs");
 const path = require("path");
 const { writeJson } = require("./atomicWrite");
+const cycleCache = require("./cycleCache");
 
 const FILE = require("./stateDir").file("paperreview.json");
 const MIN_TRADES_TO_REVIEW = 5;
 const MIN_TRADES_TO_JUDGE = 20;
 
-function readState() {
+// Asked once every watch cycle and changed once a week: the parse is held for
+// five minutes, and a save drops it so a week just marked sent cannot re-send.
+const SAVED_REFRESH_MS = 5 * 60 * 1000;
+
+function parseSaved() {
   try {
     const raw = fs.readFileSync(FILE, "utf-8").trim();
-    if (!raw) return { lastSentWeek: null };
+    if (!raw) return {};
     const parsed = JSON.parse(raw);
-    return { lastSentWeek: parsed.lastSentWeek || null };
+    return parsed && typeof parsed === "object" ? parsed : {};
   } catch {
-    return { lastSentWeek: null };
+    return {};
   }
+}
+
+function readState() {
+  const saved = cycleCache.get("paperreview.json", parseSaved, { ttl: SAVED_REFRESH_MS });
+  return { lastSentWeek: saved.lastSentWeek || null };
 }
 
 function writeState(state) {
@@ -272,4 +282,14 @@ function buildReview({ exec, brain, now = new Date() }) {
   };
 }
 
-module.exports = { buildReview, buildComparison, fillQuality, shouldSend, markSent, weekKey, MIN_TRADES_TO_REVIEW, MIN_TRADES_TO_JUDGE };
+module.exports = {
+  buildReview,
+  buildComparison,
+  fillQuality,
+  shouldSend,
+  markSent,
+  readState,
+  weekKey,
+  MIN_TRADES_TO_REVIEW,
+  MIN_TRADES_TO_JUDGE,
+};

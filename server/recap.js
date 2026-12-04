@@ -10,20 +10,32 @@
 const fs = require("fs");
 const path = require("path");
 const { writeJson } = require("./atomicWrite");
+const cycleCache = require("./cycleCache");
 
 const FILE = require("./stateDir").file("recap.json");
 const SEND_HOUR_UTC = 8;
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-function readState() {
+// Asked once every watch cycle and changed once a week: the parse is held for
+// five minutes, and a save drops it so a week just marked sent cannot re-send.
+const SAVED_REFRESH_MS = 5 * 60 * 1000;
+
+function parseSaved() {
   try {
     const raw = fs.readFileSync(FILE, "utf-8").trim();
-    if (!raw) return { lastSentWeek: null };
+    if (!raw) return {};
     const parsed = JSON.parse(raw);
-    return { lastSentWeek: typeof parsed.lastSentWeek === "string" ? parsed.lastSentWeek : null };
+    return parsed && typeof parsed === "object" ? parsed : {};
   } catch {
-    return { lastSentWeek: null };
+    return {};
   }
+}
+
+function readState() {
+  const saved = cycleCache.get("recap.json", parseSaved, { ttl: SAVED_REFRESH_MS });
+  return {
+    lastSentWeek: typeof saved.lastSentWeek === "string" ? saved.lastSentWeek : null,
+  };
 }
 
 function writeState(state) {

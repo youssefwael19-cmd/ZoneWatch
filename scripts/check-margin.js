@@ -60,8 +60,13 @@ settings.setExecConfig({
   leverage: 2000,
   requireGate: true,
 });
-// A clean $200 ledger for this run only.
+// A clean $200 ledger for this run only. Writing the file by hand is invisible
+// to the app's read cache (only a save through atomicWrite.js drops it), so the
+// entry is dropped here too — otherwise the run starts from the previous
+// scenario's book.
+const cycleCache = require("../server/cycleCache");
 fs.writeFileSync(path.join(ROOT, "executor.json"), JSON.stringify({ balance: 200, open: [], closed: [] }));
+cycleCache.drop("executor.json");
 
 const executor = require("../server/executor");
 const prices = { EURUSD: 1.085, GBPUSD: 1.27, XAUUSD: 3767, USDJPY: 156, AUDJPY: 100 };
@@ -154,8 +159,10 @@ async function run() {
     notional: over.notional,
     leverage: over.leverage,
   });
-  const writeLedger = (balance, open) =>
+  const writeLedger = (balance, open) => {
     fs.writeFileSync(path.join(ROOT, "executor.json"), JSON.stringify({ balance, open, closed: [] }));
+    cycleCache.drop("executor.json");
+  };
 
   // Floating losses have eaten the account: equity below the reserved margin.
   // The stop is never reached: the account runs out of margin first, which is
