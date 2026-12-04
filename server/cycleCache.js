@@ -20,6 +20,21 @@
  * after a save in the same cycle still sees the saved value rather than the one
  * it read before it.
  *
+ * A cycle is the wrong unit for a file that only this process writes and only
+ * when a long job finishes. brain.json is one: 700 kB of measured verdicts,
+ * written a handful of times a day, and read by the gate for every market on
+ * every cycle — ~6 GB/day of re-reading a file that had not changed. Nobody can
+ * change it between two consecutive reads except this process, and a write
+ * drops the entry, so the cycle boundary was only ever buying a fresh parse of
+ * the same bytes.
+ *
+ * For those a caller may pass a `ttl`: the value then survives tick() and is
+ * re-read from disk once that many milliseconds have passed. A save still drops
+ * it immediately, so an in-process change is never older than the write. The
+ * ttl is not a lock — it is the answer to "how stale could a hand edit of this
+ * file be?", kept short enough that an edit at the host still lands inside the
+ * window a live gate would consider current.
+ *
  * This is a cache of parsed contents, never a second source of truth: the file
  * on disk stays the ledger, and a restart begins with a plain read.
  */
@@ -30,19 +45,26 @@ let cycle = 0;
 /** A new cycle: nothing read in the last one is assumed still current. */
 function tick() {
   cycle += 1;
-  cache.clear();
+  for (const [name, entry] of cache) {
+    // A file with its own ttl is not expired by the clock on the wall but by
+    // its own window, which does not care how many cycles went by.
+    if (!entry.ttl) cache.delete(name);
+  }
 }
 
 /**
- * The value `load` returns, computed only on the first ask in this cycle. A
- * failure is cached too — a file that cannot be read will not read better a
- * millisecond later in the same cycle — and the loader decides what a failure
- * looks like (null, {}, a default).
+ * The value `load` returns, computed only on the first ask in this cycle (or,
+ * with a ttl, the first ask after that window ran out). A failure is cached too
+ * — a file that cannot be read will not read better a millisecond later in the
+ * same cycle — and the loader decides what a failure looks like (null, {}, a
+ * default).
  */
-function get(name, load) {
-  if (cache.has(name)) return cache.get(name);
+function get(name, load, opts = {}) {
+  const ttl = Number(opts.ttl) > 0 ? Number(opts.ttl) : 0;
+  const held = cache.get(name);
+  if (held && (!held.ttl || Date.now() < held.expiresAt)) return held.value;
   const value = load();
-  cache.set(name, value);
+  cache.set(name, { value, ttl, expiresAt: ttl ? Date.now() + ttl : 0 });
   return value;
 }
 
@@ -53,7 +75,14 @@ function drop(name) {
 
 /** What is held right now, for a test or a readout. */
 function stats() {
-  return { cycle, cached: [...cache.keys()] };
+  return {
+    cycle,
+    cached: [...cache.entries()].map(([name, entry]) => ({
+      name,
+      ttl: entry.ttl,
+      expiresAt: entry.expiresAt ? new Date(entry.expiresAt).toISOString() : null,
+    })),
+  };
 }
 
 module.exports = { tick, get, drop, stats };

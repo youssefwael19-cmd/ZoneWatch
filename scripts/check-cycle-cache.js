@@ -91,6 +91,62 @@ check("new cycle reads the file", reads("lab.json") - beforeTickRead, 1);
 writeJson(LAB, { v: 2 });
 check("skip keeps the same value", cycleCache.get("lab.json", load).v, 2);
 
+/* ---------------- a ttl survives the cycle boundary, but not forever ---------------- */
+
+const BRAIN = path.join(TMP, "brain.json");
+writeJson(BRAIN, { v: "one" });
+const loadBrain = () => JSON.parse(fs.readFileSync(BRAIN, "utf-8"));
+const TTL = 5 * 60 * 1000;
+
+// A clock this check controls, so the window can be crossed without sleeping.
+const realNow = Date.now;
+let clock = realNow();
+Date.now = () => clock;
+
+try {
+  cycleCache.tick();
+  const firstBrain = reads("brain.json");
+  check("ttl first read", cycleCache.get("brain.json", loadBrain, { ttl: TTL }).v, "one");
+  check("ttl first read hits the file", reads("brain.json") - firstBrain, 1);
+
+  // Ten cycles at 10 s is well inside the window: not one of them may read.
+  for (let i = 0; i < 10; i++) {
+    clock += 10000;
+    cycleCache.tick();
+    cycleCache.get("brain.json", loadBrain, { ttl: TTL });
+  }
+  check("ten cycles inside the ttl read nothing", reads("brain.json") - firstBrain, 1);
+
+  // A save lands in between: the next ask must see it, whatever the window says.
+  writeJson(BRAIN, { v: "two" });
+  const afterSave = reads("brain.json");
+  check("save invalidates a ttl entry", cycleCache.get("brain.json", loadBrain, { ttl: TTL }).v, "two");
+  check("save then read went to the file", reads("brain.json") - afterSave, 1);
+
+  // Once the window is out the folder is asked again even without a save, so an
+  // edit made on the host behind the app cannot be served indefinitely.
+  clock += TTL + 1;
+  writeJson(BRAIN, { v: "three" });
+  fs.writeFileSync(BRAIN, JSON.stringify({ v: "edited-by-hand" }), "utf-8");
+  const afterExpiry = reads("brain.json");
+  check(
+    "ttl expiry re-reads the folder",
+    cycleCache.get("brain.json", loadBrain, { ttl: TTL }).v,
+    "edited-by-hand"
+  );
+  check("ttl expiry took one read", reads("brain.json") - afterExpiry, 1);
+
+  // A file cached per-cycle is still dropped at the boundary, while the ttl one
+  // is the only thing that survives it.
+  cycleCache.get("lab.json", load);
+  cycleCache.tick();
+  const names = cycleCache.stats().cached.map((e) => e.name);
+  check("per-cycle entry dropped at tick", names.includes("lab.json"), false);
+  check("ttl entry held through tick", names.includes("brain.json"), true);
+} finally {
+  Date.now = realNow;
+}
+
 fs.rmSync(TMP, { recursive: true, force: true });
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

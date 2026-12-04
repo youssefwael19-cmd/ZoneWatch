@@ -80,6 +80,21 @@ const RUN_GAP_MS = 30 * 60 * 1000;
 // about this condition. It buys a half-size trade, never a full one.
 const ADJACENT_MULTIPLE = 0.5;
 const TTL_MS = 24 * 60 * 60 * 1000;
+/**
+ * How long a parsed brain.json may be served before the folder is asked again.
+ *
+ * The gate reads it for every market on every cycle, and the file is ~700 kB of
+ * measured cells that changes only when a measurement finishes — a few times a
+ * day. A fresh cycle used to buy a fresh parse of identical bytes; at 10 s that
+ * was ~6 GB/day, the largest single read on the folder.
+ *
+ * Five minutes is the outside edge on staleness, and only for a change made
+ * outside this process: every save here drops the cache (atomicWrite.js) so a
+ * new measurement is visible to the next cycle, and a restart reads from disk.
+ * A verdict itself is judged fresh or stale by isStale() against its own `at`,
+ * which this does not touch.
+ */
+const BRAIN_REFRESH_MS = 5 * 60 * 1000;
 
 const state = {
   running: false,
@@ -122,20 +137,27 @@ function familiesNow() {
 /**
  * The file as written, including verdicts this build no longer trusts.
  *
- * Parsed once per watch cycle: the gate asks for it for every market on every
- * cycle, and at ~550 kB that is the second-largest read on the folder. A save
- * drops the cached copy (atomicWrite.js), so a measurement written by this
- * process is visible to the very next read.
+ * Held in memory for BRAIN_REFRESH_MS rather than re-parsed every cycle: the
+ * gate asks for it for every market on every cycle, and at ~700 kB that was the
+ * largest read on the folder — all of it for a file that had not changed since
+ * the last measurement. A save drops the cached copy (atomicWrite.js), so a
+ * measurement written by this process is visible to the very next read; the
+ * refresh window only bounds how long a change from outside this process could
+ * go unseen, and the next cycle at most re-reads one copy.
  */
 function readBrainRaw() {
-  return cycleCache.get("brain.json", () => {
-    try {
-      const raw = fs.readFileSync(FILE, "utf-8").trim();
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  });
+  return cycleCache.get(
+    "brain.json",
+    () => {
+      try {
+        const raw = fs.readFileSync(FILE, "utf-8").trim();
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    },
+    { ttl: BRAIN_REFRESH_MS }
+  );
 }
 
 function readBrain() {
