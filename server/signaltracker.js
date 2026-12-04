@@ -27,6 +27,20 @@ const MAX_HISTORY = 200;
 const EXPIRY_MS = 24 * 60 * 60 * 1000; // a day without resolution = expired
 
 /**
+ * How long the parsed tracker state may be served before the folder is asked
+ * again.
+ *
+ * One cycle was already better than one read per caller, but signals.json is
+ * the largest state file left (~230 kB of history) and it is read for every
+ * market's touch check on every cycle — ~1.7 GB/day of re-parsing bytes that
+ * had not changed. Only this process writes it, and save() goes through
+ * atomicWrite, which drops this entry, so a signal added or resolved here is
+ * visible on the very next read. The window only bounds how long an edit made
+ * outside this process could go unseen.
+ */
+const SIGNALS_REFRESH_MS = 5 * 60 * 1000;
+
+/**
  * Expired rows written before expiries were pinned to 0R still carry the
  * floating R they happened to be worth when the clock ran out. Normalising on
  * read keeps those old rows from skewing totals R and expectancy.
@@ -37,28 +51,36 @@ function stripExpiredR(h) {
 }
 
 /**
- * The tracker state, parsed once per watch cycle.
+ * The tracker state, parsed at most once per SIGNALS_REFRESH_MS.
  *
- * Every caller in a cycle — each market's zone touch, the resolution pass, the
- * dashboard summary — needs the same file, and it is only changed by save()
- * below. Reading it once per cycle instead of once per caller is what keeps
- * signals.json off the host's operations meter. The arrays are copied so a
- * caller that appends without saving cannot leave its edit in the cache.
+ * Every caller — each market's zone touch, the resolution pass, the dashboard
+ * summary — needs the same file, and it is only changed by save() below. The
+ * parsed copy is shared across cycles now, so the rows are copied out on every
+ * call: a caller that appends to the open list, or edits a row, without saving
+ * cannot leave that edit where the next reader would find it.
  */
 function load() {
-  return cycleCache.get("signals.json", () => {
-    try {
-      const raw = fs.readFileSync(FILE, "utf-8").trim();
-      if (!raw) return { open: [], history: [] };
-      const parsed = JSON.parse(raw);
-      return {
-        open: Array.isArray(parsed.open) ? parsed.open.slice() : [],
-        history: Array.isArray(parsed.history) ? parsed.history.map(stripExpiredR) : [],
-      };
-    } catch {
-      return { open: [], history: [] };
-    }
-  });
+  const state = cycleCache.get(
+    "signals.json",
+    () => {
+      try {
+        const raw = fs.readFileSync(FILE, "utf-8").trim();
+        if (!raw) return { open: [], history: [] };
+        const parsed = JSON.parse(raw);
+        return {
+          open: Array.isArray(parsed.open) ? parsed.open : [],
+          history: Array.isArray(parsed.history) ? parsed.history : [],
+        };
+      } catch {
+        return { open: [], history: [] };
+      }
+    },
+    { ttl: SIGNALS_REFRESH_MS }
+  );
+  return {
+    open: state.open.map((row) => ({ ...row })),
+    history: state.history.map((row) => ({ ...stripExpiredR(row) })),
+  };
 }
 
 function save(state) {

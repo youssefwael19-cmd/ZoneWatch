@@ -30,9 +30,26 @@
 const fs = require("fs");
 
 const { writeJson } = require("./atomicWrite");
+const cycleCache = require("./cycleCache");
 const { RULES_VERSION } = require("./strategies");
 
 const FILE = require("./stateDir").file("promotions.json");
+
+/**
+ * How long the standing list may be served from memory before the folder is
+ * asked again.
+ *
+ * The list is ~2 kB and is asked for far more often than a watch cycle: the
+ * brain calls families() while reading the file, while deciding what is stale,
+ * and again per market for the expected inputs, and every lab readout asks too.
+ * The counter caught it at roughly one read a second — thousands of tiny
+ * operations a day for a file that changes only when the lab promotes a config.
+ *
+ * A save drops the entry, so a promotion recorded by this process is visible on
+ * the very next ask; the window only bounds how long a change made outside this
+ * process could go unseen.
+ */
+const PROMOTIONS_REFRESH_MS = 5 * 60 * 1000;
 
 function empty() {
   return { rulesVersion: RULES_VERSION, at: null, configs: [] };
@@ -162,11 +179,33 @@ function standingSummary(nominatedIds) {
   };
 }
 
+/**
+ * The file as written, parsed at most once per PROMOTIONS_REFRESH_MS.
+ *
+ * The parsed document is cached, not the normalised standing: usable() builds
+ * fresh entries on every call, so a caller that mutates what it was handed —
+ * merge() does, when it folds in a nomination — cannot leave that edit in the
+ * cache. A save drops the entry (atomicWrite.js), so a promotion written here
+ * is what the next read sees.
+ */
+function readStandingRaw() {
+  return cycleCache.get(
+    "promotions.json",
+    () => {
+      try {
+        const raw = fs.readFileSync(FILE, "utf-8").trim();
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    },
+    { ttl: PROMOTIONS_REFRESH_MS }
+  );
+}
+
 function readStanding() {
   try {
-    const raw = fs.readFileSync(FILE, "utf-8").trim();
-    if (!raw) return empty();
-    return usable(JSON.parse(raw));
+    return usable(readStandingRaw());
   } catch {
     return empty();
   }

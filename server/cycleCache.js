@@ -23,10 +23,12 @@
  * A cycle is the wrong unit for a file that only this process writes and only
  * when a long job finishes. brain.json is one: 700 kB of measured verdicts,
  * written a handful of times a day, and read by the gate for every market on
- * every cycle — ~6 GB/day of re-reading a file that had not changed. Nobody can
- * change it between two consecutive reads except this process, and a write
- * drops the entry, so the cycle boundary was only ever buying a fresh parse of
- * the same bytes.
+ * every cycle — ~6 GB/day of re-reading a file that had not changed. So is
+ * signals.json (230 kB of tracked trades, read for every market's touch) and
+ * promotions.json (2 kB, but asked for several times a cycle and about once a
+ * second in total). Nobody can change them between two consecutive reads except
+ * this process, and a write drops the entry, so the cycle boundary was only
+ * ever buying a fresh parse of the same bytes.
  *
  * For those a caller may pass a `ttl`: the value then survives tick() and is
  * re-read from disk once that many milliseconds have passed. A save still drops

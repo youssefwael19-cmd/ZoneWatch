@@ -147,6 +147,63 @@ try {
   Date.now = realNow;
 }
 
+/* ---------------- signals.json: held across cycles, copied on every load ---------------- */
+
+const tracker = require("../server/signaltracker");
+const SIGNALS = path.join(TMP, "signals.json");
+writeJson(SIGNALS, {
+  open: [{ id: "s1", symbol: "XAUUSD", side: "BUY", entry: 2400, stop: 2390, target: 2420 }],
+  history: [],
+});
+
+cycleCache.tick();
+const firstSignals = reads("signals.json");
+check("signals load sees the open row", tracker.load().open.length, 1);
+cycleCache.tick();
+check("signals load again after a tick", tracker.load().open.length, 1);
+check("signals read once across two cycles", reads("signals.json") - firstSignals, 1);
+
+// A caller's unsaved edit must not survive in a cache shared across cycles.
+const leaked = tracker.load();
+leaked.open.push({ id: "ghost" });
+leaked.open[0].side = "SELL";
+check("unsaved append is not cached", tracker.load().open.length, 1);
+check("unsaved row edit is not cached", tracker.load().open[0].side, "BUY");
+
+// A real save still wins over the cached copy.
+writeJson(SIGNALS, { open: [], history: [] });
+check("save invalidates signals", tracker.load().open.length, 0);
+
+/* ---------------- promotions.json: one parse, not one per ask ---------------- */
+
+const promotions = require("../server/promotions");
+const { RULES_VERSION } = require("../server/strategies");
+writeJson(promotions.FILE, {
+  rulesVersion: RULES_VERSION,
+  at: null,
+  configs: [{ id: "lab_old", cfg: { mult: 1, stopMode: "atr", rr: 1.5 } }],
+});
+
+cycleCache.tick();
+const firstPromos = reads("promotions.json");
+check("standing has the stored promotion", promotions.readStanding().configs.length, 1);
+cycleCache.tick();
+promotions.readStanding();
+check("promotions read once across two cycles", reads("promotions.json") - firstPromos, 1);
+
+// The cached document is re-normalised per call, so merge() cannot leave its
+// fold-in inside the cache.
+const handed = promotions.readStanding();
+handed.configs[0].id = "hacked";
+check("standing is copied per call", promotions.readStanding().configs[0].id, "lab_old");
+
+// A newly promoted config is visible on the next ask, not five minutes later.
+const merged = promotions.standings([
+  { id: "lab_new", cfg: { mult: 2, stopMode: "atr", rr: 2 }, n: 30, expectancy: 0.2, markets: ["XAUUSD"] },
+]);
+check("merge promoted the new config", merged.length, 2);
+check("save invalidates promotions", promotions.readStanding().configs.length, 2);
+
 fs.rmSync(TMP, { recursive: true, force: true });
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
