@@ -204,6 +204,72 @@ const merged = promotions.standings([
 check("merge promoted the new config", merged.length, 2);
 check("save invalidates promotions", promotions.readStanding().configs.length, 2);
 
+/* ---------------- lab.json: one parse, a copy per call ---------------- */
+
+const lab = require("../server/lab");
+const labFile = require("../server/stateDir").file("lab.json");
+writeJson(labFile, { marker: "one", results: {} });
+
+cycleCache.tick();
+const firstLab = reads("lab.json");
+check("lab raw parse", lab.readLabRaw().marker, "one");
+cycleCache.tick();
+check("lab raw again after a tick", lab.readLabRaw().marker, "one");
+check("lab read once across two cycles", reads("lab.json") - firstLab, 1);
+
+// runOrbFor folds a verdict into the document it is handed before saving it.
+const labHanded = lab.readLabRaw();
+labHanded.results.USDJPY = { tradable: true };
+check("unsaved lab edit is not cached", Boolean(lab.readLabRaw().results.USDJPY), false);
+
+writeJson(labFile, { marker: "two", results: {} });
+check("save invalidates lab", lab.readLabRaw().marker, "two");
+
+/* ---------------- shadow.json: one parse, a copy per call ---------------- */
+
+const shadow = require("../server/shadow");
+const shadowFile = require("../server/stateDir").file("shadow.json");
+writeJson(shadowFile, { balance: 500, open: [{ id: "p1", symbol: "XAUUSD" }], closed: [] });
+
+cycleCache.tick();
+const firstShadow = reads("shadow.json");
+check("shadow balance", shadow.readState().balance, 500);
+cycleCache.tick();
+check("shadow balance after a tick", shadow.readState().balance, 500);
+check("shadow read once across two cycles", reads("shadow.json") - firstShadow, 1);
+
+// A cycle advances the stop ladder in memory and only saves when dirty; that
+// half-written state must not be what the next reader sees.
+const shadowHanded = shadow.readState();
+shadowHanded.open[0].stop = 1;
+shadowHanded.balance = 999;
+check("unsaved shadow edit is not cached", shadow.readState().balance, 500);
+check("unsaved shadow row edit is not cached", shadow.readState().open[0].stop, undefined);
+
+writeJson(shadowFile, { balance: 750, open: [], closed: [] });
+check("save invalidates shadow", shadow.readState().balance, 750);
+
+/* ---------------- alerts.json: one parse, a copy per call ---------------- */
+
+const zones = require("../server/zones");
+const alertsFile = require("../server/stateDir").file("alerts.json");
+writeJson(alertsFile, [{ id: "a1", symbol: "XAUUSD", message: "first" }]);
+
+cycleCache.tick();
+const firstAlerts = reads("alerts.json");
+check("alerts length", zones.loadAlerts().length, 1);
+cycleCache.tick();
+check("alerts length after a tick", zones.loadAlerts().length, 1);
+check("alerts read once across two cycles", reads("alerts.json") - firstAlerts, 1);
+
+// appendAlert pushes into what it was handed and then saves.
+const alertsHanded = zones.loadAlerts();
+alertsHanded.push({ id: "ghost" });
+check("unsaved alert is not cached", zones.loadAlerts().length, 1);
+
+zones.appendAlert({ id: "a2", symbol: "EURUSD", message: "second" });
+check("save invalidates alerts", zones.loadAlerts().length, 2);
+
 fs.rmSync(TMP, { recursive: true, force: true });
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

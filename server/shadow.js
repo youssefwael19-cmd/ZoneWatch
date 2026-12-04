@@ -22,12 +22,21 @@
 const fs = require("fs");
 const path = require("path");
 const { writeJson } = require("./atomicWrite");
+const cycleCache = require("./cycleCache");
 const settings = require("./settings");
 const costsMod = require("./costs");
 const stopsMod = require("./stops");
 const executor = require("./executor");
 
 const FILE = require("./stateDir").file("shadow.json");
+
+/**
+ * How long the parsed paper book may be served before the folder is asked
+ * again. ~65 kB read several times a cycle; the book only changes when a trade
+ * opens, closes or trails, and those all save through writeJson, which drops
+ * the entry. See readState() for why every read is copied.
+ */
+const SHADOW_REFRESH_MS = 5 * 60 * 1000;
 // The smallest size the paper books use. Fractional on purpose: the live paper
 // book sizes in the same steps, so the two are comparable, and at a small
 // balance a 0.01 floor would decide the risk instead of the percentage.
@@ -50,14 +59,30 @@ function fresh() {
   };
 }
 
+/**
+ * The paper book's state, parsed at most once per SHADOW_REFRESH_MS.
+ *
+ * A cycle mutates what it reads — the stop ladder advances on every open
+ * position — and only saves when something actually changed, so the file and
+ * the cache would drift apart if readers shared one object. Every call gets its
+ * own copy, and a save drops the entry, so the cache always sits on the bytes
+ * that are on the disk.
+ */
 function readState() {
-  try {
-    const raw = fs.readFileSync(FILE, "utf-8").trim();
-    if (!raw) return fresh();
-    return { ...fresh(), ...JSON.parse(raw) };
-  } catch {
-    return fresh();
-  }
+  const state = cycleCache.get(
+    "shadow.json",
+    () => {
+      try {
+        const raw = fs.readFileSync(FILE, "utf-8").trim();
+        if (!raw) return fresh();
+        return { ...fresh(), ...JSON.parse(raw) };
+      } catch {
+        return fresh();
+      }
+    },
+    { ttl: SHADOW_REFRESH_MS }
+  );
+  return structuredClone(state);
 }
 
 function writeState(state) {

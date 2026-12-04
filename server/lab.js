@@ -46,6 +46,20 @@ const timeframes = require("./timeframes");
 
 const LAB_FILE = require("./stateDir").file("lab.json");
 
+/**
+ * How long the parsed verdict file may be served before the folder is asked
+ * again.
+ *
+ * ~120 kB of measured verdicts, re-parsed several times a cycle by the gate,
+ * the strategy readout, the research runner and the pending report — ~1 GB/day
+ * of reading a file only a lab run changes, and a lab run goes through
+ * writeJson, which drops the entry. So a verdict this process writes is what
+ * the very next read sees; the window only bounds how long a change made
+ * outside this process could go unseen. Usable-ness is still decided per read
+ * from the verdict's own evidence and `at`, never from this cache.
+ */
+const LAB_REFRESH_MS = 5 * 60 * 1000;
+
 // 2: verdicts carry the exact cost model and candle sources they used. A
 // verdict stored without them cannot be checked, so the bump retires it.
 // 3: the entry series got a feed with a year of 15m history. Verdicts from
@@ -313,21 +327,28 @@ function sameResearchEvidence(stored, expected) {
 /**
  * The file as written, including verdicts this build no longer trusts.
  *
- * Parsed once per watch cycle: the gate, the strategy readout and the research
- * runner all ask within the same few seconds, and the file is ~120 kB, so the
- * repeat reads were a real share of the folder traffic the counter reported. A
- * save drops the cached copy, so a verdict written by this process is what the
- * next read in the same cycle sees.
+ * Parsed at most once per LAB_REFRESH_MS, and copied out on every call: the
+ * research runner folds a new verdict into the document it is handed and then
+ * saves it (`lab.research[key] = result`), so handing out the cached object
+ * itself would mean a failed save leaves a verdict in memory that is not on the
+ * disk. The copy keeps that write-then-save pairing honest across a cache that
+ * now outlives the cycle. A save drops the entry, so a verdict written by this
+ * process is what the next read sees.
  */
 function readLabRaw() {
-  return cycleCache.get("lab.json", () => {
-    try {
-      const raw = fs.readFileSync(LAB_FILE, "utf-8").trim();
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  });
+  const parsed = cycleCache.get(
+    "lab.json",
+    () => {
+      try {
+        const raw = fs.readFileSync(LAB_FILE, "utf-8").trim();
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    },
+    { ttl: LAB_REFRESH_MS }
+  );
+  return parsed ? structuredClone(parsed) : null;
 }
 
 /**
@@ -1640,6 +1661,7 @@ function summary() {
 module.exports = {
   maybeRun,
   runFor,
+  readLabRaw,
   families,
   standingPromotions,
   tradable,

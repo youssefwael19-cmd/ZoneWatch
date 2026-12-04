@@ -15,10 +15,22 @@
 const fs = require("fs");
 const path = require("path");
 const { writeJson: atomicWriteJson } = require("./atomicWrite");
+const cycleCache = require("./cycleCache");
 const crypto = require("crypto");
 
 const ZONES_PATH = require("./stateDir").file("zones.json");
 const ALERTS_PATH = require("./stateDir").file("alerts.json");
+
+/**
+ * How long the posted alerts may be served before the folder is asked again.
+ *
+ * ~95 kB of alert history, read for the dashboard summary on every cycle and
+ * again by the assistant's context. An alert is only ever added by this module,
+ * through writeJson, which drops the entry — so an alert posted here is in the
+ * very next read; the window only bounds how long an edit made outside this
+ * process could go unseen.
+ */
+const ALERTS_REFRESH_MS = 5 * 60 * 1000;
 
 function readJson(file, fallback) {
   try {
@@ -44,9 +56,18 @@ function saveZones(zones) {
   writeJson(ZONES_PATH, zones);
 }
 
+/**
+ * The alert history, parsed at most once per ALERTS_REFRESH_MS and copied out
+ * per call: appendAlert() pushes into what it was handed before saving, and a
+ * cache that now outlives the cycle must not hold that edit unless it is saved.
+ */
 function loadAlerts() {
-  const alerts = readJson(ALERTS_PATH, []);
-  return Array.isArray(alerts) ? alerts.slice(-200) : [];
+  const alerts = cycleCache.get(
+    "alerts.json",
+    () => readJson(ALERTS_PATH, []),
+    { ttl: ALERTS_REFRESH_MS }
+  );
+  return Array.isArray(alerts) ? structuredClone(alerts).slice(-200) : [];
 }
 
 function appendAlert(alert) {

@@ -38,6 +38,7 @@ function checkText(name, haystack, needle) {
 }
 
 const settings = require("../server/settings");
+const { writeJson } = require("../server/atomicWrite");
 settings.setExecConfig({ enabled: true, mode: "paper", accountBalance: 200, riskPct: 0.5, maxDailyLossPct: 2, maxPositions: 2 });
 const shadow = require("../server/shadow");
 
@@ -109,7 +110,11 @@ const quietRecap = recap.fromApp({
 check("recap stays quiet with nothing to report", quietRecap.includes("Shadow, gate-rejected:"), false);
 
 // A ledger written before this field existed must still load and report zero.
-fs.writeFileSync(path.join(ROOT, "shadow.json"), JSON.stringify({ balance: 200, open: [], closed: [] }));
+// Written through the app's own writer on purpose: readState() now holds the
+// parsed ledger for five minutes, and only a save through atomicWrite drops
+// that copy, so a fixture written behind its back would be testing the refresh
+// window instead of the old ledger shape.
+writeJson(path.join(ROOT, "shadow.json"), { balance: 200, open: [], closed: [] });
 check("old ledger reports no refusals", shadow.status(prices).refusedToday, 0);
 
 restore();
