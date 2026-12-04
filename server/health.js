@@ -18,12 +18,23 @@
 const fs = require("fs");
 const path = require("path");
 const { writeJson } = require("./atomicWrite");
+const cycleCache = require("./cycleCache");
 
 const FILE = require("./stateDir").file("health.json");
 const REALERT_MS = 30 * 60 * 1000;
 const CONFIRM_CYCLES = 2;
 
-function load() {
+/*
+ * The monitor is asked once per watch cycle, and it used to answer by reading
+ * the file and writing it straight back — two operations per cycle on a folder
+ * billed per operation, for a document that changes only when a component goes
+ * bad or comes back. Two things keep that cheap: the parse is held for five
+ * minutes (a save drops it), and the file is only written when the component
+ * states actually differ from what is on disk.
+ */
+const HEALTH_REFRESH_MS = 5 * 60 * 1000;
+
+function loadRaw() {
   try {
     const raw = fs.readFileSync(FILE, "utf-8").trim();
     if (!raw) return {};
@@ -32,6 +43,11 @@ function load() {
   } catch {
     return {};
   }
+}
+
+/* observe() folds this cycle's strikes into what it loaded, so it gets a copy. */
+function load() {
+  return structuredClone(cycleCache.get("health.json", loadRaw, { ttl: HEALTH_REFRESH_MS }));
 }
 
 function save(state) {
@@ -48,6 +64,9 @@ function save(state) {
 function observe({ feed, discord, now = Date.now() }) {
   const stored = load();
   const previous = stored.components || {};
+  // What is on disk before this cycle folds into it, so a quiet cycle can be
+  // recognised and left unsaved.
+  const before = JSON.stringify(previous);
   const actions = [];
 
   const inputs = {
@@ -59,7 +78,10 @@ function observe({ feed, discord, now = Date.now() }) {
 
   for (const [name, raw] of Object.entries(inputs)) {
     const prev = previous[name] || { state: "ok", strikes: 0, since: null, notifiedAt: 0 };
-    const strikes = raw === "bad" ? (prev.strikes || 0) + 1 : 0;
+    // Capped at the confirmation threshold: a strike count that keeps climbing
+    // through an outage would make every cycle look like a change and put the
+    // file back on the volume for no extra information.
+    const strikes = raw === "bad" ? Math.min((prev.strikes || 0) + 1, CONFIRM_CYCLES) : 0;
     const confirmedBad = raw === "bad" && strikes >= CONFIRM_CYCLES;
     const state = confirmedBad ? "bad" : raw === "bad" ? prev.state || "ok" : raw;
 
@@ -90,8 +112,10 @@ function observe({ feed, discord, now = Date.now() }) {
   }
 
   stored.components = previous;
-  stored.updatedAt = new Date(now).toISOString();
-  save(stored);
+  if (JSON.stringify(previous) !== before) {
+    stored.updatedAt = new Date(now).toISOString();
+    save(stored);
+  }
 
   return {
     states: Object.fromEntries(Object.entries(previous).map(([k, v]) => [k, v.state])),

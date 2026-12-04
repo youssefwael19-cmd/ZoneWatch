@@ -20,10 +20,27 @@
 const fs = require("fs");
 const path = require("path");
 const { writeJson } = require("./atomicWrite");
+const cycleCache = require("./cycleCache");
 
 const tracker = require("./signaltracker");
 
 const FILE = require("./stateDir").file("learning.json");
+
+/*
+ * This file is asked for far more often than it changes: every gate rejection
+ * notes a suppressed signal, and each note used to cost a read, a write and a
+ * rename on a folder that is billed per operation — a hundred odd writes an
+ * hour for a list the dashboard shows as the last ten entries.
+ *
+ * So two things here are deliberately cheap. The parsed file is held for five
+ * minutes (a save still drops it, so nothing this process writes is ever
+ * hidden). And a note that arrives between saves is kept in memory, where the
+ * dashboard reads it, until the next five-minute write carries it to disk. The
+ * cost of that is a note made in the last five minutes before a restart being
+ * lost; the file itself is only ever a display log, and the verdicts that
+ * actually mute a setup are recomputed from signals.json on every call.
+ */
+const LEARNING_REFRESH_MS = 5 * 60 * 1000;
 
 const MIN_JUDGE = 10; // below this, no verdict is offered
 const MIN_SUPPRESS = 15; // below this, the app will not mute anything
@@ -170,7 +187,7 @@ function liveEvidenceAll(history, thresholds = {}) {
 
 /* --------------------------- live state --------------------------- */
 
-function readState() {
+function loadState() {
   try {
     const raw = fs.readFileSync(FILE, "utf-8").trim();
     if (!raw) return { lastRunAt: null, muted: {}, mutedCount: 0 };
@@ -179,10 +196,24 @@ function readState() {
       lastRunAt: parsed.lastRunAt || null,
       muted: parsed.muted || {},
       mutedCount: parsed.mutedCount || 0,
+      suppressed: Array.isArray(parsed.suppressed) ? parsed.suppressed : [],
     };
   } catch {
-    return { lastRunAt: null, muted: {}, mutedCount: 0 };
+    return { lastRunAt: null, muted: {}, mutedCount: 0, suppressed: [] };
   }
+}
+
+/* Callers annotate and append before saving, so each one gets its own copy. */
+function readState() {
+  return structuredClone(cycleCache.get("learning.json", loadState, { ttl: LEARNING_REFRESH_MS }));
+}
+
+/* Notes made since the last save: on disk the moment a save happens, in the
+ * dashboard immediately. */
+let pendingSuppressed = null;
+
+function suppressedNow(state) {
+  return pendingSuppressed || state.suppressed || [];
 }
 
 function writeState(state) {
@@ -200,21 +231,30 @@ function writeState(state) {
 const WRITE_GAP_MS = 5 * 60 * 1000;
 let lastWrite = 0;
 
+/** Write the file, carrying any note held in memory onto disk with it. */
+function save(state) {
+  writeState({
+    lastRunAt: state.lastRunAt,
+    muted: state.muted || {},
+    mutedCount: state.mutedCount || 0,
+    suppressed: suppressedNow(state),
+  });
+  pendingSuppressed = null;
+  lastWrite = Date.now();
+}
+
 function refresh(force = false) {
   const { history } = tracker.load();
   const rows = evaluate(history);
   if (!force && Date.now() - lastWrite < WRITE_GAP_MS) return rows;
 
-  const state = readState();
   const muted = {};
   for (const row of rows) if (row.status === "muted") muted[row.key] = row.note;
-  writeState({
+  save({
     lastRunAt: new Date().toISOString(),
     muted,
     mutedCount: Object.keys(muted).length,
-    suppressed: state.suppressed || [],
   });
-  lastWrite = Date.now();
   return rows;
 }
 
@@ -235,15 +275,18 @@ function verdictFor(signal) {
 /** Record that a signal was held back, so the UI can show it was deliberate. */
 function noteSuppressed(signal, verdict) {
   const state = readState();
-  state.suppressed = (state.suppressed || []).slice(-30);
-  state.suppressed.push({
+  const list = suppressedNow(state).slice(-30);
+  list.push({
     at: new Date().toISOString(),
     symbol: signal.symbol,
     side: signal.side,
     setup: signal.confidence || "standard",
     reason: verdict.reason,
   });
-  writeState(state);
+  pendingSuppressed = list;
+  // One save per five minutes, not one per rejected signal: the next refresh()
+  // would write this list anyway, and the dashboard already sees it in memory.
+  if (Date.now() - lastWrite >= WRITE_GAP_MS) save(state);
 }
 
 function summary() {
@@ -275,7 +318,7 @@ function summary() {
     lessons,
     muted: state.muted || {},
     mutedCount: state.mutedCount || 0,
-    suppressed: (state.suppressed || []).slice(-10).reverse(),
+    suppressed: suppressedNow(state).slice(-10).reverse(),
     thresholds: {
       judge: MIN_JUDGE,
       suppress: MIN_SUPPRESS,

@@ -270,6 +270,68 @@ check("unsaved alert is not cached", zones.loadAlerts().length, 1);
 zones.appendAlert({ id: "a2", symbol: "EURUSD", message: "second" });
 check("save invalidates alerts", zones.loadAlerts().length, 2);
 
+/* ---------------- learning.json: parsed once, notes written on the gap ---------------- */
+
+function writes(name) {
+  const row = stateIO.summary().files.find((entry) => entry.file === name);
+  return row ? row.writes : 0;
+}
+
+const learning = require("../server/learning");
+const learningFile = require("../server/stateDir").file("learning.json");
+writeJson(learningFile, { lastRunAt: null, muted: {}, mutedCount: 0, suppressed: [] });
+
+cycleCache.tick();
+const firstLearning = reads("learning.json");
+check("learning summary is served", learning.summary().closedTrades, 0);
+cycleCache.tick();
+learning.summary();
+check("learning read once across two cycles", reads("learning.json") - firstLearning, 1);
+
+// The first note finds the write gap already open, so it saves; the second
+// arrives inside the gap and must stay in memory instead of touching the folder.
+learning.noteSuppressed({ symbol: "XAUUSD", side: "BUY", confidence: "standard" }, { reason: "first" });
+const afterFirstNote = writes("learning.json");
+check("first note is saved", afterFirstNote > 0, true);
+learning.noteSuppressed({ symbol: "EURUSD", side: "SELL", confidence: "standard" }, { reason: "second" });
+check("second note writes nothing", writes("learning.json") - afterFirstNote, 0);
+check("held note is visible at once", learning.summary().suppressed[0].reason, "second");
+check("both notes are listed", learning.summary().suppressed.length, 2);
+
+// The next refresh is a save anyway, and must carry the held note to disk.
+learning.refresh(true);
+check("refresh writes the held note", writes("learning.json") - afterFirstNote, 1);
+check("note survives on disk", learning.summary().suppressed[0].reason, "second");
+
+/* ---------------- health.json: quiet cycles write nothing ---------------- */
+
+const health = require("../server/health");
+const healthFile = require("../server/stateDir").file("health.json");
+writeJson(healthFile, {});
+
+const okCycle = {
+  feed: { marketOpen: true, checked: 5, stale: 0 },
+  discord: { configured: true, failures: 0 },
+};
+const beforeHealth = writes("health.json");
+health.observe({ ...okCycle, now: 1000 });
+check("first observe saves", writes("health.json") - beforeHealth, 1);
+const afterFirstObserve = writes("health.json");
+health.observe({ ...okCycle, now: 2000 });
+check("an unchanged cycle saves nothing", writes("health.json") - afterFirstObserve, 0);
+
+// Two bad cycles confirm a component; the strike counter then stops climbing,
+// so the third bad cycle is not a change either.
+const bad = { feed: { marketOpen: true, checked: 5, stale: 1 }, discord: { configured: true, failures: 0 } };
+health.observe({ ...bad, now: 3000 });
+const firstBad = health.observe({ ...bad, now: 4000 });
+check("second bad cycle confirms", firstBad.states.feed, "bad");
+check("confirmation was announced", firstBad.actions.some((a) => a.component === "feed"), true);
+const afterConfirm = writes("health.json");
+const thirdBad = health.observe({ ...bad, now: 5000 });
+check("third bad cycle writes nothing", writes("health.json") - afterConfirm, 0);
+check("third bad cycle repeats no alert", thirdBad.actions.length, 0);
+
 fs.rmSync(TMP, { recursive: true, force: true });
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
