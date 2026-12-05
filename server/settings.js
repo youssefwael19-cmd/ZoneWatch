@@ -680,7 +680,14 @@ const EXEC_DEFAULTS = {
   // The two ways a refused signal can still trade, and how small it must be.
   // Exploration exists so an unproven market produces outcomes at all; live
   // evidence is the market's own results earning half size. Neither is proof.
-  exploration: { enabled: true, perDay: 3, perSymbolPerDay: 1, sizeMultiplier: 0.25 },
+  // `mode` is what the exploration budget buys. "risk" places a quarter-size
+  // trade in the account; "shadow" hands the same setup to the shadow book,
+  // which prices it for nothing. The lane has been losing (−0.25R over 19 paper
+  // trades) and its only job is to produce evidence, so the free book is the
+  // default. The cost is that the tracker stops scoring these, and with it the
+  // live-evidence path that earns half-size trades; switching back to "risk"
+  // restores that at the old price.
+  exploration: { enabled: true, perDay: 3, perSymbolPerDay: 1, sizeMultiplier: 0.25, mode: "shadow" },
   liveEvidence: { enabled: true, minTrades: 20, minExpectancy: 0.05, minTStat: 1.5, sizeMultiplier: 0.5 },
   // TradingView can only send alerts, so these settings describe the receiver.
   // requireGate stays true by default: an alert from outside the app has not
@@ -769,6 +776,9 @@ function setExecConfig(patch = {}) {
     }
     if (patch.exploration.sizeMultiplier !== undefined) {
       e.sizeMultiplier = clampNumber(patch.exploration.sizeMultiplier, 0.05, 0.5, e.sizeMultiplier);
+    }
+    if (patch.exploration.mode !== undefined) {
+      e.mode = patch.exploration.mode === "shadow" ? "shadow" : "risk";
     }
     next.exploration = e;
   }

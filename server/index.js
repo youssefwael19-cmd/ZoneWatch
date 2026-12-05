@@ -1131,6 +1131,21 @@ async function buildSnapshot() {
           learning.noteSuppressed({ symbol, side, confidence: setup }, { reason: verdict.reason });
           return { blocked: true, condition: verdict.condition, reason: verdict.reason };
         }
+        // What the budget buys. A quarter-size trade costs real paper money to
+        // find out whether an unproven market is worth anything; the shadow book
+        // prices the same setup for nothing. In "shadow" mode the budget is
+        // still spent — the point is not to look at a setup over and over — but
+        // the caller records it as held, so the shadow book takes it and no
+        // order is placed. The trade-off is explicit: the tracker stops scoring
+        // these, and the live-evidence lane that earns half-size trades stops
+        // growing from them.
+        if (exploreCfg.mode === "shadow") {
+          return {
+            blocked: true,
+            condition: decision.condition,
+            reason: `exploration is priced in the shadow book, not the account: ${verdict.reason}`,
+          };
+        }
         brainHeld.push({ symbol, condition: verdict.condition, reason: decision.reason, exploration: true });
       }
       applyDecision(target, decision);
