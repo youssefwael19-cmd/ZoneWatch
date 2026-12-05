@@ -8,10 +8,9 @@
  * from summaries passed in, so it can be tested without a running app.
  */
 
-const fs = require("fs");
-const path = require("path");
 const { writeJson } = require("./atomicWrite");
 const cycleCache = require("./cycleCache");
+const stateFiles = require("./stateFiles");
 
 const FILE = require("./stateDir").file("dailyrecap.json");
 const SEND_HOUR_UTC = 21;
@@ -24,7 +23,7 @@ const SAVED_REFRESH_MS = 5 * 60 * 1000;
 
 function parseSaved() {
   try {
-    const raw = fs.readFileSync(FILE, "utf-8").trim();
+    const raw = stateFiles.text("dailyrecap.json").trim();
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === "object" ? parsed : {};

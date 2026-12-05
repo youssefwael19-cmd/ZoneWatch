@@ -48,6 +48,10 @@ const FILES = [
   "dailyrecap.json",
   "paperreview.json",
   "newscalendar.json",
+  // The one document the ten read-mostly ledgers share (stateFiles.js). It is
+  // a cache of bytes that also live under their own names, never a ledger, but
+  // it belongs here so its reads and writes are counted with the rest.
+  "coldstate.json",
 ];
 
 /*

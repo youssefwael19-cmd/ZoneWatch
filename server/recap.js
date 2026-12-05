@@ -7,10 +7,9 @@
  * week sent is persisted so a restart cannot send the same recap twice.
  */
 
-const fs = require("fs");
-const path = require("path");
 const { writeJson } = require("./atomicWrite");
 const cycleCache = require("./cycleCache");
+const stateFiles = require("./stateFiles");
 
 const FILE = require("./stateDir").file("recap.json");
 const SEND_HOUR_UTC = 8;
@@ -22,7 +21,7 @@ const SAVED_REFRESH_MS = 5 * 60 * 1000;
 
 function parseSaved() {
   try {
-    const raw = fs.readFileSync(FILE, "utf-8").trim();
+    const raw = stateFiles.text("recap.json").trim();
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === "object" ? parsed : {};

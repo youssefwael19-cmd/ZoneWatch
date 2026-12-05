@@ -24,6 +24,7 @@ paperreview.json
 dailyrecap.json
 botjournal.json
 promotions.json
+coldstate.json
 state-backup/
 
 # Secrets

@@ -13,8 +13,8 @@
  * page of empty tables is not.
  */
 
-const fs = require("fs");
 const { writeJson } = require("./atomicWrite");
+const stateFiles = require("./stateFiles");
 
 const FILE = require("./stateDir").file("botjournal.json");
 const MAX_ENTRIES = 500;
@@ -24,7 +24,7 @@ const BAR = { trades: 30, expectancy: 0.1, tStat: 2.5, folds: 3 };
 
 function read() {
   try {
-    const raw = fs.readFileSync(FILE, "utf-8").trim();
+    const raw = stateFiles.text("botjournal.json").trim();
     if (!raw) return { entries: [] };
     const parsed = JSON.parse(raw);
     return { entries: Array.isArray(parsed.entries) ? parsed.entries : [] };

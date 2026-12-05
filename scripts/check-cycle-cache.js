@@ -20,6 +20,7 @@ const stateDir = require("../server/stateDir");
 stateDir.prepare();
 const cycleCache = require("../server/cycleCache");
 const { writeJson } = require("../server/atomicWrite");
+const stateFiles = require("../server/stateFiles");
 const settings = require("../server/settings");
 
 let passed = 0;
@@ -31,6 +32,16 @@ function check(name, actual, expected) {
   );
   if (ok) passed++;
   else failed++;
+}
+
+// A direct write is an edit from outside this process: the ten bundled ledgers
+// hold their text in memory (stateFiles.js), so the bundle is told to read the
+// files again before a section measures the reads the module itself makes.
+// Without this the module would spend no folder read at all, which is the point
+// of the bundle but not what these cache sections are measuring.
+function coldWrite(file, value) {
+  writeJson(file, value);
+  stateFiles.reset();
 }
 
 function reads(name) {
@@ -151,7 +162,7 @@ try {
 
 const tracker = require("../server/signaltracker");
 const SIGNALS = path.join(TMP, "signals.json");
-writeJson(SIGNALS, {
+coldWrite(SIGNALS, {
   open: [{ id: "s1", symbol: "XAUUSD", side: "BUY", entry: 2400, stop: 2390, target: 2420 }],
   history: [],
 });
@@ -178,7 +189,7 @@ check("save invalidates signals", tracker.load().open.length, 0);
 
 const promotions = require("../server/promotions");
 const { RULES_VERSION } = require("../server/strategies");
-writeJson(promotions.FILE, {
+coldWrite(promotions.FILE, {
   rulesVersion: RULES_VERSION,
   at: null,
   configs: [{ id: "lab_old", cfg: { mult: 1, stopMode: "atr", rr: 1.5 } }],
@@ -229,7 +240,7 @@ check("save invalidates lab", lab.readLabRaw().marker, "two");
 
 const shadow = require("../server/shadow");
 const shadowFile = require("../server/stateDir").file("shadow.json");
-writeJson(shadowFile, { balance: 500, open: [{ id: "p1", symbol: "XAUUSD" }], closed: [] });
+coldWrite(shadowFile, { balance: 500, open: [{ id: "p1", symbol: "XAUUSD" }], closed: [] });
 
 cycleCache.tick();
 const firstShadow = reads("shadow.json");
@@ -379,9 +390,9 @@ const paperreview = require("../server/paperreview");
 const recapFile = require("../server/stateDir").file("recap.json");
 const dailyFile = require("../server/stateDir").file("dailyrecap.json");
 const paperFile = require("../server/stateDir").file("paperreview.json");
-writeJson(recapFile, { lastSentWeek: "2026-11-30" });
-writeJson(dailyFile, { lastSentDay: "2026-12-03" });
-writeJson(paperFile, { lastSentWeek: "2026-11-30" });
+coldWrite(recapFile, { lastSentWeek: "2026-11-30" });
+coldWrite(dailyFile, { lastSentDay: "2026-12-03" });
+coldWrite(paperFile, { lastSentWeek: "2026-11-30" });
 
 cycleCache.tick();
 const beforeRecapReads = reads("recap.json");
@@ -414,7 +425,7 @@ check("save invalidates paper review", paperreview.readState().lastSentWeek, "20
 
 const executor = require("../server/executor");
 const executorFile = require("../server/stateDir").file("executor.json");
-writeJson(executorFile, { balance: 1000, open: [], closed: [{ id: "t1", pnl: 5 }], spreads: {} });
+coldWrite(executorFile, { balance: 1000, open: [], closed: [{ id: "t1", pnl: 5 }], spreads: {} });
 
 cycleCache.tick();
 const beforeExecReads = reads("executor.json");

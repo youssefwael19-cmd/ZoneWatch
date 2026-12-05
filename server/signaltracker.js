@@ -15,10 +15,9 @@
  * State is persisted to signals.json so a restart does not lose open trades.
  */
 
-const fs = require("fs");
-const path = require("path");
 const { writeJson } = require("./atomicWrite");
 const cycleCache = require("./cycleCache");
+const stateFiles = require("./stateFiles");
 
 const stopsMod = require("./stops");
 
@@ -64,7 +63,7 @@ function load() {
     "signals.json",
     () => {
       try {
-        const raw = fs.readFileSync(FILE, "utf-8").trim();
+        const raw = stateFiles.text("signals.json").trim();
         if (!raw) return { open: [], history: [] };
         const parsed = JSON.parse(raw);
         return {

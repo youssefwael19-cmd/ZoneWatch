@@ -15,10 +15,9 @@
  * everything you already know.
  */
 
-const fs = require("fs");
-const path = require("path");
 const { writeJson } = require("./atomicWrite");
 const cycleCache = require("./cycleCache");
+const stateFiles = require("./stateFiles");
 
 const FILE = require("./stateDir").file("health.json");
 const REALERT_MS = 30 * 60 * 1000;
@@ -36,7 +35,7 @@ const HEALTH_REFRESH_MS = 5 * 60 * 1000;
 
 function loadRaw() {
   try {
-    const raw = fs.readFileSync(FILE, "utf-8").trim();
+    const raw = stateFiles.text("health.json").trim();
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === "object" ? parsed : {};

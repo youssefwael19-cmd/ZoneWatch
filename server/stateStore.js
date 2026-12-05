@@ -52,7 +52,14 @@ const TABLE = String(process.env.STATE_TABLE || "zone_watch_state").trim() || "z
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*\.json$/;
 // Files the app never treats as state: the package manifests and the sample
 // trades are code, and the app's own template file is not a ledger.
-const NOT_STATE = new Set(["package.json", "package-lock.json", "example_trades.json"]);
+const NOT_STATE = new Set([
+  "package.json",
+  "package-lock.json",
+  "example_trades.json",
+  // A cache of the ten bundled ledgers (stateFiles.js). Those files are mirrored
+  // on their own, and a second copy of them would only ever be stale.
+  "coldstate.json",
+]);
 
 // A local file is only allowed to beat the stored copy when it is clearly newer.
 // Without the margin, ordinary clock skew between the container and the database

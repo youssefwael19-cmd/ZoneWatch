@@ -31,10 +31,9 @@
  *   - a kill switch that survives restarts
  */
 
-const fs = require("fs");
-const path = require("path");
 const { writeJson } = require("./atomicWrite");
 const cycleCache = require("./cycleCache");
+const stateFiles = require("./stateFiles");
 const settings = require("./settings");
 const costsMod = require("./costs");
 const market = require("./market");
@@ -82,7 +81,7 @@ const EXECUTOR_REFRESH_MS = 5 * 60 * 1000;
 
 function parseState() {
   try {
-    const raw = fs.readFileSync(FILE, "utf-8").trim();
+    const raw = stateFiles.text("executor.json").trim();
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === "object" ? parsed : {};

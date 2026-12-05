@@ -27,9 +27,8 @@
  * the grid is a dozen configs wide, so this list cannot grow without limit.
  */
 
-const fs = require("fs");
-
 const { writeJson } = require("./atomicWrite");
+const stateFiles = require("./stateFiles");
 const cycleCache = require("./cycleCache");
 const { RULES_VERSION } = require("./strategies");
 
@@ -193,7 +192,7 @@ function readStandingRaw() {
     "promotions.json",
     () => {
       try {
-        const raw = fs.readFileSync(FILE, "utf-8").trim();
+        const raw = stateFiles.text("promotions.json").trim();
         return raw ? JSON.parse(raw) : null;
       } catch {
         return null;

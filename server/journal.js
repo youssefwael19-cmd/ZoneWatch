@@ -17,16 +17,16 @@
  * one, and readable as plain statistics until there is enough of it.
  */
 
-const fs = require("fs");
 const path = require("path");
 const { writeJson } = require("./atomicWrite");
+const stateFiles = require("./stateFiles");
 
 const FILE = require("./stateDir").file("journal.json");
 const MAX_ENTRIES = 3000;
 
 function readJournal() {
   try {
-    const raw = fs.readFileSync(FILE, "utf-8").trim();
+    const raw = stateFiles.text("journal.json").trim();
     if (!raw) return { entries: [] };
     const parsed = JSON.parse(raw);
     return { entries: Array.isArray(parsed.entries) ? parsed.entries : [] };

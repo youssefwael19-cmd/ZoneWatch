@@ -19,10 +19,9 @@
  * against a live broker account would be comparing two different worlds.
  */
 
-const fs = require("fs");
-const path = require("path");
 const { writeJson } = require("./atomicWrite");
 const cycleCache = require("./cycleCache");
+const stateFiles = require("./stateFiles");
 const settings = require("./settings");
 const costsMod = require("./costs");
 const stopsMod = require("./stops");
@@ -73,7 +72,7 @@ function readState() {
     "shadow.json",
     () => {
       try {
-        const raw = fs.readFileSync(FILE, "utf-8").trim();
+        const raw = stateFiles.text("shadow.json").trim();
         if (!raw) return fresh();
         return { ...fresh(), ...JSON.parse(raw) };
       } catch {

@@ -13,6 +13,7 @@ const path = require("path");
 const stateStore = require("./stateStore");
 const stateIO = require("./stateIO");
 const cycleCache = require("./cycleCache");
+const stateFiles = require("./stateFiles");
 
 /** The file the bytes really belong to, following a symlink if there is one. */
 function realTarget(file) {
@@ -61,6 +62,10 @@ function writeJson(file, value, indent = 2, opts = {}) {
   // has to survive a restart is the one sent out here. A no-op when the state
   // store is switched off.
   stateStore.persist(path.basename(target), value);
+  // One of the bundled ledgers just changed. Its new text is held for the rest
+  // of this run (so a reader never sees the older copy, and never re-reads a
+  // file to find that out) and the bundle is rewritten on the next refresh.
+  stateFiles.noteWrite(path.basename(target), text);
   // Any reader in this same watch cycle must see what was just saved, not the
   // copy it read before the save.
   cycleCache.drop(path.basename(target));

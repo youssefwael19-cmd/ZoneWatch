@@ -9,6 +9,7 @@ const fs = require("fs");
 const path = require("path");
 
 const ROOT = path.join(__dirname, "..");
+const stateFiles = require("../server/stateFiles");
 const FILES = ["settings.json", "shadow.json"];
 const backup = {};
 for (const f of FILES) {
@@ -46,6 +47,8 @@ try {
   const shadow = require("../server/shadow");
 
   fs.writeFileSync(path.join(ROOT, "shadow.json"), JSON.stringify({ balance: 500, open: [], closed: [], dayKey: null, dayRealized: 0 }));
+  // Written by hand, so the bundled copy has to be told to read it again.
+  stateFiles.reset();
 
   const prices = { EURUSD: 1.085, GBPUSD: 1.27, XAUUSD: 2400 };
 
@@ -96,6 +99,7 @@ try {
     { id: "g1", symbol: "GBPUSD", side: "BUY", lots: 0.01, entry: 1.27, riskMoney: 5, valuePerUnit: 100000, heldReason: "no champion", newsBlocked: false, pnl: -5, outcome: "loss", closedAt: now },
   ];
   fs.writeFileSync(path.join(ROOT, "shadow.json"), JSON.stringify(base));
+  stateFiles.reset();
 
   status = shadow.status(prices);
   check("closed news trades are counted separately", status.news.closed, 1);

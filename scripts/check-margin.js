@@ -65,8 +65,10 @@ settings.setExecConfig({
 // entry is dropped here too — otherwise the run starts from the previous
 // scenario's book.
 const cycleCache = require("../server/cycleCache");
+const stateFiles = require("../server/stateFiles");
 fs.writeFileSync(path.join(ROOT, "executor.json"), JSON.stringify({ balance: 200, open: [], closed: [] }));
 cycleCache.drop("executor.json");
+stateFiles.reset();
 
 const executor = require("../server/executor");
 const prices = { EURUSD: 1.085, GBPUSD: 1.27, XAUUSD: 3767, USDJPY: 156, AUDJPY: 100 };
@@ -162,6 +164,7 @@ async function run() {
   const writeLedger = (balance, open) => {
     fs.writeFileSync(path.join(ROOT, "executor.json"), JSON.stringify({ balance, open, closed: [] }));
     cycleCache.drop("executor.json");
+    stateFiles.reset();
   };
 
   // Floating losses have eaten the account: equity below the reserved margin.

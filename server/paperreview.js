@@ -12,10 +12,9 @@
  * is how a lucky week becomes a position size.
  */
 
-const fs = require("fs");
-const path = require("path");
 const { writeJson } = require("./atomicWrite");
 const cycleCache = require("./cycleCache");
+const stateFiles = require("./stateFiles");
 
 const FILE = require("./stateDir").file("paperreview.json");
 const MIN_TRADES_TO_REVIEW = 5;
@@ -27,7 +26,7 @@ const SAVED_REFRESH_MS = 5 * 60 * 1000;
 
 function parseSaved() {
   try {
-    const raw = fs.readFileSync(FILE, "utf-8").trim();
+    const raw = stateFiles.text("paperreview.json").trim();
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === "object" ? parsed : {};
