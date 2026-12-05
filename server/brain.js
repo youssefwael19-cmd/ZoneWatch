@@ -339,7 +339,10 @@ function gradeCell({ condition, family, familyName, grossRs, netRs, grossFolds, 
  * Test every family on one market, grouped by the condition at entry.
  */
 async function evaluateMarket(symbol, candleSymbol, opts = {}) {
-  const bars = await candlesMod.getCandles(candleSymbol, "1h", "1y");
+  // The window is a parameter only so a probe can measure a different range
+  // without changing what the app records; the live runs never pass it.
+  const range = opts.range || "1y";
+  const bars = await candlesMod.getCandles(candleSymbol, "1h", range);
   if (!bars || bars.length < 900) throw new Error("not enough history");
 
   const ctx = regime.analyze(bars);
@@ -412,7 +415,7 @@ async function evaluateMarket(symbol, candleSymbol, opts = {}) {
     // The inputs this measurement was taken on. Recorded so a later provider
     // switch or rule-list change can be detected from the file instead of
     // leaving a verdict that describes a feed no longer being used.
-    series: entrySeries(candleSymbol),
+    series: entrySeries(candleSymbol, range),
     families: families.map((f) => f.id),
     costs,
     current: ctx.current,
@@ -484,14 +487,14 @@ function isStale(result, brain, now = Date.now()) {
  * result. Same shape the lab records, so both readouts name a feed the same
  * way.
  */
-function entrySeries(candleSymbol) {
+function entrySeries(candleSymbol, range = "1y") {
   const configured = candlesMod.sourceFor(candleSymbol, "1h");
-  const seen = candlesMod.seriesInfo(candleSymbol, "1h", "1y");
+  const seen = candlesMod.seriesInfo(candleSymbol, "1h", range);
   const known = Boolean(seen && seen.actualKnown);
   return {
     ticker: candleSymbol,
     interval: "1h",
-    range: "1y",
+    range,
     configuredProvider: configured.source,
     configuredSymbol: configured.symbol || candleSymbol,
     provider: known ? seen.provider : null,
