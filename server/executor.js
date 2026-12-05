@@ -311,6 +311,20 @@ function refusal(signal, state, priceBySymbol) {
     return `already holding ${signal.symbol}`;
   }
 
+  // Correlation is not diversification. Two markets in the same group are one
+  // bet placed twice, and at 0.5% each the account risks 1% on a single move.
+  // The alert path already holds a duplicate in the same group for 45 minutes;
+  // this is the executor refusing to hold both at once.
+  if (settings.getCorrelationEnabled()) {
+    const group = settings.getCorrelationGroups().find((g) => g.includes(signal.symbol));
+    if (group) {
+      const partner = state.open.find((p) => p.symbol !== signal.symbol && group.includes(p.symbol));
+      if (partner) {
+        return `already holding ${partner.symbol}, correlated with ${signal.symbol}`;
+      }
+    }
+  }
+
   // The daily stop is off unless the owner switched it on: it was removed for
   // now, and the manual kill switch below is unaffected either way.
   if (config.dailyStop === true) {
@@ -897,6 +911,65 @@ function stopOut(open, priceBySymbol, state) {
 }
 
 /**
+ * Take half the position off at +1R.
+ *
+ * The fill is the 1R level, not the tick that crossed it: the partial is a
+ * resting limit, and booking it at a better price than it could have filled at
+ * would flatter every trade. Only the remaining part keeps the entry, the
+ * initial stop and therefore the R the trade opened with — only its size
+ * changes, and with it the margin it reserves.
+ *
+ * Returns the closed leg (it is realised money, so it goes in the book), or
+ * null when there is nothing sensible to split.
+ */
+function takePartial(state, pos) {
+  const lots = Number(pos.lots);
+  const part = Number((lots * stopsMod.PARTIAL_FRACTION).toFixed(4));
+  if (!(part > 0) || part >= lots) return null;
+  const level = stopsMod.partialLevel({ entry: pos.entry, initialStop: pos.initialStop ?? pos.stop });
+  if (!Number.isFinite(level)) return null;
+
+  const share = part / lots;
+  const legPos = {
+    ...pos,
+    lots: part,
+    // The entry cost was paid once on the whole position. The half that is gone
+    // takes its share with it, so the remaining leg is not charged twice.
+    cost: Number(((pos.cost || 0) * share).toFixed(2)),
+  };
+  const leg = settle(
+    state,
+    legPos,
+    level,
+    "partial",
+    `half the position banked at +1R (${level})`,
+    {
+      partial: true,
+      partialOf: pos.id,
+      partialAtR: stopsMod.PARTIAL_AT_R,
+      fillModel: "partial-limit",
+    }
+  );
+
+  pos.lots = Number((lots - part).toFixed(4));
+  pos.cost = Number(((pos.cost || 0) - legPos.cost).toFixed(2));
+  if (Number.isFinite(Number(pos.riskMoney))) {
+    pos.riskMoney = Number((Number(pos.riskMoney) * (1 - share)).toFixed(2));
+  }
+  if (Number.isFinite(Number(pos.margin))) {
+    pos.margin = Number((Number(pos.margin) * (1 - share)).toFixed(2));
+  }
+  if (Number.isFinite(Number(pos.notional))) {
+    pos.notional = Number((Number(pos.notional) * (1 - share)).toFixed(2));
+  }
+  // Named so the remainder's own close record does not inherit a truthy
+  // `partial` field: that would make the final exit read as a second partial.
+  pos.partialTakenAt = new Date().toISOString();
+  pos.partialInfo = { lots: part, level, r: stopsMod.PARTIAL_AT_R, pnl: leg.pnl };
+  return leg;
+}
+
+/**
  * Mark open positions against live quotes. Stop wins ties, as everywhere else
  * in this app.
  *
@@ -950,6 +1023,15 @@ function mark(priceBySymbol) {
         ];
       }
 
+      // Half the position comes off at +1R (stops.js). Measured: 41.6% of
+      // signals reached 1R, 6.7% reached the 2R target, and 29 of the 74 that
+      // reached 1R ended at exactly 0R. Banking half converts those zeros into
+      // +0.5R and costs 0.5R on each target hit.
+      if (config.partialExit !== false && !pos.partialTakenAt && moved.peakR >= stopsMod.PARTIAL_AT_R) {
+        const leg = takePartial(state, pos);
+        if (leg) closed.push(leg);
+      }
+
       const hitStop = pos.side === "BUY" ? price <= pos.stop : price >= pos.stop;
       const hitTarget = pos.side === "BUY" ? price >= pos.target : price <= pos.target;
       if (hitStop) {
@@ -970,6 +1052,21 @@ function mark(priceBySymbol) {
         // The target is left at the target on purpose: a gap that runs past it
         // is not booked as a better fill than the one that was planned.
         closed.push(settle(state, pos, pos.target, "win"));
+        continue;
+      }
+
+      // A day is the horizon the signal was measured on. Past it the setup is
+      // no longer the one that was taken, and the position is holding one of the
+      // two slots a live setup could use.
+      const maxHoldMs = Number(config.maxHoldHours) > 0 ? Number(config.maxHoldHours) * 3600000 : 0;
+      const heldMs = Date.now() - new Date(pos.openedAt || 0).getTime();
+      if (maxHoldMs > 0 && Number.isFinite(heldMs) && heldMs > maxHoldMs) {
+        closed.push(
+          settle(state, pos, price, null, `time stop: held past ${config.maxHoldHours}h`, {
+            closeReason: "time stop",
+            fillModel: "time-stop-market",
+          })
+        );
         continue;
       }
     }
@@ -1394,7 +1491,10 @@ function status(priceBySymbol) {
   // of leaving the reader to infer it from a total.
   const now = new Date();
   const dayStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  // A banked half is realised money but not a closed trade: counting it as one
+  // would make the day's win/loss line describe two trades where there was one.
   const dayClosed = state.closed.filter((c) => {
+    if (c.partial) return false;
     const at = new Date(c.closedAt || 0).getTime();
     return Number.isFinite(at) && at >= dayStart;
   });
@@ -1414,6 +1514,8 @@ function status(priceBySymbol) {
     dailyStop: config.dailyStop === true,
     maxDailyLossPct: config.maxDailyLossPct,
     maxPositions: config.maxPositions,
+    partialExit: config.partialExit !== false,
+    maxHoldHours: Number(config.maxHoldHours) || 0,
     killSwitch: Boolean(state.killedAt),
     killReason: state.killReason,
     balance:

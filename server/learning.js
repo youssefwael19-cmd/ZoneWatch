@@ -95,7 +95,9 @@ function evaluate(history) {
     if (!groups.has(key)) {
       groups.set(key, { symbol: t.symbol, side: t.side, setup: t.confidence || "standard", rs: [] });
     }
-    groups.get(key).rs.push(Number(t.rMultiple) || 0);
+    // Net of the broker where the row has it. A setup that only pays the spread
+    // has not paid the trader.
+    groups.get(key).rs.push(Number(t.rNet != null ? t.rNet : t.rMultiple) || 0);
   }
 
   const rows = [];
@@ -161,7 +163,7 @@ function liveEvidence(history, symbol, thresholds = {}) {
 
   const rs = (history || [])
     .filter((h) => h && h.symbol === symbol && (h.outcome === "win" || h.outcome === "loss" || h.outcome === "breakeven"))
-    .map((h) => Number(h.rMultiple) || 0);
+    .map((h) => Number(h.rNet != null ? h.rNet : h.rMultiple) || 0);
   const n = rs.length;
   const expectancy = n ? Number((rs.reduce((a, b) => a + b, 0) / n).toFixed(3)) : null;
   const t = tStat(rs);

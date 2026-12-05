@@ -12,8 +12,14 @@
  * trail fitted to a market's past is another way to invent an edge:
  *
  *   less than 1R of open profit   stop stays where the entry put it
- *   at 1R                         stop moves to break-even
+ *   at 1R                         half the position is banked, stop to break-even
  *   at 1.5R and beyond            stop follows 0.5R behind the best price
+ *
+ * The partial is there because the measurement said so: of 178 closed signals,
+ * 41.6% reached +1R and 6.7% reached the 2R target, and 29 of the 74 that
+ * reached 1R came all the way back to zero. A half banked at 1R turns those
+ * zeros into +0.5R and costs 0.5R on a target hit — a trade worth making on the
+ * distribution the book actually has, and still one fixed rule for every market.
  *
  * So at 1.5R it holds +1R, at 2R it holds +1.5R, and so on. It only ever
  * moves in the trade's favour: "protect" may never loosen a stop.
@@ -25,6 +31,12 @@
 
 // Open profit, in R, at which the stop may start protecting capital.
 const BREAKEVEN_AT_R = 1;
+// Open profit, in R, at which half the position is taken off.
+const PARTIAL_AT_R = 1;
+// How much of the position is banked at that level. Half, not more: the trade
+// still has to be worth running to its target, and a partial that leaves too
+// little behind cannot pay for the ones that do run.
+const PARTIAL_FRACTION = 0.5;
 // Open profit, in R, at which the stop starts keeping a slice of the profit.
 const LOCK_FROM_R = 1.5;
 // How much R stays behind the best price once the ladder is running.
@@ -109,4 +121,27 @@ function advance({ side, entry, initialStop, stop, peak, price }) {
   };
 }
 
-module.exports = { protect, advance, protectedR, BREAKEVEN_AT_R, LOCK_FROM_R, KEEP_R };
+/**
+ * The price at which the partial is taken: exactly 1R from the entry, in the
+ * trade's direction. A level, not the tick that happened to cross it, because
+ * the partial is a resting limit — booking it at a better price than it could
+ * have filled at would flatter every result.
+ */
+function partialLevel({ entry, initialStop }) {
+  const e = Number(entry);
+  const risk = Math.abs(e - Number(initialStop));
+  if (!(risk > 0) || !Number.isFinite(e)) return null;
+  return e + risk;
+}
+
+module.exports = {
+  protect,
+  advance,
+  protectedR,
+  partialLevel,
+  BREAKEVEN_AT_R,
+  PARTIAL_AT_R,
+  PARTIAL_FRACTION,
+  LOCK_FROM_R,
+  KEEP_R,
+};

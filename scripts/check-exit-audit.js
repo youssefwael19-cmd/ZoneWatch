@@ -74,6 +74,10 @@ const bySymbol = (symbol) => history.find((h) => h.symbol === symbol);
 
 const eur = bySymbol("EURUSD");
 check("target trade resolved as a win", eur.outcome, "win");
+// Half banked at +1R and the rest at the 2R target: 0.5 + 0.5×2 = 1.5R.
+check("target trade books 1.5R once half is banked at 1R", eur.rMultiple, 1.5);
+check("the same path under the full-size rule was 2R", eur.rFullNoPartial, 2);
+check("the partial was taken", eur.partialTaken, true);
 check("target trade records MFE 2R", eur.mfeR, 2);
 check("target trade records MAE -0.05R", eur.maeR, -0.05);
 check("target trade records that the target was touched", eur.targetHit, true);
@@ -83,12 +87,16 @@ check("target trade records the fixed-stop counterfactual", eur.noTrailR, 2);
 
 const gbp = bySymbol("GBPUSD");
 check("1R-then-break-even trade is labelled break-even", gbp.outcome, "breakeven");
+// The half banked at 1R is kept even though the rest came back to entry.
+check("the half banked at 1R survives the reversal", gbp.rMultiple, 0.5);
+check("the full-size rule on the same path paid nothing", gbp.rFullNoPartial, 0);
 check("1R-then-break-even records MFE 1.1R", gbp.mfeR, 1.1);
 check("1R-then-break-even records the trail moved", gbp.trailMoved, true);
 check("no fixed-stop answer when that path never resolved", gbp.noTrailR, null);
 
 const jpy = bySymbol("USDJPY");
-check("trail-protected trade closes at +1.1R", jpy.rMultiple, 1.1);
+check("trail-protected trade pays 1.05R with half already banked", jpy.rMultiple, 1.05);
+check("the full-size rule on the same path paid 1.1R", jpy.rFullNoPartial, 1.1);
 check("trail-protected trade never reaches the target", jpy.targetHit, false);
 check("trail-protected MFE is 1.6R", jpy.mfeR, 1.6);
 check("fixed stop on the same path loses 1R", jpy.noTrailR, -1);
@@ -112,11 +120,18 @@ check("target hit count", audit.target.n, 1);
 check("trail was engaged on three trades", audit.trail.engaged, 3);
 check("three trades have a fixed-stop pair", audit.trail.pairs, 3);
 check("the trail helped one", audit.trail.helped, 1);
-check("the trail hurt none", audit.trail.hurt, 0);
-check("the rest were unchanged", audit.trail.same, 2);
-check("paired actual R", audit.trail.actualR, 2.1);
+check("the trail hurt one (the target hit gives up its half)", audit.trail.hurt, 1);
+check("the rest were unchanged", audit.trail.same, 1);
+check("paired actual R", audit.trail.actualR, 1.55);
 check("paired no-trail R", audit.trail.noTrailR, 0);
-check("trail delta", audit.trail.deltaR, 2.1);
+check("trail delta", audit.trail.deltaR, 1.55);
+// The partial, compared with the same four paths run at full size.
+check("partial pairs", audit.partial.pairs, 4);
+check("partial actual R", audit.partial.actualR, 2.05);
+check("partial full-size R", audit.partial.fullR, 2.1);
+check("partial delta on this sample", audit.partial.deltaR, -0.05);
+// The spread is charged in R, from the same table the brain measures with.
+check("cost is reported separately from the gross figure", audit.cost.paid, 0);
 
 // A row written before this audit existed must be excluded, not counted as zero.
 const file = path.join(dir, "signals.json");

@@ -20,6 +20,8 @@ const cycleCache = require("./cycleCache");
 const stateFiles = require("./stateFiles");
 
 const stopsMod = require("./stops");
+const costsMod = require("./costs");
+const settings = require("./settings");
 
 const FILE = require("./stateDir").file("signals.json");
 const MAX_HISTORY = 200;
@@ -148,7 +150,7 @@ function roundR(value) {
   return Number.isFinite(n) ? Number(n.toFixed(4)) : null;
 }
 
-function pathOutcome(s, bars, openedAtMs) {
+function pathOutcome(s, bars, openedAtMs, opts = {}) {
   if (!Array.isArray(bars) || !bars.length) return null;
 
   // The stop ladder the live book runs (stops.js): break-even at 1R, then 0.5R
@@ -167,6 +169,19 @@ function pathOutcome(s, bars, openedAtMs) {
   let troughR = 0;
   let first1RAt = null;
   let trailed = false;
+  // Half the position is banked at +1R. With `{ partial: false }` the same
+  // path is replayed under the old rule, which is the counterfactual the audit
+  // compares against — never the number the signal is scored by.
+  const withPartial = opts.partial !== false;
+  let partialTaken = false;
+  let bankedR = 0;
+  let weight = 1;
+  const bank = () => {
+    if (!withPartial || partialTaken || !canTrail) return;
+    partialTaken = true;
+    bankedR = stopsMod.PARTIAL_FRACTION * stopsMod.PARTIAL_AT_R;
+    weight = 1 - stopsMod.PARTIAL_FRACTION;
+  };
 
   for (const bar of bars) {
     const at = Number(bar.t) < 1e12 ? Number(bar.t) * 1000 : Number(bar.t);
@@ -196,9 +211,16 @@ function pathOutcome(s, bars, openedAtMs) {
         maeR: roundR(Math.min(troughR, stopR, 0)),
         targetHit: false,
         first1RAt,
+        bankedR: roundR(bankedR),
+        weight,
+        partialTaken,
       };
     }
     if (hitTarget) {
+      // A target at 2R is only reachable through 1R, so the partial was taken
+      // on the way. A bar that touches both the stop and the target was already
+      // settled as a loss above, so this is the favourable branch only.
+      bank();
       return {
         outcome: "win",
         exit: s.target,
@@ -210,6 +232,9 @@ function pathOutcome(s, bars, openedAtMs) {
         // A bar that reaches the target crossed +1R too, even if the high was
         // only sampled once in that bar. The delay is the same bar's close.
         first1RAt: first1RAt == null ? at : first1RAt,
+        bankedR: roundR(bankedR),
+        weight,
+        partialTaken,
       };
     }
 
@@ -219,6 +244,7 @@ function pathOutcome(s, bars, openedAtMs) {
       peakR = Math.max(peakR, favourable);
       troughR = Math.min(troughR, adverse);
       if (first1RAt == null && peakR >= 1) first1RAt = at;
+      if (peakR >= stopsMod.PARTIAL_AT_R) bank();
       const next = stopsMod.protect({ side: s.side, entry, stop, peakR, initialStop: openedWith });
       if (next !== stop) trailed = true;
       stop = next;
@@ -233,6 +259,9 @@ function pathOutcome(s, bars, openedAtMs) {
     targetHit: false,
     trailed,
     first1RAt,
+    bankedR: roundR(bankedR),
+    weight,
+    partialTaken,
   };
 }
 
@@ -277,6 +306,11 @@ function update(priceBySymbol, now = Date.now(), options = {}) {
   const state = load();
   const stillOpen = [];
   const resolved = [];
+  // The exit rule the executor is running. With the partial switched off the
+  // tracker must score the full-size rule, or the two books describe different
+  // bots.
+  const withPartial = settings.getExecConfig().partialExit !== false;
+  const costConfig = settings.getExecConfig();
 
   for (const s of state.open) {
     const price = priceBySymbol instanceof Map ? priceBySymbol.get(s.symbol) : priceBySymbol[s.symbol];
@@ -292,7 +326,10 @@ function update(priceBySymbol, now = Date.now(), options = {}) {
 
     const openedAtMs = new Date(s.openedAt).getTime();
     const bars = barsFor ? barsFor(s.symbol) : null;
-    const path = bars ? pathOutcome(s, bars, openedAtMs) : null;
+    const path = bars ? pathOutcome(s, bars, openedAtMs, { partial: withPartial }) : null;
+    // The same path under the full-size rule: the audit's counterfactual, never
+    // the number the signal is scored by.
+    const fullPath = bars ? pathOutcome(s, bars, openedAtMs, { partial: false }) : null;
     // The same trade with the stop left at its opening level. Only used for the
     // audit; it can never change how this signal is scored.
     const fixed = path ? fixedPath(s, bars, openedAtMs) : null;
@@ -332,18 +369,33 @@ function update(priceBySymbol, now = Date.now(), options = {}) {
       // break-even counted as a win inflates the win rate.
       const entry = Number(s.entry ?? s.price);
       const risk = Math.abs(entry - Number(s.stop));
+      // Only the part of the position still open at the exit earns the exit R;
+      // the part banked at +1R already earned its half.
+      const openWeight = path && Number.isFinite(Number(path.weight)) ? Number(path.weight) : 1;
+      const banked = path && Number.isFinite(Number(path.bankedR)) ? Number(path.bankedR) : 0;
       const actualR =
         risk > 0 && Number.isFinite(exit)
-          ? (s.side === "BUY" ? Number(exit) - entry : entry - Number(exit)) / risk
+          ? ((s.side === "BUY" ? Number(exit) - entry : entry - Number(exit)) / risk) * openWeight + banked
           : null;
+      // The same trade with the whole position still on, for the audit.
+      const fullR =
+        risk > 0 && fullPath && Number.isFinite(Number(fullPath.exit))
+          ? (s.side === "BUY" ? Number(fullPath.exit) - entry : entry - Number(fullPath.exit)) / risk
+          : null;
+      // What the broker takes, in R: the round trip is one full spread, and lots
+      // cancel out, so a market's cost is its spread divided by the stop
+      // distance. This is the same cost model the brain's cells are measured
+      // with, in the unit the tracker scores in.
+      const spread = costsMod.spreadInfo(s.symbol, costConfig).units;
+      const costR =
+        risk > 0 && Number.isFinite(Number(spread)) ? Number((Number(spread) / risk).toFixed(4)) : null;
       // An expiry is not a trade result: nothing was closed for a reason, and
       // the floating R at the moment the clock ran out is not something the
-      // signal earned. Booking it would move totals R and expectancy every time
-      // a slow signal timed out. Expired stays 0R; exit is kept so the message
-      // can still say where price was.
+      // signal earned. The half banked at +1R *was* closed, though, so that much
+      // is real and stays.
       const rMultiple =
         outcome === "expired"
-          ? 0
+          ? Number(banked.toFixed(2))
           : actualR != null
             ? Number(actualR.toFixed(2))
             : outcome === "win"
@@ -351,6 +403,7 @@ function update(priceBySymbol, now = Date.now(), options = {}) {
               : outcome === "loss"
                 ? -1
                 : 0;
+      const rNet = costR != null && rMultiple != null ? Number((rMultiple - costR).toFixed(2)) : null;
       // Excursion at the closing price, for the price-based fallback where no
       // candle path was available. It is a one-point measurement, not a path.
       const runningR =
@@ -365,6 +418,14 @@ function update(priceBySymbol, now = Date.now(), options = {}) {
         exit: Number(Number(exit).toPrecision(10)),
         priceAtClose: Number(Number(price).toPrecision(10)),
         rMultiple,
+        // The same result after the broker is paid. The dashboard, the learner
+        // and the gate's live-evidence lane read this; rMultiple is kept so the
+        // gross figure and the old rows stay comparable.
+        rNet,
+        costR,
+        // Same path, whole position still on: what the partial was worth.
+        rFullNoPartial: fullR == null ? null : Number(fullR.toFixed(2)),
+        partialTaken: Boolean(path && path.partialTaken),
         // The path, not just the ending: best and worst excursion in R, whether
         // the target itself was touched, whether the stop ladder moved, and how
         // long it took to get 1R. Exits can only be judged from these.
@@ -446,6 +507,17 @@ function exitAudit(state = load()) {
   const actualR = Number(paired.reduce((a, h) => a + Number(h.rMultiple), 0).toFixed(2));
   const noTrailR = Number(paired.reduce((a, h) => a + Number(h.noTrailR), 0).toFixed(2));
 
+  // What the partial at +1R was worth: same signal, same bars, one rule
+  // different. Only rows scored after the rule existed carry the pair.
+  const partialRows = measured.filter((h) => h.partialTaken === true);
+  const partialPaired = measured.filter((h) => hasNumber(h.rFullNoPartial) && hasNumber(h.rMultiple));
+  const partialActualR = Number(partialPaired.reduce((a, h) => a + Number(h.rMultiple), 0).toFixed(2));
+  const partialFullR = Number(partialPaired.reduce((a, h) => a + Number(h.rFullNoPartial), 0).toFixed(2));
+  // The broker is paid either way; this says what is left after the spread, in
+  // the same R the rest of the page reports.
+  const netR = measured.filter((h) => hasNumber(h.rNet)).reduce((a, h) => a + Number(h.rNet), 0);
+  const grossR = measured.filter((h) => hasNumber(h.rNet)).reduce((a, h) => a + Number(h.rMultiple), 0);
+
   return {
     closed: closed.length,
     measured: measured.length,
@@ -468,6 +540,27 @@ function exitAudit(state = load()) {
       actualR,
       noTrailR,
       deltaR: Number((actualR - noTrailR).toFixed(2)),
+    },
+    partial: {
+      taken: partialRows.length,
+      pairs: partialPaired.length,
+      actualR: partialActualR,
+      fullR: partialFullR,
+      deltaR: Number((partialActualR - partialFullR).toFixed(2)),
+    },
+    cost: {
+      paid: Number((grossR - netR).toFixed(2)),
+      avgCostR:
+        measured.filter((h) => hasNumber(h.costR)).length > 0
+          ? Number(
+              (
+                measured.filter((h) => hasNumber(h.costR)).reduce((a, h) => a + Number(h.costR), 0) /
+                measured.filter((h) => hasNumber(h.costR)).length
+              ).toFixed(3)
+            )
+          : null,
+      grossR: Number(grossR.toFixed(2)),
+      netR: Number(netR.toFixed(2)),
     },
   };
 }

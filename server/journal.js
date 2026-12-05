@@ -234,6 +234,9 @@ function resolve(resolvedSignals) {
     if (!entry) continue;
     entry.outcome = r.outcome;
     entry.rMultiple = r.rMultiple;
+    // What the same trade was worth after the broker. Rows scored before the
+    // cost model existed have no rNet and keep their gross figure.
+    entry.rNet = r.rNet != null ? r.rNet : null;
     entry.closedAt = r.closedAt || new Date().toISOString();
     entry.heldMinutes = r.heldMinutes ?? null;
     entry.failureReason =
@@ -253,7 +256,7 @@ function bucket(entries, keyFn) {
     const row = map.get(key) || { label: key, n: 0, wins: 0, totalR: 0 };
     row.n++;
     if (e.outcome === "win") row.wins++;
-    row.totalR += Number(e.rMultiple) || 0;
+    row.totalR += Number(e.rNet != null ? e.rNet : e.rMultiple) || 0;
     map.set(key, row);
   }
   return [...map.values()]

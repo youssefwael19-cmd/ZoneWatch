@@ -93,14 +93,27 @@ async function run() {
 
   console.log("--- a real $200 account at 1:1 cannot hold it ---");
   settings.setExecConfig({ leverage: 1 });
+  // A market outside EURUSD's correlation group, so the margin check is what
+  // refuses this order rather than the correlation cap.
   const tooBig = await executor.place(
-    { symbol: "GBPUSD", side: "SELL", entry: 1.27, stop: 1.2705, target: 1.269, gate },
+    { symbol: "XAUUSD", side: "SELL", entry: 3767, stop: 3767.5, target: 3766, gate },
     prices
   );
   check("order refused at 1:1", tooBig.ok, false);
   contains("refusal names free margin", tooBig.reason, "not enough free margin");
   contains("refusal names the leverage", tooBig.reason, "1:1");
   check("refused order is not on the book", executor.status(prices).openCount, 1);
+
+  console.log("--- correlation: two pairs, one bet ---");
+  // EURUSD is already open. AUDUSD is in the same group, so holding both would
+  // be one position at twice the risk.
+  const correlated = await executor.place(
+    { symbol: "GBPUSD", side: "BUY", entry: 1.27, stop: 1.269, target: 1.272, gate },
+    prices
+  );
+  check("a correlated pair is refused while the first is open", correlated.ok, false);
+  contains("the refusal names the position already held", correlated.reason, "already holding EURUSD");
+  check("and the book still holds one position", executor.status(prices).openCount, 1);
 
   console.log("--- stored margin does not move when leverage changes ---");
   const before = executor.status(prices).margin.used;

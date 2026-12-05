@@ -651,6 +651,15 @@ const EXEC_DEFAULTS = {
   maxDailyLossPct: 2,
   maxPositions: 2,
   accountBalance: 1000,
+  // Take half the position off at +1R (stops.js). The book's own exits say
+  // 41.6% of signals reached 1R and only 6.7% reached the 2R target, so banking
+  // half there is worth more than the 0.5R it gives up on the target hits.
+  partialExit: true,
+  // A position that has not resolved in a day is dead weight: it holds one of
+  // the two slots and the setup is no longer the one that was signalled. The
+  // tracker already expires signals at 24h; this is the executor doing the
+  // same, at the market rather than on paper.
+  maxHoldHours: 24,
   // Leverage the paper account models. A real $200 account cannot open these
   // positions without borrowing, so paper reserves notional / leverage as
   // margin and refuses an order that would need more than the free margin.
@@ -745,6 +754,10 @@ function setExecConfig(patch = {}) {
     next.stopOutPct = Math.round(clampNumber(patch.stopOutPct, 0, 100, current.stopOutPct));
   }
   if (patch.requireGate !== undefined) next.requireGate = Boolean(patch.requireGate);
+  if (patch.partialExit !== undefined) next.partialExit = Boolean(patch.partialExit);
+  if (patch.maxHoldHours !== undefined) {
+    next.maxHoldHours = Math.round(clampNumber(patch.maxHoldHours, 0, 168, current.maxHoldHours));
+  }
   if (patch.exploration && typeof patch.exploration === "object") {
     const e = { ...next.exploration };
     if (patch.exploration.enabled !== undefined) e.enabled = Boolean(patch.exploration.enabled);
