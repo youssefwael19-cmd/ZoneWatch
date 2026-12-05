@@ -70,15 +70,30 @@ function loadAlerts() {
   return Array.isArray(alerts) ? structuredClone(alerts).slice(-200) : [];
 }
 
+/**
+ * Save the alert history, and hand the cache the very array that was written.
+ *
+ * The history is appended to, so its bytes always differ from what is on disk:
+ * the comparison read writeJson makes would only ever come back "different",
+ * and after the save the next reader would re-read what this process already
+ * holds. So the save skips that read, and refreshing the entry means a cycle
+ * that appends and then reads pays for the write, not for a read-back.
+ *
+ * The entry is still taken away first (atomicWrite.js does that), so a save
+ * that throws cannot leave a value in the cache that never reached the folder.
+ */
+function saveAlerts(alerts) {
+  const kept = (alerts || []).slice(-200);
+  atomicWriteJson(ALERTS_PATH, kept, 2, { compare: false });
+  cycleCache.set("alerts.json", kept, { ttl: ALERTS_REFRESH_MS });
+  return kept;
+}
+
 function appendAlert(alert) {
   const alerts = loadAlerts();
   alerts.push(alert);
-  writeJson(ALERTS_PATH, alerts.slice(-200));
+  saveAlerts(alerts);
   return alert;
-}
-
-function saveAlerts(alerts) {
-  writeJson(ALERTS_PATH, (alerts || []).slice(-200));
 }
 
 /**

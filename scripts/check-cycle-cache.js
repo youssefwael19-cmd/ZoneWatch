@@ -267,8 +267,47 @@ const alertsHanded = zones.loadAlerts();
 alertsHanded.push({ id: "ghost" });
 check("unsaved alert is not cached", zones.loadAlerts().length, 1);
 
+// An append always changes the bytes, so its save skips the comparison read,
+// and the array it wrote goes back into the cache: the read that follows costs
+// nothing rather than re-reading what this process just saved.
+const beforeAppend = { reads: reads("alerts.json"), writes: stateIO.summary().files.find((e) => e.file === "alerts.json").writes };
 zones.appendAlert({ id: "a2", symbol: "EURUSD", message: "second" });
 check("save invalidates alerts", zones.loadAlerts().length, 2);
+check("an append costs no comparison read", reads("alerts.json") - beforeAppend.reads, 0);
+check(
+  "an append costs one write",
+  stateIO.summary().files.find((e) => e.file === "alerts.json").writes - beforeAppend.writes,
+  1
+);
+
+/* ---------------- newscalendar.json: saved when the rows move, not every fetch ---------------- */
+
+const news = require("../server/news");
+const calendarFile = require("../server/stateDir").file("newscalendar.json");
+writeJson(calendarFile, { at: "2020-01-01T00:00:00.000Z", events: [] });
+
+const events = [
+  { title: "Non-Farm Payrolls", country: "USD", impact: "high", date: "2026-12-05T13:30:00.000Z", forecast: "", previous: "" },
+];
+const beforeCalWrites = writes("newscalendar.json");
+const beforeCalReads = reads("newscalendar.json");
+news.saveCalendar(events);
+check("the first calendar save writes", writes("newscalendar.json") - beforeCalWrites, 1);
+check("the calendar save compares nothing", reads("newscalendar.json") - beforeCalReads, 0);
+
+// The weekly feed repeats itself for days: the same rows must not be rewritten
+// on every ten-minute fetch, and must not cost a read to find that out.
+const sameWrites = writes("newscalendar.json");
+const sameReads = reads("newscalendar.json");
+news.saveCalendar(events.map((e) => ({ ...e })));
+check("the same rows write nothing", writes("newscalendar.json") - sameWrites, 0);
+check("the same rows read nothing", reads("newscalendar.json") - sameReads, 0);
+
+// A release added, moved or dropped is saved at once, whatever the hour floor.
+news.saveCalendar([...events, { title: "CPI", country: "USD", impact: "high", date: "2026-12-10T13:30:00.000Z", forecast: "", previous: "" }]);
+check("a changed calendar writes at once", writes("newscalendar.json") - sameWrites, 1);
+check("the saved calendar holds both events", JSON.parse(fs.readFileSync(calendarFile, "utf-8")).events.length, 2);
+check("the stamp is refreshed with the save", JSON.parse(fs.readFileSync(calendarFile, "utf-8")).at > "2020-01-01", true);
 
 /* ---------------- learning.json: parsed once, notes written on the gap ---------------- */
 

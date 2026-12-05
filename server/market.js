@@ -238,6 +238,31 @@ function saveBudget({ force = false } = {}) {
   } catch {}
 }
 
+/**
+ * Count one Twelve Data call against today's allowance, rolling the day over
+ * first. Returns false when the day's allowance is already spent.
+ *
+ * The rollover save is forced: it would otherwise wait for the five-minute
+ * gap, and a restart in that window would reload yesterday's exhausted count
+ * and refuse calls the new day allows. Exported so a test can drive a rollover
+ * without a live provider.
+ */
+function spendTwelve(today = new Date().toISOString().slice(0, 10)) {
+  loadBudget();
+  const newDay = budget.day !== today;
+  if (newDay) {
+    budget.day = today;
+    budget.twelve = 0;
+  }
+  if (budget.twelve >= TWELVE_DAILY_LIMIT) return false;
+  budget.twelve++;
+  // The rollover is saved with the first call already counted, in the same
+  // write: saving the empty counter first would leave a zero on disk that the
+  // throttled save behind it never corrects until five minutes have passed.
+  saveBudget(newDay ? { force: true } : {});
+  return true;
+}
+
 function apiKey() {
   return process.env.TWELVE_DATA_API_KEY || settings.getKey() || "";
 }
@@ -500,24 +525,13 @@ async function readQuote(symbol) {
     return { ...cached.quote, fromCache: true, cacheAgeMs: now - cached.at };
   }
 
-  if (provider === "twelvedata") {
-    const today = new Date().toISOString().slice(0, 10);
-    loadBudget();
-    if (budget.day !== today) {
-      budget.day = today;
-      budget.twelve = 0;
-      saveBudget({ force: true });
+  if (provider === "twelvedata" && !spendTwelve()) {
+    const message =
+      "Daily Twelve Data budget reached (~800/day on the free plan). Switch gold to the Yahoo source in Settings for uninterrupted fast updates.";
+    if (cached) {
+      return { ...cached.quote, fromCache: true, cacheAgeMs: now - cached.at, warning: message };
     }
-    if (budget.twelve >= TWELVE_DAILY_LIMIT) {
-      const message =
-        "Daily Twelve Data budget reached (~800/day on the free plan). Switch gold to the Yahoo source in Settings for uninterrupted fast updates.";
-      if (cached) {
-        return { ...cached.quote, fromCache: true, cacheAgeMs: now - cached.at, warning: message };
-      }
-      return errorQuote(symbol, provider, message);
-    }
-    budget.twelve++;
-    saveBudget();
+    return errorQuote(symbol, provider, message);
   }
 
   let quote;
@@ -652,6 +666,7 @@ module.exports = {
   quoteInfo,
   openState,
   providerInfo,
+  spendTwelve,
   testAll,
   providerFor,
   providerSymbolFor,

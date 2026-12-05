@@ -120,9 +120,36 @@ function loadSavedCalendar() {
   }
 }
 
+/**
+ * Save the calendar, but not on every fetch.
+ *
+ * The weekly feed answers with the same rows for days at a time, and every save
+ * carries a fresh `at`, so writeJson's comparison read could only ever report a
+ * difference. Two cuts instead: the file is only written when the events moved,
+ * and the save skips that doomed read.
+ *
+ * The hourly floor exists for loadSavedCalendar: its 36-hour window is measured
+ * from `at`, and a file whose stamp only moves when events change could look
+ * too old on a quiet weekend. One write an hour keeps the stamp recent without
+ * rewriting identical rows every ten minutes.
+ */
+const CALENDAR_SAVE_GAP_MS = 60 * 60 * 1000;
+let calendarSavedAt = 0;
+let calendarSignature = null;
+
 function saveCalendar(events) {
+  const signature = JSON.stringify(events);
+  const now = Date.now();
+  if (signature === calendarSignature && now - calendarSavedAt < CALENDAR_SAVE_GAP_MS) return;
   try {
-    require("./atomicWrite").writeJson(CALENDAR_FILE, { at: new Date().toISOString(), events }, 2);
+    require("./atomicWrite").writeJson(
+      CALENDAR_FILE,
+      { at: new Date(now).toISOString(), events },
+      2,
+      { compare: false }
+    );
+    calendarSavedAt = now;
+    calendarSignature = signature;
   } catch {}
 }
 
@@ -321,4 +348,4 @@ async function getBlackout(minutes = 15) {
   };
 }
 
-module.exports = { getNewsSummary, getBlackout };
+module.exports = { getNewsSummary, getBlackout, saveCalendar };
