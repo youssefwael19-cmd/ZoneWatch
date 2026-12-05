@@ -59,7 +59,10 @@ function write({ everyMs = 0, force = false } = {}) {
   lastBeatAt = now;
   const beat = { at: now, iso: new Date(now).toISOString() };
   try {
-    writeJson(FILE, beat, 0);
+    // No comparison read: the stamp carries the current millisecond, so it can
+    // never equal what is already on disk. The beat is then a write and a
+    // rename — the two operations it has to be — and nothing else.
+    writeJson(FILE, beat, 0, { compare: false });
   } catch {
     // A failed write leaves the old stamp in the cache, which is exactly what
     // the staleness check should see.

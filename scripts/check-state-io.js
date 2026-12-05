@@ -54,6 +54,23 @@ check("third save wrote", writeJson(path.join(TMP, "alerts.json"), { a: 2 }), tr
 check("alerts.json writes after change", row("alerts.json").writes, 2);
 check("alerts.json renames after change", row("alerts.json").renames, 2);
 
+/* A caller whose value always differs can skip the comparison read: a beat and
+ * a bumped counter are the two in the app, and both were paying for a read that
+ * could only ever say "different". */
+check("stamped save wrote", writeJson(path.join(TMP, "heartbeat.json"), { at: 1 }, 0, { compare: false }), true);
+check("stamped save skipped no read", row("heartbeat.json").reads, 0);
+check("stamped save written once", row("heartbeat.json").writes, 1);
+check("stamped save renamed once", row("heartbeat.json").renames, 1);
+check("stamped save is on disk", JSON.parse(fs.readFileSync(path.join(TMP, "heartbeat.json"), "utf-8")), { at: 1 });
+
+/* The same value again with the comparison still off: written, not skipped. The
+ * caller is trusted to know its own value moved, and the cost of being wrong is
+ * one redundant save, never a lost one. */
+const stampedReads = row("heartbeat.json").reads;
+check("unchanged stamped save still wrote", writeJson(path.join(TMP, "heartbeat.json"), { at: 1 }, 0, { compare: false }), true);
+check("unchanged stamped save wrote twice", row("heartbeat.json").writes, 2);
+check("unchanged stamped save read nothing", row("heartbeat.json").reads - stampedReads, 0);
+
 /* A file that is not state is passed through and not counted. */
 const other = path.join(TMP, "notes.txt");
 fs.writeFileSync(other, "not state");

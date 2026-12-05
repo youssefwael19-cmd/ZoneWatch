@@ -210,9 +210,31 @@ function loadBudget() {
   } catch {}
 }
 
-function saveBudget() {
+/*
+ * The counter moves on every Twelve Data call, and saving it on each one cost a
+ * read, a write and a rename on a per-operation folder — a few thousand
+ * operations a day for numbers that only matter in units of the 780-call
+ * allowance. So the number lives in memory and reaches the folder at most once
+ * every five minutes, carrying everything counted since the last save.
+ *
+ * What that risks: calls made in the five minutes before a restart go
+ * uncounted, so the new process starts its tally slightly low. At the rate this
+ * app uses Twelve Data that is a handful of calls, against the twenty calls of
+ * headroom under the provider's 800 — it cannot push the day past the limit.
+ */
+const BUDGET_WRITE_GAP_MS = 5 * 60 * 1000;
+let budgetSavedAt = 0;
+
+function saveBudget({ force = false } = {}) {
+  const now = Date.now();
+  // A new day must be written at once: a restart after midnight would otherwise
+  // reload yesterday's count and refuse calls it is allowed to make.
+  if (!force && now - budgetSavedAt < BUDGET_WRITE_GAP_MS) return;
+  budgetSavedAt = now;
   try {
-    writeJson(budgetFile(), { day: budget.day, twelve: budget.twelve }, 0);
+    // The count differs on every save by construction, so skip the comparison
+    // read rather than pay for an answer that can only be "different".
+    writeJson(budgetFile(), { day: budget.day, twelve: budget.twelve }, 0, { compare: false });
   } catch {}
 }
 
@@ -484,7 +506,7 @@ async function readQuote(symbol) {
     if (budget.day !== today) {
       budget.day = today;
       budget.twelve = 0;
-      saveBudget();
+      saveBudget({ force: true });
     }
     if (budget.twelve >= TWELVE_DAILY_LIMIT) {
       const message =

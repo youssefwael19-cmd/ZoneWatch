@@ -409,7 +409,11 @@ check("beat held across cycles", heartbeat.read().at, 1000);
 check("beat read once across three cycles", reads("heartbeat.json") - beforeBeatReads, 1);
 
 // A beat is what /healthz sees next, and it must not cost a disk read.
+const beforeBeatWrite = reads("heartbeat.json");
 const writtenBeat = heartbeat.write({ force: true });
+// Nor a comparison read in the writer: a stamp carrying the current millisecond
+// cannot equal the one on disk, so the beat is exactly a write and a rename.
+check("a beat costs no comparison read", reads("heartbeat.json") - beforeBeatWrite, 0);
 const afterBeatWrite = reads("heartbeat.json");
 const afterBeatWrites = writes("heartbeat.json");
 check("beat write stamps now", Number.isFinite(writtenBeat.at), true);

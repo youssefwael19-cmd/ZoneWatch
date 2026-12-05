@@ -27,7 +27,7 @@ function realTarget(file) {
   }
 }
 
-function writeJson(file, value, indent = 2) {
+function writeJson(file, value, indent = 2, opts = {}) {
   const target = realTarget(file);
   const text = JSON.stringify(value, null, indent);
 
@@ -36,13 +36,22 @@ function writeJson(file, value, indent = 2) {
   // watcher rewriting alerts.json and state.json every ten seconds is a lot of
   // traffic for two identical files. One read to find that out is cheaper than
   // a write, a rename and the block-sized transfer both of them cost.
-  try {
-    if (fs.readFileSync(target, "utf-8") === text) {
-      stateIO.noteSkip(target);
-      return false;
+  //
+  // `compare: false` is for a caller whose value cannot repeat itself: a beat
+  // stamped with the current millisecond, a counter bumped on every call. The
+  // comparison read there could only ever come back different, so it was one
+  // metered operation per save buying nothing. The skip is worth keeping
+  // everywhere it can fire — the counter at /api/state-io shows it firing — so
+  // it is turned off per caller, not removed.
+  if (opts.compare !== false) {
+    try {
+      if (fs.readFileSync(target, "utf-8") === text) {
+        stateIO.noteSkip(target);
+        return false;
+      }
+    } catch {
+      // No file yet, or unreadable: write it.
     }
-  } catch {
-    // No file yet, or unreadable: write it.
   }
 
   const tmp = `${target}.${process.pid}.tmp`;
