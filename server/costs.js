@@ -178,6 +178,69 @@ function slippageInfo(symbol, config, live) {
 }
 
 /**
+ * Is the broker quoting a spread far wider than this market's normal one?
+ *
+ * The table below is a constant, so it can describe a quiet afternoon but
+ * never the 21:00 UTC rollover or a news spike, which is exactly when the
+ * spread widens and the app would otherwise enter. Only a fresh live reading
+ * can answer this: with no reading there is no evidence of a wide spread, and
+ * the guard stays quiet rather than refusing on a guess.
+ *
+ * The baseline is the same fallback `spreadInfo` would use — a configured
+ * per-symbol spread, else the modelled table — so the ratio compares the live
+ * quote with what the app would otherwise have charged.
+ */
+function spreadGuard({ symbol, config, live, multiple = null } = {}) {
+  const guard = (config && config.spreadGuard) || {};
+  // `Number(null)` and `Number(undefined)` are 0/NaN, and a zero multiple
+  // would block every quote: only a positive, finite override counts.
+  const explicit = Number(multiple);
+  const configured = Number(guard.maxMultiple);
+  const maxMultiple =
+    Number.isFinite(explicit) && explicit > 0
+      ? explicit
+      : Number.isFinite(configured) && configured > 0
+        ? configured
+        : 3;
+  const enabled = guard.enabled !== false;
+
+  const reading = live && live[symbol];
+  const at = reading ? new Date(reading.at).getTime() : NaN;
+  const fresh = Number.isFinite(at) && Date.now() - at <= LIVE_MAX_AGE_MS;
+  const liveUnits = reading && fresh && Number.isFinite(Number(reading.price)) ? Number(reading.price) : null;
+
+  const { spreads } = costConfig(config);
+  const override = Number(spreads[symbol]);
+  const baseline = Number.isFinite(override) && override > 0 ? override : SPREADS[symbol];
+
+  if (!enabled || liveUnits == null || !(Number(baseline) > 0)) {
+    return {
+      blocked: false,
+      active: enabled,
+      liveUnits,
+      baselineUnits: Number.isFinite(baseline) ? baseline : null,
+      ratio: null,
+      maxMultiple,
+      reason: null,
+    };
+  }
+
+  const ratio = Number((liveUnits / baseline).toFixed(2));
+  const blocked = ratio >= maxMultiple;
+  return {
+    blocked,
+    active: true,
+    liveUnits,
+    baselineUnits: baseline,
+    ratio,
+    maxMultiple,
+    reason: blocked
+      ? `spread is ${ratio}× its normal quote (${liveUnits} live vs ${baseline} baseline, guard ${maxMultiple}×)`
+      : null,
+  };
+}
+
+/**
  * Cost charged when the position opens: the half-spread on entry plus the
  * round-turn commission. The exit half of the spread is charged on close.
  *
@@ -358,6 +421,7 @@ module.exports = {
   spreadFor,
   thinStop,
   slippageInfo,
+  spreadGuard,
   entryCost,
   exitCost,
   summarize,

@@ -1242,6 +1242,52 @@ async function buildSnapshot() {
       continue;
     }
 
+    const execCfg = settings.getExecConfig();
+
+    // Trading against the daily bias has been the account's clearest leak: 21
+    // closed signals at 19% wins and −0.28R each, against 18 agreeing ones at
+    // 38.9% and +0.13R. The filter is hard, and its refusals are journaled and
+    // handed to the shadow book, so what it costs is measured as well as what
+    // it saves.
+    if (execCfg.requireDailyBiasAgreement && signal.dailyBias) {
+      const agrees =
+        signal.side === "BUY" ? signal.dailyBias === "up" : signal.dailyBias === "down";
+      if (!agrees) {
+        const reason = `against the daily bias (${signal.dailyBias}): a hard filter, not a weaker setup`;
+        learning.noteSuppressed(signal, { reason });
+        recordDecision(signal, {
+          status: "held",
+          heldReason: reason,
+          regime: null,
+          newsNear: Boolean(blackout && blackout.active),
+        });
+        gateHeldSignals.push({ signal, reason, condition: null });
+        continue;
+      }
+    }
+
+    // The spread the broker is actually quoting, not the table in costs.js. A
+    // quote several times its normal width is the rollover or a news spike:
+    // the entry pays it and the stop sits inside it. With no live reading the
+    // guard stays quiet — an unknown cost is not evidence of a wide one.
+    const spreadGuard = costsMod.spreadGuard({
+      symbol: signal.symbol,
+      config: execCfg,
+      live: executor.liveSpreads(),
+    });
+    if (spreadGuard.blocked) {
+      const reason = `spread guard — ${spreadGuard.reason}`;
+      learning.noteSuppressed(signal, { reason });
+      recordDecision(signal, {
+        status: "held",
+        heldReason: reason,
+        regime: null,
+        newsNear: Boolean(blackout && blackout.active),
+      });
+      gateHeldSignals.push({ signal, reason, condition: null });
+      continue;
+    }
+
     // Scalps belong to markets that are moving. In a ranging-volatile tape the
     // 1:2 target needs the level to hold through noise that the app's own
     // measurements say is above normal — every one of the week's three losses
@@ -2280,13 +2326,51 @@ app.get("/api/costs/breakeven", (_req, res) => {
       };
     });
 
+    const table = costsMod.breakEvenTable({
+      markets,
+      config,
+      live: spreadState.spreads,
+    });
+
+    // The trim asked a question the model cannot answer: does this market's
+    // measured gross R per trade actually cover its measured cost? Both sides
+    // come from the tracker's own closed signals, so the answer is about this
+    // book, not about a 40% reference win rate. Fewer than ten measured trades
+    // is not an answer, and the row says so instead of pretending.
+    const measured = new Map();
+    for (const h of history) {
+      if (!Number.isFinite(Number(h.costR)) || !Number.isFinite(Number(h.rMultiple))) continue;
+      const row = measured.get(h.symbol) || { n: 0, gross: 0, cost: 0 };
+      row.n++;
+      row.gross += Number(h.rMultiple);
+      row.cost += Number(h.costR);
+      measured.set(h.symbol, row);
+    }
+    const MIN_MEASURED = 10;
+    table.rows = table.rows.map((r) => {
+      const m = measured.get(r.symbol);
+      if (!m || !m.n) return { ...r, measured: null, keep: null, verdict: "no measured trades yet" };
+      const grossR = Number((m.gross / m.n).toFixed(3));
+      const costR = Number((m.cost / m.n).toFixed(3));
+      if (m.n < MIN_MEASURED) {
+        return {
+          ...r,
+          measured: { n: m.n, grossR, costR },
+          keep: null,
+          verdict: `only ${m.n} measured trade(s); ${MIN_MEASURED} needed`,
+        };
+      }
+      return {
+        ...r,
+        measured: { n: m.n, grossR, costR },
+        keep: grossR > costR,
+        verdict: grossR > costR ? "gross covers the spread" : "spread exceeds measured gross",
+      };
+    });
+
     res.json({
       ok: true,
-      ...costsMod.breakEvenTable({
-        markets,
-        config,
-        live: spreadState.spreads,
-      }),
+      ...table,
       spreadSource: spreadState.spreadSource,
       spreadReadAt: spreadState.spreads && Object.values(spreadState.spreads)[0]
         ? Object.values(spreadState.spreads)[0].at

@@ -304,6 +304,13 @@ function refusal(signal, state, priceBySymbol) {
     }
   }
 
+  // The broker's own quote, when it is fresh and far wider than this market's
+  // normal spread, is the rollover or a news spike. The entry would pay it and
+  // the stop would sit inside it. No live reading means no refusal: an unknown
+  // cost is not evidence of a wide one.
+  const guard = costsMod.spreadGuard({ symbol: signal.symbol, config, live: state.spreads });
+  if (guard.blocked) return `spread guard — ${guard.reason}`;
+
   if (state.open.length >= (config.maxPositions || 2)) {
     return `already holding ${state.open.length} position(s)`;
   }
@@ -322,6 +329,25 @@ function refusal(signal, state, priceBySymbol) {
       if (partner) {
         return `already holding ${partner.symbol}, correlated with ${signal.symbol}`;
       }
+    }
+  }
+
+  // Re-entering the zone that just stopped the trade out. Off at zero, and
+  // only a losing exit in an overlapping zone starts the clock.
+  const cooldownMin = Number(config.zoneCooldownMinutes);
+  if (cooldownMin > 0) {
+    const since = Date.now() - cooldownMin * 60000;
+    const zone = signal.zone || null;
+    const recent = (state.closed || []).find((h) => {
+      if (h.symbol !== signal.symbol || Number(h.pnl) >= 0) return false;
+      const at = new Date(h.closedAt || 0).getTime();
+      if (!(at >= since)) return false;
+      if (!zone || !h.zone) return true;
+      return Number(h.zone.low) <= Number(zone.high) && Number(zone.low) <= Number(h.zone.high);
+    });
+    if (recent) {
+      const waited = Math.round((Date.now() - new Date(recent.closedAt).getTime()) / 60000);
+      return `re-entering a zone stopped out ${waited} min ago (cooldown ${cooldownMin}m)`;
     }
   }
 
@@ -549,6 +575,14 @@ async function place(signal, priceBySymbol) {
     condition: (signal.gate && signal.gate.condition) || null,
     family: (signal.gate && signal.gate.verdict && signal.gate.verdict.family) || null,
     source: signal.source || "zone-watch",
+    // Kept so a re-entry can be compared with the zone that stopped it out,
+    // and so a position's own cost can be traced to the quote it paid.
+    zone: signal.zone || null,
+    spreadUnits:
+      Number.isFinite(Number(costsMod.spreadInfo(signal.symbol, config, state.spreads).units))
+        ? Number(costsMod.spreadInfo(signal.symbol, config, state.spreads).units)
+        : null,
+    spreadSource: costsMod.spreadInfo(signal.symbol, config, state.spreads).source,
   };
 
   // The broker is paid before the trade can pay you: entry half-spread plus

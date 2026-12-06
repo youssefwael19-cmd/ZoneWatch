@@ -24,6 +24,37 @@ const stateFiles = require("./stateFiles");
 const FILE = require("./stateDir").file("journal.json");
 const MAX_ENTRIES = 3000;
 
+// The FX rollover hour, UTC, when liquidity thins and spreads widen for a few
+// minutes. Recorded on every entry so the journal can price entries taken in
+// it; nothing is blocked on the clock — the spread guard is what refuses a
+// quote that is actually wide.
+const ROLLOVER_UTC_HOURS = new Set([20, 21, 22]);
+
+// Markets that move together. Two trades from the same group are one bet, so
+// the journal compares a trade taken alone with one taken next to a partner.
+const CORRELATION_GROUPS = [
+  ["EURUSD", "GBPUSD", "AUDUSD", "NZDUSD", "USDCAD", "USDCHF", "USDJPY"],
+  ["AUDJPY", "NZDJPY", "EURJPY", "GBPJPY", "CADJPY", "CHFJPY"],
+  ["XAUUSD", "XAGUSD"],
+  ["NASDAQ", "US30", "SPX500"],
+  ["BTCUSD", "ETHUSD"],
+];
+
+function groupOf(symbol) {
+  const group = CORRELATION_GROUPS.find((list) => list.includes(symbol));
+  return group ? group.join("/") : symbol;
+}
+
+/** Closed R after the broker, falling back to gross for rows scored before it. */
+function netOf(entry) {
+  return Number(entry && entry.rNet != null ? entry.rNet : entry && entry.rMultiple) || 0;
+}
+
+/** The R the market gave, before the broker took its share. */
+function grossOf(entry) {
+  return Number(entry && entry.rMultiple) || 0;
+}
+
 function readJournal() {
   try {
     const raw = stateFiles.text("journal.json").trim();
@@ -118,6 +149,8 @@ function record(signal, extras = {}) {
       regime: extras.regime || null,
       atrPercentile: Number.isFinite(extras.atrPercentile) ? extras.atrPercentile : null,
       newsNear: Boolean(extras.newsNear),
+      rollover: ROLLOVER_UTC_HOURS.has(new Date(signal.at || Date.now()).getUTCHours()),
+      dayOfWeek: new Date(signal.at || Date.now()).getUTCDay(),
     },
     outcome: null,
     rMultiple: null,
@@ -237,6 +270,11 @@ function resolve(resolvedSignals) {
     // What the same trade was worth after the broker. Rows scored before the
     // cost model existed have no rNet and keep their gross figure.
     entry.rNet = r.rNet != null ? r.rNet : null;
+    // What the broker took, and whether that was a quote observed at the entry
+    // or the model read at scoring time. Kept on the journal row so the totals
+    // can be split by cost source without re-reading the tracker.
+    entry.costR = r.costR != null ? r.costR : entry.costR ?? null;
+    entry.spreadSource = r.spreadSource || entry.spreadSource || null;
     entry.closedAt = r.closedAt || new Date().toISOString();
     entry.heldMinutes = r.heldMinutes ?? null;
     entry.failureReason =
@@ -253,10 +291,11 @@ function bucket(entries, keyFn) {
   for (const e of entries) {
     const key = keyFn(e);
     if (key == null) continue;
-    const row = map.get(key) || { label: key, n: 0, wins: 0, totalR: 0 };
+    const row = map.get(key) || { label: key, n: 0, wins: 0, totalR: 0, grossR: 0 };
     row.n++;
     if (e.outcome === "win") row.wins++;
-    row.totalR += Number(e.rNet != null ? e.rNet : e.rMultiple) || 0;
+    row.totalR += netOf(e);
+    row.grossR += grossOf(e);
     map.set(key, row);
   }
   return [...map.values()]
@@ -265,9 +304,55 @@ function bucket(entries, keyFn) {
       label: r.label,
       n: r.n,
       winrate: Number(((r.wins / r.n) * 100).toFixed(1)),
+      // Net, after the broker. The gross figure travels beside it so the two
+      // can never be confused for one another on the page.
+      totalR: Number(r.totalR.toFixed(2)),
       expectancy: Number((r.totalR / r.n).toFixed(2)),
+      grossR: Number(r.grossR.toFixed(2)),
+      costR: Number((r.grossR - r.totalR).toFixed(2)),
     }))
     .sort((a, b) => b.n - a.n);
+}
+
+/** Which lane took the trade, and at what size. */
+function laneOf(entry) {
+  const f = (entry && entry.features) || {};
+  if (f.proofSource === "exploration") return "exploration (quarter size, not proof)";
+  if (f.proofSource === "live") return "live evidence (half size)";
+  if (f.proofSource === "adjacent") return "adjacent proof (half size)";
+  const m = Number(f.riskMultiplier);
+  return m > 0 && m < 1 ? "reduced size (reason not recorded)" : "full size";
+}
+
+/**
+ * Did this trade share its time on the books with a correlated partner?
+ *
+ * Two markets in the same group are one bet placed twice. Overlap is measured
+ * from the journal's own open and close clocks, so it answers the question the
+ * two-slot limit raises rather than the one the correlation switch raises.
+ */
+function concurrencyBook(entries) {
+  const rows = entries.map((e) => {
+    const start = new Date(e.at || 0).getTime();
+    const end = e.closedAt
+      ? new Date(e.closedAt).getTime()
+      : start + (Number(e.heldMinutes) || 0) * 60000;
+    return { e, start, end: Math.max(start, end), group: groupOf(e.symbol) };
+  });
+  const overlapped = new Set();
+  for (const a of rows) {
+    for (const b of rows) {
+      if (a === b || a.group !== b.group || a.e.symbol === b.e.symbol) continue;
+      if (a.start < b.end && b.start < a.end) {
+        overlapped.add(a.e);
+        overlapped.add(b.e);
+        break;
+      }
+    }
+  }
+  return bucket(entries, (e) =>
+    overlapped.has(e) ? "overlapped a correlated slot" : "sole position"
+  );
 }
 
 /**
@@ -309,9 +394,41 @@ function summary() {
     wins,
     losses: closed.filter((e) => e.outcome === "loss").length,
     breakeven: closed.filter((e) => e.outcome === "breakeven").length,
+    // Expiries are time stops: the position was closed at the market. They are
+    // counted apart from wins and losses so the win rate keeps its meaning, but
+    // their marked-to-market R is what the book actually paid.
+    expired: sent.filter((e) => e.outcome === "expired").length,
+    expiredR: Number(
+      sent
+        .filter((e) => e.outcome === "expired")
+        .reduce((a, e) => a + netOf(e), 0)
+        .toFixed(2)
+    ),
     winrate: closed.length ? Number(((wins / closed.length) * 100).toFixed(1)) : null,
+    // The headline is net of the broker: a 2R winner is not 2R once the spread
+    // is paid. Gross travels beside it so the two are never confused.
     expectancy: closed.length
-      ? Number((closed.reduce((a, e) => a + (Number(e.rMultiple) || 0), 0) / closed.length).toFixed(2))
+      ? Number((closed.reduce((a, e) => a + netOf(e), 0) / closed.length).toFixed(2))
+      : null,
+    expectancyGross: closed.length
+      ? Number((closed.reduce((a, e) => a + grossOf(e), 0) / closed.length).toFixed(2))
+      : null,
+    netR: Number(closed.reduce((a, e) => a + netOf(e), 0).toFixed(2)),
+    grossR: Number(closed.reduce((a, e) => a + grossOf(e), 0).toFixed(2)),
+    costR: Number(
+      closed.reduce((a, e) => a + (grossOf(e) - netOf(e)), 0).toFixed(2)
+    ),
+    // Same sample plus the time stops, for a total that includes every exit.
+    expectancyAll: closed.length + sent.filter((e) => e.outcome === "expired").length
+      ? Number(
+          (
+            [...closed, ...sent.filter((e) => e.outcome === "expired")].reduce(
+              (a, e) => a + netOf(e),
+              0
+            ) /
+            (closed.length + sent.filter((e) => e.outcome === "expired").length)
+          ).toFixed(2)
+        )
       : null,
     failureReasons: [...failureCounts.entries()]
       .map(([reason, n]) => ({ reason, n }))
@@ -350,6 +467,21 @@ function summary() {
         : "full size";
     }),
     byMarket: bucket(closed, (e) => e.symbol),
+    // Who took the trade: a full-size proven entry, the half-size live and
+    // adjacent lanes, or the quarter-size exploration lane. Net R is what each
+    // lane actually earned, which is the only way to tell whether the half-size
+    // paths are paying for the evidence they were built to gather.
+    byLane: bucket(closed, laneOf),
+    // Entries taken in the rollover hour, priced without blocking the clock.
+    byRollover: bucket(closed, (e) =>
+      e.features && e.features.rollover === true
+        ? "rollover hour (20-22 UTC)"
+        : e.features && e.features.rollover === false
+          ? "outside rollover"
+          : null
+    ),
+    // Was the second slot a second bet, or the same one twice?
+    byConcurrency: concurrencyBook(closed),
     recent: [...entries].slice(-8).reverse(),
     note:
       "Every count here is a live record of what the app actually sent. Nothing is simulated, and small samples say nothing — read the n column first.",
@@ -358,7 +490,8 @@ function summary() {
 
 /** One closed book: the counts a win rate is made of, plus the R it earned. */
 function book(rows) {
-  const totalR = rows.reduce((a, h) => a + (Number(h.rMultiple) || 0), 0);
+  const totalR = rows.reduce((a, h) => a + netOf(h), 0);
+  const totalGrossR = rows.reduce((a, h) => a + grossOf(h), 0);
   const wins = rows.filter((h) => h.outcome === "win").length;
   const losses = rows.filter((h) => h.outcome === "loss").length;
   const breakevens = rows.filter((h) => h.outcome === "breakeven").length;
@@ -368,8 +501,11 @@ function book(rows) {
     losses,
     breakevens,
     winrate: rows.length ? Number(((wins / rows.length) * 100).toFixed(1)) : null,
+    // Net of the broker, like the headline. Gross is kept for the comparison.
     totalR: Number(totalR.toFixed(2)),
+    totalGrossR: Number(totalGrossR.toFixed(2)),
     avgR: rows.length ? Number((totalR / rows.length).toFixed(3)) : null,
+    avgGrossR: rows.length ? Number((totalGrossR / rows.length).toFixed(3)) : null,
   };
 }
 

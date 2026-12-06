@@ -127,11 +127,29 @@ function advance({ side, entry, initialStop, stop, peak, price }) {
  * the partial is a resting limit — booking it at a better price than it could
  * have filled at would flatter every result.
  */
-function partialLevel({ entry, initialStop }) {
+function partialLevel({ entry, initialStop, atR = PARTIAL_AT_R }) {
   const e = Number(entry);
   const risk = Math.abs(e - Number(initialStop));
   if (!(risk > 0) || !Number.isFinite(e)) return null;
-  return e + risk;
+  const level = Number(atR);
+  return e + risk * (Number.isFinite(level) && level > 0 ? level : PARTIAL_AT_R);
+}
+
+/**
+ * The partial rule actually in force, from the execution config.
+ *
+ * Both numbers default to the fixed rule in this file, so a config that does
+ * not mention them still scores the bot that is running. The tracker and the
+ * executor read the same helper, which is what keeps the two books describing
+ * one exit rule instead of two.
+ */
+function partialRules(config) {
+  const fraction = Number(config && config.partialFraction);
+  const atR = Number(config && config.partialAtR);
+  return {
+    fraction: fraction > 0 && fraction < 1 ? fraction : PARTIAL_FRACTION,
+    atR: atR > 0 ? atR : PARTIAL_AT_R,
+  };
 }
 
 /**
@@ -153,6 +171,7 @@ module.exports = {
   advance,
   protectedR,
   partialLevel,
+  partialRules,
   partialActive,
   BREAKEVEN_AT_R,
   PARTIAL_AT_R,

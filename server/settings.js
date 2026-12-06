@@ -667,6 +667,27 @@ const EXEC_DEFAULTS = {
   // 41.6% of signals reached 1R and only 6.7% reached the 2R target, so banking
   // half there is worth more than the 0.5R it gives up on the target hits.
   partialExit: true,
+  // How much of the position is banked at the partial, and at what open profit
+  // in R. The rule stays half at +1R: both numbers are settings so the exit
+  // audit can price an alternative on the paths it already has, instead of the
+  // app changing its exit on a hunch. Paper only — a real broker holds the
+  // position whole (stops.partialActive).
+  partialFraction: 0.5,
+  partialAtR: 1,
+  // A trade taken against the daily bias is the account's clearest leak: 21
+  // closed trades at 19% wins and −0.28R each, against 18 agreeing trades at
+  // 38.9% and +0.13R. This is a hard filter, and the refusals it makes are
+  // journaled like every other hold, so its own cost is measured too.
+  requireDailyBiasAgreement: true,
+  // Refuse a new entry when the broker quotes a spread this many times its
+  // normal one. Rollover and news widen the quote; the table in costs.js is a
+  // constant and cannot see that. Inactive with no live reading — an unknown
+  // spread is not evidence of a wide one.
+  spreadGuard: { enabled: true, maxMultiple: 3 },
+  // Re-entering the zone that just stopped the trade out turns one bad read
+  // into two. Zero means off, which is the default: the guard waits until the
+  // book says re-entries lose.
+  zoneCooldownMinutes: 0,
   // A position that has not resolved in a day is dead weight: it holds one of
   // the two slots and the setup is no longer the one that was signalled. The
   // tracker already expires signals at 24h; this is the executor doing the
@@ -732,6 +753,7 @@ function getExecConfig() {
     direct: { ...EXEC_DEFAULTS.direct, ...(exec.direct || {}) },
     exploration: { ...EXEC_DEFAULTS.exploration, ...(exec.exploration || {}) },
     liveEvidence: { ...EXEC_DEFAULTS.liveEvidence, ...(exec.liveEvidence || {}) },
+    spreadGuard: { ...EXEC_DEFAULTS.spreadGuard, ...(exec.spreadGuard || {}) },
     costs: {
       ...EXEC_DEFAULTS.costs,
       ...(exec.costs || {}),
@@ -776,6 +798,28 @@ function setExecConfig(patch = {}) {
   if (patch.partialExit !== undefined) next.partialExit = Boolean(patch.partialExit);
   if (patch.maxHoldHours !== undefined) {
     next.maxHoldHours = Math.round(clampNumber(patch.maxHoldHours, 0, 168, current.maxHoldHours));
+  }
+  if (patch.partialFraction !== undefined) {
+    next.partialFraction = clampNumber(patch.partialFraction, 0.1, 0.9, current.partialFraction);
+  }
+  if (patch.partialAtR !== undefined) {
+    next.partialAtR = clampNumber(patch.partialAtR, 0.5, 3, current.partialAtR);
+  }
+  if (patch.requireDailyBiasAgreement !== undefined) {
+    next.requireDailyBiasAgreement = Boolean(patch.requireDailyBiasAgreement);
+  }
+  if (patch.zoneCooldownMinutes !== undefined) {
+    next.zoneCooldownMinutes = Math.round(
+      clampNumber(patch.zoneCooldownMinutes, 0, 1440, current.zoneCooldownMinutes)
+    );
+  }
+  if (patch.spreadGuard && typeof patch.spreadGuard === "object") {
+    const guard = { ...next.spreadGuard };
+    if (patch.spreadGuard.enabled !== undefined) guard.enabled = Boolean(patch.spreadGuard.enabled);
+    if (patch.spreadGuard.maxMultiple !== undefined) {
+      guard.maxMultiple = clampNumber(patch.spreadGuard.maxMultiple, 1.5, 20, guard.maxMultiple);
+    }
+    next.spreadGuard = guard;
   }
   if (patch.exploration && typeof patch.exploration === "object") {
     const e = { ...next.exploration };

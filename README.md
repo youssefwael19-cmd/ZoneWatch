@@ -2392,6 +2392,74 @@ pm2 save && pm2 startup
   behind HTTPS — the proxy site plus certificate in *Deploying for free*, or Caddy
   on a VM — before you reach it from outside your own network.
 
+## Net R, observed spreads, and the stopping rule
+
+The headline the Journal tab reports is **net of the broker**. A 2R winner is
+not 2R once the spread is paid, and the book had been quoting the gross figure
+while its own buckets already preferred `rNet` — one page telling two stories.
+Gross expectancy now travels beside net, the cost total is the difference, and
+the live-evidence book does the same. An **expiry** is a time stop, not a null
+result: it is booked at the market when the clock ran out (half a banked R plus
+whatever the open half was worth), tagged `markedToMarket`, and kept apart from
+wins and losses so the win rate keeps its meaning. Rows written before this
+change keep their old 0R reading, because they were never measured this way.
+
+Costs are **observed where possible**. A tracked signal records the spread it
+was looking at when it opened, and its result is charged that quote rather than
+whatever the broker happens to quote a day later. Each closed row says whether
+its cost was `observed-at-entry` or `model-at-close`, and the exit audit counts
+the two apart. The bridge's live reading still wins over the table in
+`costs.js`; the table remains the fallback for a market nobody is quoting.
+
+Two guards now use that reading instead of a clock:
+
+- **Spread guard** (`exec.spreadGuard`, on, 3× by default). A new entry is
+  refused when the *live* quote is several times the market's normal spread —
+  the rollover or a news spike. With no live reading it stays quiet: an unknown
+  cost is not evidence of a wide one. The refusal is journaled and handed to
+  the shadow book, so what it declined is priced.
+- **Daily-bias filter** (`exec.requireDailyBiasAgreement`, on by default). A
+  setup taken against the daily bias is held, not sized down. The live book was
+  the evidence: 21 counter-bias trades at 19% wins and −0.28R each, against 18
+  agreeing ones at 38.9% and +0.13R. It can be switched off from the exec panel,
+  and its refusals are measured the same way, so the filter has to keep earning
+  its place.
+
+A **zone re-entry cooldown** (`exec.zoneCooldownMinutes`, 0 = off) refuses a
+fresh entry into an overlapping zone after it stopped the trade out. It is off
+until the book says re-entries lose; the guard is in place so switching it on
+needs no code change.
+
+The journal also splits the book by **lane** (full size, live-evidence half,
+adjacent-proof half, exploration quarter) and by whether the trade
+**overlapped a correlated slot**. The exit audit prices alternative partial
+fractions on the paths it already has, holding each remainder exit fixed, and
+says so; it is a measurement, not a proposed change.
+
+`scripts/stop-geometry-study.js` runs the app's own stop placement against a
+fixed ATR stop through the identical folds, costs and gate bar. Nothing it
+finds is written to `lab.json` or acted on: the live stop is part of the rule
+version, and a variant that clears the bar is a hypothesis about a different
+bot.
+
+### Pre-registered stopping rule
+
+Written down before the data arrives, so a later decision cannot be a story
+told after the fact. One rule change per 30 closed trades; the gate (100
+trades, +0.08R net, t≥2, 2 of 3 folds) and `LAB_RULES_VERSION` do not move on
+the strength of any single item below.
+
+| Rule | Stop it when | Action |
+| --- | --- | --- |
+| Live-evidence lane | 40 closed pairs, net expectancy < 0.05R or t < 1.5 | switch `liveEvidence.enabled` off |
+| Partial at +1R | `exit.partial.pairs` ≥ 30 and `deltaR` < 0 | set `partialExit: false` |
+| Stop trail | 40 paired rows and `exit.trail.deltaR` < −0.05R | hold the stop at break-even (measure first) |
+| Spread guard | 20 blocked entries the shadow book prices > 0.10R better than the taken book | switch the guard off |
+| Daily-bias filter | 30 shadow-priced refusals beat the live book by > 0.10R net | switch the filter off |
+| Exploration lane | kept in the shadow book at zero cost, so no stop rule; to return it to risk mode it needs 30 trades at > 0R first | stays shadow-only |
+| Market trim | a market returns only when measured gross R > measured cost R over ≥ 10 trades | re-enable that market |
+| The book as a whole | 150 delivered closed trades and net expectancy < 0 | stop live trading, keep the shadow book running |
+
 ## Important limits
 
 - **The server does the watching, not the browser.** Alerts and Discord
