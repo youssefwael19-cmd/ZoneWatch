@@ -2245,7 +2245,13 @@ app.get("/api/costs/breakeven", (_req, res) => {
       return sorted.length ? sorted[Math.floor(sorted.length / 2)] : null;
     };
 
-    const markets = market.instrumentList().map((inst) => {
+    // Only the markets actually being watched: a break-even for a pair the
+    // watcher is not scanning answers a question nobody is asking, and the
+    // table is easiest to read as "what this watchlist has to beat".
+    const watched = settings.getEnabledMarkets() || {};
+    const markets = market.instrumentList()
+      .filter((inst) => watched[inst.symbol] !== false)
+      .map((inst) => {
       const closedStops = history
         .filter((h) => h.symbol === inst.symbol)
         .map((h) => Math.abs(Number(h.entry) - Number(h.stop)));

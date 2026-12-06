@@ -125,10 +125,11 @@ check("the rest were unchanged", audit.trail.same, 1);
 check("paired actual R", audit.trail.actualR, 1.55);
 check("paired no-trail R", audit.trail.noTrailR, 0);
 check("trail delta", audit.trail.deltaR, 1.55);
-// The partial, compared with the same four paths run at full size.
-check("partial pairs", audit.partial.pairs, 4);
-check("partial actual R", audit.partial.actualR, 2.05);
-check("partial full-size R", audit.partial.fullR, 2.1);
+// The partial, compared with the same paths run at full size — only the rows
+// that actually banked half, which is three of the four.
+check("partial pairs", audit.partial.pairs, 3);
+check("partial actual R", audit.partial.actualR, 3.05);
+check("partial full-size R", audit.partial.fullR, 3.1);
 check("partial delta on this sample", audit.partial.deltaR, -0.05);
 // The spread is charged in R, from the same table the brain measures with.
 check("cost is reported separately from the gross figure", audit.cost.paid, 0);
@@ -142,6 +143,35 @@ audit = tracker.exitAudit();
 check("older rows are excluded from the measured sample", audit.measured, 4);
 check("but still counted as closed", audit.closed, 5);
 check("the exclusion is reported", audit.excluded, 1);
+
+// Bridge and direct never take the half at 1R, so the tracker must score the
+// exit those accounts actually run: the whole position to the 2R target.
+const settings = require("../server/settings");
+settings.setExecConfig({ mode: "bridge", partialExit: true });
+tracker.add({
+  symbol: "USDCHF",
+  side: "BUY",
+  price: 100,
+  entry: 100,
+  stop: 90,
+  target: 120,
+  confidence: "signal",
+  riskReward: 2,
+  at: new Date(t0).toISOString(),
+  zone: { low: 99, high: 101, type: "demand" },
+});
+prices.set("USDCHF", 100);
+bars.USDCHF = [bar(at(0), 100, 111, 100), bar(at(5), 111, 121, 110)];
+tracker.update(prices, at(40), { barsFor: (symbol) => bars[symbol] });
+const chf = tracker.load().history.find((h) => h.symbol === "USDCHF");
+check("a bridge-mode target hit is scored", chf && chf.outcome, "win");
+check("at the full 2R, with no half banked", chf && chf.rMultiple, 2);
+check("no partial was taken", chf && chf.partialTaken, false);
+check(
+  "and the audit has no phantom partial pair for it",
+  tracker.exitAudit().partial.pairs,
+  3
+);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 fs.rmSync(dir, { recursive: true, force: true });

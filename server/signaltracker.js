@@ -306,11 +306,14 @@ function update(priceBySymbol, now = Date.now(), options = {}) {
   const state = load();
   const stillOpen = [];
   const resolved = [];
-  // The exit rule the executor is running. With the partial switched off the
-  // tracker must score the full-size rule, or the two books describe different
-  // bots.
-  const withPartial = settings.getExecConfig().partialExit !== false;
-  const costConfig = settings.getExecConfig();
+  // The exit rule the executor is running. The partial at +1R belongs to paper
+  // only — bridge and direct never split a position — so a real-broker mode is
+  // scored at full size even when the partial switch is on. With the partial
+  // switched off the tracker must score the full-size rule too, or the two
+  // books describe different bots.
+  const execConfig = settings.getExecConfig();
+  const withPartial = stopsMod.partialActive(execConfig);
+  const costConfig = execConfig;
 
   for (const s of state.open) {
     const price = priceBySymbol instanceof Map ? priceBySymbol.get(s.symbol) : priceBySymbol[s.symbol];
@@ -510,7 +513,11 @@ function exitAudit(state = load()) {
   // What the partial at +1R was worth: same signal, same bars, one rule
   // different. Only rows scored after the rule existed carry the pair.
   const partialRows = measured.filter((h) => h.partialTaken === true);
-  const partialPaired = measured.filter((h) => hasNumber(h.rFullNoPartial) && hasNumber(h.rMultiple));
+  // Only rows that actually banked half are a pair. Every row carries the
+  // full-size counterfactual, and in bridge and direct mode the two numbers are
+  // equal by construction — counting those as "what the partial was worth"
+  // would report a comparison between a rule and itself.
+  const partialPaired = partialRows.filter((h) => hasNumber(h.rFullNoPartial) && hasNumber(h.rMultiple));
   const partialActualR = Number(partialPaired.reduce((a, h) => a + Number(h.rMultiple), 0).toFixed(2));
   const partialFullR = Number(partialPaired.reduce((a, h) => a + Number(h.rFullNoPartial), 0).toFixed(2));
   // The broker is paid either way; this says what is left after the spread, in

@@ -134,11 +134,26 @@ function partialLevel({ entry, initialStop }) {
   return e + risk;
 }
 
+/**
+ * Is the partial at +1R part of the exit rule that is actually running?
+ *
+ * Only paper takes it. In bridge and direct mode the position lives on the
+ * broker's books: the executor never splits it, because closing half at a real
+ * broker would mean selling something whose stop and target the broker is
+ * already holding. A tracker that banked half at 1R in those modes would score
+ * an exit the account never takes, so the scoring has to follow the mode, not
+ * just the switch.
+ */
+function partialActive(config) {
+  return Boolean(config) && config.mode === "paper" && config.partialExit !== false;
+}
+
 module.exports = {
   protect,
   advance,
   protectedR,
   partialLevel,
+  partialActive,
   BREAKEVEN_AT_R,
   PARTIAL_AT_R,
   PARTIAL_FRACTION,

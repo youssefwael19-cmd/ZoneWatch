@@ -1027,7 +1027,7 @@ function mark(priceBySymbol) {
       // signals reached 1R, 6.7% reached the 2R target, and 29 of the 74 that
       // reached 1R ended at exactly 0R. Banking half converts those zeros into
       // +0.5R and costs 0.5R on each target hit.
-      if (config.partialExit !== false && !pos.partialTakenAt && moved.peakR >= stopsMod.PARTIAL_AT_R) {
+      if (stopsMod.partialActive(config) && !pos.partialTakenAt && moved.peakR >= stopsMod.PARTIAL_AT_R) {
         const leg = takePartial(state, pos);
         if (leg) closed.push(leg);
       }

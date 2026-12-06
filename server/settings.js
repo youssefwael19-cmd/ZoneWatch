@@ -250,12 +250,24 @@ function setTradingConfig(patch) {
   return next;
 }
 
-/** Which markets the watcher should follow. Missing = enabled. */
+/**
+ * Which markets the watcher should follow. Missing = enabled.
+ *
+ * Two markets are off out of the box. The break-even table measured USDCAD at
+ * 0.182R and AUDUSD at 0.180R of cost per trade against 0.022R for gold and
+ * 0.008R for the index: the widest spreads on the list, needing a 39% win rate
+ * where the book has delivered 32.7%. They stay configured (zones, costs, the
+ * pair maps) and either can be switched back on from the dashboard, but they
+ * are not watched by default.
+ */
+const DEFAULT_DISABLED_MARKETS = { USDCAD: false, AUDUSD: false };
+
 function getEnabledMarkets() {
   const stored = read();
   const m = stored.markets;
-  if (!m || typeof m !== "object") return null;
-  return m;
+  const base = { ...DEFAULT_DISABLED_MARKETS };
+  if (!m || typeof m !== "object") return base;
+  return { ...base, ...m };
 }
 
 function setEnabledMarkets(patch) {
@@ -269,7 +281,7 @@ function setEnabledMarkets(patch) {
   }
   stored.markets = next;
   write(stored);
-  return next;
+  return getEnabledMarkets();
 }
 
 /**
