@@ -177,6 +177,12 @@ function pathOutcome(s, bars, openedAtMs, opts = {}) {
   // judged on the whole path, not only on where it happened to end.
   let troughR = 0;
   let first1RAt = null;
+  // When the trade first went half an R against, and when it first earned half
+  // an R. Stored so a loss can be judged on its order, not only its extremes:
+  // "dipped half an R, then never worked" and "worked, then gave it back" are
+  // different problems and the stop cannot fix the first one.
+  let firstHalfDownAt = null;
+  let firstHalfUpAt = null;
   let trailed = false;
   // Half the position is banked at +1R. With `{ partial: false }` the same
   // path is replayed under the old rule, which is the counterfactual the audit
@@ -221,6 +227,8 @@ function pathOutcome(s, bars, openedAtMs, opts = {}) {
         maeR: roundR(Math.min(troughR, stopR, 0)),
         targetHit: false,
         first1RAt,
+        firstHalfDownAt,
+        firstHalfUpAt,
         bankedR: roundR(bankedR),
         weight,
         partialTaken,
@@ -242,6 +250,8 @@ function pathOutcome(s, bars, openedAtMs, opts = {}) {
         // A bar that reaches the target crossed +1R too, even if the high was
         // only sampled once in that bar. The delay is the same bar's close.
         first1RAt: first1RAt == null ? at : first1RAt,
+        firstHalfDownAt,
+        firstHalfUpAt,
         bankedR: roundR(bankedR),
         weight,
         partialTaken,
@@ -254,6 +264,8 @@ function pathOutcome(s, bars, openedAtMs, opts = {}) {
       peakR = Math.max(peakR, favourable);
       troughR = Math.min(troughR, adverse);
       if (first1RAt == null && peakR >= 1) first1RAt = at;
+      if (firstHalfDownAt == null && troughR <= -0.5) firstHalfDownAt = at;
+      if (firstHalfUpAt == null && peakR >= 0.5) firstHalfUpAt = at;
       if (peakR >= rules.atR) bank();
       const next = stopsMod.protect({ side: s.side, entry, stop, peakR, initialStop: openedWith });
       if (next !== stop) trailed = true;
@@ -269,6 +281,8 @@ function pathOutcome(s, bars, openedAtMs, opts = {}) {
     targetHit: false,
     trailed,
     first1RAt,
+    firstHalfDownAt,
+    firstHalfUpAt,
     bankedR: roundR(bankedR),
     weight,
     partialTaken,
@@ -302,6 +316,36 @@ function fixedPath(s, bars, openedAtMs) {
     if (hitTarget) return { outcome: "win", exit: s.target, barAt: at, r: roundR(targetR) };
   }
   return null;
+}
+
+/**
+ * How far the market had moved, in R, five and fifteen minutes after the
+ * signal. Positive means it went with the trade.
+ *
+ * If the app is systematically late — the zone was right but price had already
+ * left it by the time the alert existed — the drift is negative and the fix is
+ * an entry at the level rather than at the market. Without this, "the zone
+ * failed" and "we arrived after the move" look the same in the journal.
+ */
+function latenessR(s, bars, openedAtMs) {
+  if (!Array.isArray(bars) || !bars.length) return { at5: null, at15: null };
+  const entry = Number(s.entry ?? s.price);
+  const risk = Math.abs(entry - Number(s.stop));
+  if (!(risk > 0) || !Number.isFinite(entry)) return { at5: null, at15: null };
+
+  const moveAt = (minutes) => {
+    const target = openedAtMs + minutes * 60000;
+    for (const bar of bars) {
+      const at = Number(bar.t) < 1e12 ? Number(bar.t) * 1000 : Number(bar.t);
+      if (!Number.isFinite(at) || at < target) continue;
+      const close = Number(bar.c);
+      if (!Number.isFinite(close)) return null;
+      return (s.side === "BUY" ? close - entry : entry - close) / risk;
+    }
+    return null;
+  };
+
+  return { at5: roundR(moveAt(5)), at15: roundR(moveAt(15)) };
 }
 
 /**
@@ -399,6 +443,7 @@ function update(priceBySymbol, now = Date.now(), options = {}) {
           ? ((s.side === "BUY" ? Number(exit) - entry : entry - Number(exit)) / risk) * openWeight
           : null;
       const actualR = openLegR == null ? null : openLegR + banked;
+      const drift = bars ? latenessR(s, bars, openedAtMs) : null;
       // The same trade with the whole position still on, for the audit.
       const fullR =
         risk > 0 && fullPath && Number.isFinite(Number(fullPath.exit))
@@ -483,6 +528,21 @@ function update(priceBySymbol, now = Date.now(), options = {}) {
         // the bars seen, in which case there is no honest pair to compare.
         noTrailOutcome: fixed ? fixed.outcome : null,
         noTrailR: fixed && Number.isFinite(fixed.r) ? fixed.r : null,
+        // Path order, not just the extremes: did it go half an R against
+        // before it ever gave half an R back?
+        adverseHalfBeforeOneR:
+          path == null
+            ? null
+            : path.firstHalfDownAt != null &&
+              (path.first1RAt == null || path.firstHalfDownAt < path.first1RAt),
+        adverseHalfBeforeFavourableHalf:
+          path == null
+            ? null
+            : path.firstHalfDownAt != null &&
+              (path.firstHalfUpAt == null || path.firstHalfDownAt < path.firstHalfUpAt),
+        // Where the market was five and fifteen minutes after the signal.
+        drift5mR: drift ? drift.at5 : null,
+        drift15mR: drift ? drift.at15 : null,
         resolution: path ? "candles" : "price",
         touchedAt: barAt ? new Date(barAt).toISOString() : null,
         closedAt: new Date(now).toISOString(),
@@ -604,6 +664,76 @@ function exitAudit(state = load()) {
   const netR = measured.filter((h) => hasNumber(h.rNet)).reduce((a, h) => a + Number(h.rNet), 0);
   const grossR = measured.filter((h) => hasNumber(h.rNet)).reduce((a, h) => a + Number(h.rMultiple), 0);
 
+  // Losses by their path, which says what to fix: a loss that never worked
+  // (−0.2R or worse at its best) is an entry problem; one that gave back a
+  // profit is an exit problem; one between the two is both.
+  const losses = measured.filter((h) => h.outcome === "loss");
+  const lossPath = {
+    neverWorked: losses.filter((h) => Number(h.mfeR) < 0.2).length,
+    workedThenLost: losses.filter((h) => Number(h.mfeR) >= 0.2 && Number(h.mfeR) < 1).length,
+    gaveBackProfit: losses.filter((h) => Number(h.mfeR) >= 1).length,
+    n: losses.length,
+  };
+
+  // How far losers ran against the trade. If p90 is well inside −1R, the stop
+  // is wider than the market needs and a tighter one would buy R per trade.
+  const maeSorted = measured
+    .map((h) => Number(h.maeR))
+    .filter((v) => Number.isFinite(v))
+    .sort((a, b) => a - b);
+  const percentile = (p) =>
+    maeSorted.length
+      ? Number(maeSorted[Math.min(maeSorted.length - 1, Math.floor(p * maeSorted.length))].toFixed(2))
+      : null;
+  // A lower bound on what a 0.5R stop would have saved, counting only trades
+  // that actually lost money and never gave half an R back. Trades that reached
+  // +0.5R before dipping would not be stopped at all on some paths and are
+  // reported as "at risk" rather than priced, because the bars are gone.
+  const halfStopSaved = measured
+    .filter((h) => hasNumber(h.maeR) && hasNumber(h.mfeR) && Number(h.maeR) <= -0.5 && Number(h.mfeR) < 0.5)
+    .reduce((a, h) => a + (Number(h.rMultiple) - -0.5), 0);
+  const stops = {
+    maeP50: percentile(0.5),
+    maeP75: percentile(0.75),
+    maeP90: percentile(0.9),
+    halfRStop: {
+      affected: measured.filter(
+        (h) => hasNumber(h.maeR) && hasNumber(h.mfeR) && Number(h.maeR) <= -0.5 && Number(h.mfeR) < 0.5
+      ).length,
+      savedR: Number(halfStopSaved.toFixed(2)),
+      atRisk: measured.filter(
+        (h) => hasNumber(h.maeR) && hasNumber(h.mfeR) && Number(h.maeR) <= -0.5 && Number(h.mfeR) >= 0.5
+      ).length,
+    },
+  };
+
+  // What the partial would have been worth on rows that reached +1R but were
+  // scored before the partial existed. Banked half at the level and the same
+  // remainder path: 0.5·1 + 0.5·r − r = 0.5·(1 − r). Exact for these rows under
+  // the stored path; not a promise about a different one.
+  const projectedRows = measured.filter(
+    (h) =>
+      h.partialTaken !== true &&
+      hasNumber(h.mfeR) &&
+      Number(h.mfeR) >= 1 &&
+      hasNumber(h.rMultiple) &&
+      (h.outcome === "win" || h.outcome === "loss" || h.outcome === "breakeven")
+  );
+  const projectedDelta = projectedRows.reduce((a, h) => a + 0.5 * (1 - Number(h.rMultiple)), 0);
+
+  const driftRows = measured.filter((h) => hasNumber(h.drift5mR));
+  const avgOf = (values) =>
+    values.length ? Number((values.reduce((a, b) => a + b, 0) / values.length).toFixed(2)) : null;
+  const lateness = {
+    n: driftRows.length,
+    avg5mR: avgOf(driftRows.map((h) => Number(h.drift5mR))),
+    avg15mR: avgOf(
+      driftRows.map((h) => Number(h.drift15mR)).filter((v) => Number.isFinite(v))
+    ),
+    chased: driftRows.filter((h) => Number(h.drift5mR) <= -0.1).length,
+    note: "drift is the move in R from the signal price to the close five (and fifteen) minutes later; negative means price was already leaving",
+  };
+
   return {
     closed: closed.length,
     measured: measured.length,
@@ -635,7 +765,19 @@ function exitAudit(state = load()) {
       deltaR: Number((partialActualR - partialFullR).toFixed(2)),
       // Same exits, other fractions. A measurement, not a proposed change.
       alternatives: partialAlternatives(partialPaired),
+      // What the rule would have been worth on the older rows it never scored:
+      // the biggest lever the book has, priced rather than asserted.
+      projected: {
+        n: projectedRows.length,
+        deltaR: Number(projectedDelta.toFixed(2)),
+        perTrade: projectedRows.length
+          ? Number((projectedDelta / projectedRows.length).toFixed(3))
+          : null,
+      },
     },
+    lossPath,
+    stops,
+    lateness,
     cost: {
       paid: Number((grossR - netR).toFixed(2)),
       avgCostR:

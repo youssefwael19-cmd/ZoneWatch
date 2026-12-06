@@ -190,7 +190,7 @@ function slippageInfo(symbol, config, live) {
  * per-symbol spread, else the modelled table — so the ratio compares the live
  * quote with what the app would otherwise have charged.
  */
-function spreadGuard({ symbol, config, live, multiple = null } = {}) {
+function spreadGuard({ symbol, config, live, multiple = null, baseline = null } = {}) {
   const guard = (config && config.spreadGuard) || {};
   // `Number(null)` and `Number(undefined)` are 0/NaN, and a zero multiple
   // would block every quote: only a positive, finite override counts.
@@ -211,31 +211,40 @@ function spreadGuard({ symbol, config, live, multiple = null } = {}) {
 
   const { spreads } = costConfig(config);
   const override = Number(spreads[symbol]);
-  const baseline = Number.isFinite(override) && override > 0 ? override : SPREADS[symbol];
+  // Best baseline: what this market usually quotes at this hour (observed),
+  // then a configured override, then the modelled table. The observed value
+  // makes "wide" mean wide for this hour rather than wide for the market.
+  const observed = Number(baseline);
+  const baselineUnits =
+    Number.isFinite(observed) && observed > 0
+      ? observed
+      : Number.isFinite(override) && override > 0
+        ? override
+        : SPREADS[symbol];
 
-  if (!enabled || liveUnits == null || !(Number(baseline) > 0)) {
+  if (!enabled || liveUnits == null || !(Number(baselineUnits) > 0)) {
     return {
       blocked: false,
       active: enabled,
       liveUnits,
-      baselineUnits: Number.isFinite(baseline) ? baseline : null,
+      baselineUnits: Number.isFinite(baselineUnits) ? baselineUnits : null,
       ratio: null,
       maxMultiple,
       reason: null,
     };
   }
 
-  const ratio = Number((liveUnits / baseline).toFixed(2));
+  const ratio = Number((liveUnits / baselineUnits).toFixed(2));
   const blocked = ratio >= maxMultiple;
   return {
     blocked,
     active: true,
     liveUnits,
-    baselineUnits: baseline,
+    baselineUnits,
     ratio,
     maxMultiple,
     reason: blocked
-      ? `spread is ${ratio}× its normal quote (${liveUnits} live vs ${baseline} baseline, guard ${maxMultiple}×)`
+      ? `spread is ${ratio}× its normal quote (${liveUnits} live vs ${baselineUnits} baseline, guard ${maxMultiple}×)`
       : null,
   };
 }

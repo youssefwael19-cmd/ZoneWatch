@@ -46,6 +46,9 @@ const ledgerMod = require("./ledger");
 const buildInfo = require("./buildinfo");
 const auditMod = require("./audit");
 const journal = require("./journal");
+const refusalsMod = require("./refusals");
+const spreadstats = require("./spreadstats");
+const policyMod = require("./policy");
 const botNotes = require("./botjournal");
 const locksMod = require("./locks");
 const tradelog = require("./tradelog");
@@ -599,6 +602,11 @@ async function buildSnapshot() {
 
   const quotes = await market.getQuotes(symbols);
   const priceBySymbol = new Map(quotes.map((q) => [q.symbol, q.price]));
+  // What the market is actually quoting, hour by hour, wherever the provider
+  // sends a bid and an ask. The spread guard and the cost model both read this
+  // instead of assuming a constant spread. A quote without both prices is not
+  // recorded — a guess would be worse than the model.
+  spreadstats.record(quotes);
 
   // Automatic zones
   const autoErrors = [];
@@ -1270,10 +1278,12 @@ async function buildSnapshot() {
     // quote several times its normal width is the rollover or a news spike:
     // the entry pays it and the stop sits inside it. With no live reading the
     // guard stays quiet — an unknown cost is not evidence of a wide one.
+    const hourBase = spreadstats.hourBaseline(signal.symbol, new Date().getUTCHours());
     const spreadGuard = costsMod.spreadGuard({
       symbol: signal.symbol,
       config: execCfg,
       live: executor.liveSpreads(),
+      baseline: hourBase ? hourBase.units : null,
     });
     if (spreadGuard.blocked) {
       const reason = `spread guard — ${spreadGuard.reason}`;
@@ -2372,6 +2382,9 @@ app.get("/api/costs/breakeven", (_req, res) => {
       ok: true,
       ...table,
       spreadSource: spreadState.spreadSource,
+      // What the app's own quotes have measured, per market and UTC hour. The
+      // guard uses it as its baseline when a bucket is full enough.
+      spreadSamples: spreadstats.summary(),
       spreadReadAt: spreadState.spreads && Object.values(spreadState.spreads)[0]
         ? Object.values(spreadState.spreads)[0].at
         : null,
@@ -2441,7 +2454,28 @@ app.get("/api/journal", (_req, res) => {
     // What the closed signals did on the way to their exit. Measurement only:
     // nothing here changes a signal, a stop or an order.
     exit: tracker.exitAudit(),
+    // Which execution policy produced these rows, separately from the rule list
+    // (`LAB_RULES_VERSION`) that produced the measurements.
+    policy: policyMod.describe(),
   });
+});
+
+/**
+ * One league table for every rule that holds a signal back: how many setups it
+ * refused, and what the shadow book made of the ones it priced. Read-only.
+ */
+app.get("/api/refusals", (_req, res) => {
+  try {
+    res.json({
+      ok: true,
+      ...refusalsMod.table({
+        journal: journal.readJournal().entries,
+        shadow: (shadowMod.readState() || {}).closed || [],
+      }),
+    });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
 });
 
 /** Read-only: what would the gate say about this market right now? */

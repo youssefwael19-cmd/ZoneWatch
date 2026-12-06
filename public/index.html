@@ -2503,7 +2503,21 @@ async function loadJournal() {
       // how the win rate stops looking better than the trading was.
       parts.push(`<strong>${d.closed}</strong> closed`);
       parts.push(`<strong>${d.wins ?? 0}</strong> won · <strong>${d.losses ?? 0}</strong> lost · <strong>${d.breakeven ?? 0}</strong> break-even`);
-      parts.push(`<strong>${d.winrate}%</strong> won · <strong>${d.expectancy > 0 ? "+" : ""}${d.expectancy}R</strong> each`);
+      // Delivered first. The blended number includes signals no channel ever
+      // carried, and optimising that book is optimising a bot the owner does
+      // not have.
+      const db = d.deliveredBook;
+      if (db && db.count) {
+        parts.push(
+          `<strong>${db.count}</strong> delivered closed · <strong>${db.winrate}%</strong> won · ` +
+            `<strong>${db.avgR > 0 ? "+" : ""}${db.avgR}R</strong> each net`
+        );
+      } else {
+        parts.push(`<strong>${d.winrate}%</strong> won · <strong>${d.expectancy > 0 ? "+" : ""}${d.expectancy}R</strong> each`);
+      }
+      if (d.unsentClosed) {
+        parts.push(`<span class="hint">${d.unsentClosed} more closed were never delivered</span>`);
+      }
     } else {
       parts.push("nothing has closed yet");
     }
@@ -2541,6 +2555,19 @@ async function loadJournal() {
           `<div style="margin-top:4px">Trail: moved on <strong>${t.engaged}</strong>; against a fixed stop on the same <strong>${t.pairs}</strong> trades it helped ` +
           `<strong>${t.helped}</strong>, hurt <strong>${t.hurt}</strong>, changed nothing ${t.same} — net <strong>${r(t.deltaR)}</strong> ` +
           `(${r(t.actualR)} actual vs ${r(t.noTrailR)} without).</div>` +
+          (ea.partial
+            ? `<div style="margin-top:4px">Partial at +1R: taken <strong>${ea.partial.taken || 0}</strong>, paired <strong>${ea.partial.pairs || 0}</strong>, net <strong>${r(ea.partial.deltaR)}</strong>.` +
+              (ea.partial.projected && ea.partial.projected.n
+                ? ` On the <strong>${ea.partial.projected.n}</strong> older trades that reached +1R before the rule, it would have been <strong>${r(ea.partial.projected.deltaR)}</strong> (${r(ea.partial.projected.perTrade)} per trade).`
+                : "") +
+              `</div>`
+            : "") +
+          (ea.stops
+            ? `<div style="margin-top:4px">Worst excursion on the losers: p50 <strong>${Number(ea.stops.maeP50 || 0).toFixed(2)}R</strong>, p90 <strong>${Number(ea.stops.maeP90 || 0).toFixed(2)}R</strong>. A 0.5R stop would have affected <strong>${ea.stops.halfRStop.affected}</strong> trades for a lower-bound <strong>${r(ea.stops.halfRStop.savedR)}</strong>.</div>`
+            : "") +
+          (ea.lateness && ea.lateness.n
+            ? `<div style="margin-top:4px">Five minutes after the signal the market was <strong>${r(ea.lateness.avg5mR)}</strong> from the signal price (${ea.lateness.chased} of ${ea.lateness.n} already −0.1R or worse).</div>`
+            : "") +
           (ea.excluded
             ? `<div style="margin-top:4px;color:#8ea0b5">${ea.excluded} older closed row${ea.excluded === 1 ? "" : "s"} had no path data and are excluded.</div>`
             : "");
@@ -2554,6 +2581,10 @@ async function loadJournal() {
       journalSection("Session", d.bySession),
       journalSection("Confluence checks passed", d.byConfluence),
       journalSection("Position size", d.bySize),
+      journalSection("Lane", d.byLane),
+      journalSection("Rollover hour", d.byRollover),
+      journalSection("Correlated overlap", d.byConcurrency),
+      journalSection("Why losses failed (path)", d.byLossPath),
       journalSection("Market condition", d.byCondition),
       journalSection("Market", d.byMarket),
     ].join("");

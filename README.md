@@ -2460,6 +2460,45 @@ the strength of any single item below.
 | Market trim | a market returns only when measured gross R > measured cost R over ≥ 10 trades | re-enable that market |
 | The book as a whole | 150 delivered closed trades and net expectancy < 0 | stop live trading, keep the shadow book running |
 
+### What the book now measures about itself
+
+- **The headline is the delivered book.** `deliveredBook` is what a channel
+  actually sent; approved-but-unsent rows are counted apart, because a bot
+  nobody received is not the bot to optimise.
+- **The session is reported, not scored.** It used to buy a confluence point,
+  which rated in-session setups higher while the live book lost in that window
+  (−0.37R over 20 trades) and made money outside it (+0.20R over 19). The score
+  is the four rules the book has not contradicted, and each row is bucketed
+  against its own total so old 5-check rows still read correctly.
+- **A refusal league table** at `/api/refusals`: every filter that holds a
+  signal, how many setups it held, and what the shadow book made of the ones it
+  priced. A guard that refuses winners is visible now.
+- **The spread is sampled, not assumed.** Every quote carrying a bid and an ask
+  is recorded per market and UTC hour (`spreadstats.json`, summarised on
+  `/api/costs/breakeven`). The spread guard uses that hour's own median as its
+  baseline once eight samples exist, so "wide" means wide for this hour rather
+  than wide for the market. No sample, no baseline: the model is still used.
+- **Losses are classified by path**, not only by features: never worked
+  (<0.2R at its best), worked then lost (0.2–1R), or gave back a profit (1R+).
+  The first is an entry problem and the third an exit problem; the feature
+  buckets could not tell them apart.
+- **Two projections are priced rather than asserted.** The partial at +1R on
+  rows scored before it existed (`partial.projected`, exact under the stored
+  path), and a 0.5R stop as a lower bound `(stops.halfRStop)`: only losers that
+  never gave half an R back are counted, because the bars are gone for the rest.
+- **Lateness is measured**: the move in R from the signal price to the close
+  five and fifteen minutes later. Negative means price was already leaving and
+  the fix is where the entry sits, not which zone was chosen.
+- **Capacity and risk-adjusted R**: R per position-hour (an expiry ties a slot
+  up for a day) and R per percent of account risked, because the broker's 0.01
+  lot floor can turn "half a percent" into nearly one.
+- **Markets rank by shrunk net R** (`totalR / (n + 10)`), so six trades at
+  +0.36R cannot outrank forty at +0.10R on noise alone.
+- **The execution policy has its own version** (`server/policy.js`), separate
+  from `LAB_RULES_VERSION`: a filter change no longer looks like a rule change,
+  and a rule change cannot hide behind an unchanged number. Both are reported
+  with the journal.
+
 ## Important limits
 
 - **The server does the watching, not the browser.** Alerts and Discord

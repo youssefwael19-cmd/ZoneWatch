@@ -77,10 +77,22 @@ function confluence({ side, htfTrend, dayBias, volExpanded, inSession, touches }
     { name: "higher-timeframe trend", ok: Boolean(htfTrend) && (side === "BUY" ? htfTrend === "up" : htfTrend === "down") },
     { name: "daily bias", ok: Boolean(dayBias) && (side === "BUY" ? dayBias === "up" : dayBias === "down") },
     { name: "volatility", ok: volExpanded === true },
-    { name: "session", ok: inSession === true },
+    // Informational, not scored. The session point used to buy a confluence
+    // check for trading inside London/NY — while the live book has lost money
+    // in exactly that window (20 trades, −0.37R each) and made money outside it
+    // (19 trades, +0.20R). The check still describes the setup in the alert;
+    // it no longer rates it. The score is the four rules the book has not
+    // contradicted.
+    { name: "session", ok: inSession === true, scored: false },
     { name: "fresh zone", ok: Number(touches) <= 1 },
   ];
-  return { score: checks.filter((c) => c.ok).length, total: checks.length, checks };
+  const scored = checks.filter((c) => c.scored !== false);
+  return {
+    score: scored.filter((c) => c.ok).length,
+    total: scored.length,
+    scoredNames: scored.map((c) => c.name),
+    checks,
+  };
 }
 
 /**

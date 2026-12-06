@@ -36,6 +36,7 @@ const cycleCache = require("./cycleCache");
 const stateFiles = require("./stateFiles");
 const settings = require("./settings");
 const costsMod = require("./costs");
+const spreadstats = require("./spreadstats");
 const market = require("./market");
 const brokers = require("./brokers");
 const stopsMod = require("./stops");
@@ -308,7 +309,16 @@ function refusal(signal, state, priceBySymbol) {
   // normal spread, is the rollover or a news spike. The entry would pay it and
   // the stop would sit inside it. No live reading means no refusal: an unknown
   // cost is not evidence of a wide one.
-  const guard = costsMod.spreadGuard({ symbol: signal.symbol, config, live: state.spreads });
+  const hourBaseline = spreadstats.hourBaseline(
+    signal.symbol,
+    new Date().getUTCHours()
+  );
+  const guard = costsMod.spreadGuard({
+    symbol: signal.symbol,
+    config,
+    live: state.spreads,
+    baseline: hourBaseline ? hourBaseline.units : null,
+  });
   if (guard.blocked) return `spread guard — ${guard.reason}`;
 
   if (state.open.length >= (config.maxPositions || 2)) {

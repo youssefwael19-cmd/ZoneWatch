@@ -140,6 +140,12 @@ function record(signal, extras = {}) {
       // recorded so the two can be scored apart instead of blending into one
       // number that describes neither.
       riskMultiplier: riskMultiplierOf(signal),
+      // What the trade actually risked, after the broker's lot ladder rounded
+      // the size up. R is a per-trade unit; money is not, and a 0.01-lot floor
+      // on a small account can turn "half a percent" into nearly one.
+      riskPercentActual: Number.isFinite(Number(signal.sizing && signal.sizing.riskPercentActual))
+        ? Number(signal.sizing.riskPercentActual)
+        : null,
       // Why this one was allowed at a fraction of the risk: a proof from the next
       // door, the market's own live book, or an exploration slot. A trade that
       // exists to gather evidence must never be read later as a proven setup.
@@ -275,6 +281,12 @@ function resolve(resolvedSignals) {
     // can be split by cost source without re-reading the tracker.
     entry.costR = r.costR != null ? r.costR : entry.costR ?? null;
     entry.spreadSource = r.spreadSource || entry.spreadSource || null;
+    // The path, so the loss buckets can tell an entry problem from an exit
+    // problem without re-reading the tracker.
+    entry.mfeR = r.mfeR != null ? r.mfeR : entry.mfeR ?? null;
+    entry.maeR = r.maeR != null ? r.maeR : entry.maeR ?? null;
+    entry.adverseHalfBeforeOneR =
+      r.adverseHalfBeforeOneR != null ? r.adverseHalfBeforeOneR : entry.adverseHalfBeforeOneR ?? null;
     entry.closedAt = r.closedAt || new Date().toISOString();
     entry.heldMinutes = r.heldMinutes ?? null;
     entry.failureReason =
@@ -371,6 +383,24 @@ function summary() {
   );
   const wins = closed.filter((e) => e.outcome === "win").length;
 
+  // Two books, named apart: what a channel actually delivered, and what was
+  // approved with nothing to carry it. Optimising the blended number can be
+  // right about a population the owner never traded.
+  const deliveredClosed = closed.filter((e) => e.status === "sent");
+  const unsentClosed = closed.filter((e) => e.status !== "sent");
+  const bookNetR = closed.reduce((a, e) => a + netOf(e), 0);
+  const riskRows = closed.filter((e) =>
+    Number.isFinite(Number(e.features && e.features.riskPercentActual))
+  );
+  const riskPercentTotal = riskRows.reduce(
+    (a, e) => a + Number(e.features.riskPercentActual),
+    0
+  );
+  const heldMinutes = closed
+    .map((e) => Number(e.heldMinutes))
+    .filter((n) => Number.isFinite(n) && n >= 0);
+  const positionHours = heldMinutes.reduce((a, n) => a + n, 0) / 60;
+
   const failureCounts = new Map();
   for (const e of closed) {
     if (e.outcome !== "loss") continue;
@@ -452,6 +482,12 @@ function summary() {
       const score = e.features.confluenceScore;
       const total = e.features.confluenceTotal;
       if (!Number.isFinite(score) || !Number.isFinite(total) || !total) return null;
+      // The session point is reported but no longer scores, so a new row is out
+      // of 4 and a legacy row out of 5. Each is bucketed against its own total
+      // rather than relabelled after the fact.
+      if (total >= 4) {
+        return score >= 3 ? "3-4 of 4 checks" : score === 2 ? "2 of 4 checks" : "0-1 of 4 checks";
+      }
       return score >= 4 ? "4-5 of 5 checks" : score === 3 ? "3 of 5 checks" : "0-2 of 5 checks";
     }),
     byCondition: bucket(closed, (e) => e.features.regime),
@@ -482,6 +518,49 @@ function summary() {
     ),
     // Was the second slot a second bet, or the same one twice?
     byConcurrency: concurrencyBook(closed),
+    // Losses by their path: an entry problem and an exit problem need
+    // different fixes, and the features cannot tell them apart.
+    byLossPath: bucket(
+      closed.filter((e) => e.outcome === "loss"),
+      (e) => {
+        const mfe = Number(e.mfeR);
+        if (!Number.isFinite(mfe)) return null;
+        return mfe < 0.2
+          ? "never worked (<0.2R)"
+          : mfe < 1
+            ? "worked, then lost (0.2-1R)"
+            : "gave back a profit (1R+)";
+      }
+    ),
+    // What was actually delivered, as its own book.
+    deliveredBook: book(deliveredClosed),
+    deliveredExpectancy: deliveredClosed.length
+      ? Number((deliveredClosed.reduce((a, e) => a + netOf(e), 0) / deliveredClosed.length).toFixed(2))
+      : null,
+    unsentClosed: unsentClosed.length,
+    unsentBook: book(unsentClosed),
+    // R per percent of account risked. A trade that risked 0.9% of the account
+    // is not the same bet as one that risked 0.5%, even when both are "1R".
+    riskPercentTotal: Number(riskPercentTotal.toFixed(2)),
+    rPerRiskPercent:
+      riskRows.length && riskPercentTotal > 0
+        ? Number(
+            (riskRows.reduce((a, e) => a + netOf(e), 0) / riskPercentTotal).toFixed(3)
+          )
+        : null,
+    // Capacity: with two slots, R per position-hour is the number a hold rule
+    // can actually be judged on. An expiry ties a slot up for a day.
+    positionHours: Number(positionHours.toFixed(1)),
+    rPerPositionHour:
+      positionHours > 0 && heldMinutes.length
+        ? Number((bookNetR / positionHours).toFixed(3))
+        : null,
+    // Markets ranked by net R shrunk toward zero by ten trades, so six trades at
+    // +0.36R cannot outrank forty at +0.10R on noise alone.
+    marketRanking: bucket(closed, (e) => e.symbol)
+      .map((row) => ({ ...row, shrunkExpectancy: Number((row.totalR / (row.n + 10)).toFixed(3)) }))
+      .sort((a, b) => b.shrunkExpectancy - a.shrunkExpectancy)
+      .map((row, i) => ({ rank: i + 1, ...row })),
     recent: [...entries].slice(-8).reverse(),
     note:
       "Every count here is a live record of what the app actually sent. Nothing is simulated, and small samples say nothing — read the n column first.",
