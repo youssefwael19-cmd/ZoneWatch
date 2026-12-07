@@ -212,6 +212,11 @@ check(
   audit.lateness.n
 );
 check("cost check says it has no observed spread yet", audit.cost.observedVsModel.n, 0);
+check("a live quote is an observation", tracker.isObservedSpread("broker"), true);
+check("an hour baseline is an observation", tracker.isObservedSpread("observed-hour"), true);
+check("a model spread is not one", tracker.isObservedSpread("model"), false);
+check("nor is a hand-set override", tracker.isObservedSpread("override"), false);
+check("no model-priced row is counted as observed", audit.cost.observedSpreadRows, 0);
 
 // ---- 1, 3. pre-registered ledger ----------------------------------------
 check("a candidate below its sample is pending", ledger.verdictOf({ n: 10, minN: 40, totalR: 5, promoteAtR: 0.5 }).verdict, "pending");

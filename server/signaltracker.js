@@ -24,6 +24,18 @@ const costsMod = require("./costs");
 const settings = require("./settings");
 
 const FILE = require("./stateDir").file("signals.json");
+
+// Where a spread reading can come from. A live quote is an observation; the
+// table in costs.js and a hand-set override are estimates. The distinction has
+// to be made from the source the tracker stored, not from the number being
+// positive: every known market has a model spread, so "positive" called every
+// model-priced row observed and made the cost check compare the model with
+// itself, reporting a ratio of 1.0 as if the two agreed.
+const OBSERVED_SPREAD_SOURCES = new Set(["broker", "observed-hour"]);
+
+function isObservedSpread(source) {
+  return OBSERVED_SPREAD_SOURCES.has(String(source || ""));
+}
 const MAX_HISTORY = 200;
 const EXPIRY_MS = 24 * 60 * 60 * 1000; // a day without resolution = expired
 
@@ -503,7 +515,8 @@ function update(priceBySymbol, now = Date.now(), options = {}) {
       // moment it paid to get in, and a signal that expired at the rollover
       // would otherwise be charged a spread it never crossed.
       const observed = Number(s.spreadUnits);
-      const hasObserved = Number.isFinite(observed) && observed > 0;
+      const hasObserved =
+        isObservedSpread(s.spreadSource) && Number.isFinite(observed) && observed > 0;
       const modelSpread = costsMod.spreadInfo(s.symbol, costConfig).units;
       const spread = hasObserved ? observed : modelSpread;
       const costSource = hasObserved ? "observed-at-entry" : "model-at-close";
@@ -917,20 +930,27 @@ function exitAudit(state = load()) {
           : null,
       grossR: Number(grossR.toFixed(2)),
       netR: Number(netR.toFixed(2)),
-      observedSpreadRows: measured.filter((h) => h.costSource === "observed-at-entry").length,
-      modelledSpreadRows: measured.filter((h) => h.costSource === "model-at-close").length,
+      observedSpreadRows: measured.filter((h) => isObservedSpread(h.spreadSource)).length,
+      modelledSpreadRows: measured.filter((h) => !isObservedSpread(h.spreadSource)).length,
       // Does the model agree with the quotes the app actually saw? Without this,
       // every net R figure is the model grading its own homework.
       observedVsModel: (() => {
         const rows = measured.filter(
           (h) =>
+            isObservedSpread(h.spreadSource) &&
             hasNumber(h.spreadUnits) &&
             hasNumber(h.spreadModelUnits) &&
             Number(h.spreadModelUnits) > 0 &&
             Number(h.spreadUnits) > 0
         );
         if (!rows.length) {
-          return { n: 0, avgObserved: null, avgModel: null, ratio: null, note: "no row has both an observed and a modelled spread yet" };
+          return {
+            n: 0,
+            avgObserved: null,
+            avgModel: null,
+            ratio: null,
+            note: "no row has a spread observed from a live quote yet — a model or override spread is not a measurement of the market",
+          };
         }
         const observed = rows.reduce((a, h) => a + Number(h.spreadUnits), 0) / rows.length;
         const modelled = rows.reduce((a, h) => a + Number(h.spreadModelUnits), 0) / rows.length;
@@ -965,4 +985,4 @@ function stats() {
   };
 }
 
-module.exports = { add, update, stats, load, exitAudit };
+module.exports = { add, update, stats, load, exitAudit, isObservedSpread };

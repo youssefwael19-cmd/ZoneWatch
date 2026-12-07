@@ -2406,10 +2406,12 @@ change keep their old 0R reading, because they were never measured this way.
 
 Costs are **observed where possible**. A tracked signal records the spread it
 was looking at when it opened, and its result is charged that quote rather than
-whatever the broker happens to quote a day later. Each closed row says whether
-its cost was `observed-at-entry` or `model-at-close`, and the exit audit counts
-the two apart. The bridge's live reading still wins over the table in
-`costs.js`; the table remains the fallback for a market nobody is quoting.
+whatever the broker happens to quote a day later. Only a spread read off a live
+quote counts as observed; a model or override spread is an estimate and is
+labelled and counted as modelled, because counting it as an observation made the
+cost check compare the model with itself and report a ratio of 1.0 as if the two
+agreed. The bridge's live reading still wins over the table in `costs.js`; the
+table remains the fallback for a market nobody is quoting.
 
 Two guards now use that reading instead of a clock:
 
@@ -2537,10 +2539,13 @@ pair says what the rule that closed 29 trades at zero was worth.
 - `exit.holdCurve` buckets results by minutes held (under 30 to 8h+), so a
   decaying edge is visible as a curve rather than as one average. The executor
   already has `maxHoldHours: 24`; `maxHoldMinutes` (0 = off) can tighten it.
-- `exit.cost.observedVsModel` compares the spread recorded at entry with the
-  modelled one. Ratio above 1 means the book was charged less than the model
-  would; below 1 means net R is optimistic. `minEdgeCostMultiple` (0 = off)
-  refuses a target that sits inside N× the round-trip cost.
+- `exit.cost.observedVsModel` compares an entry spread read from a live quote
+  with the modelled one. A model or override spread is not an observation, so
+  those rows are counted as modelled and left out of the comparison; until a
+  live quote is recorded at entry the check reports n=0 rather than a ratio of
+  1.0. Ratio above 1 means the book was charged less than the model would;
+  below 1 means net R is optimistic. `minEdgeCostMultiple` (0 = off) refuses a
+  target that sits inside N× the round-trip cost.
 - `byUsdExposure` and `maxCorrelatedRiskPct` (0 = off) treat long EURUSD, short
   USDJPY and long XAUUSD as one short-dollar bet. The two-slot limit counts
   positions; this counts what they add up to.
