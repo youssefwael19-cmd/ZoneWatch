@@ -75,10 +75,32 @@ check("adverse half came before the first +0.5R", row.adverseHalfBeforeFavourabl
 check("drift five minutes after the signal", row.drift5mR, 0.4);
 check("drift fifteen minutes after the signal", row.drift15mR, 0.3);
 
+// A long that dips straight through half an R and dies at the stop: the only
+// kind a 0.5R stop can price, and it should read as +0.5R, not −0.5R.
+tracker.add({
+  symbol: "USDCHF",
+  side: "BUY",
+  price: 100,
+  entry: 100,
+  stop: 90,
+  target: 120,
+  confidence: "signal",
+  riskReward: 2,
+  at: new Date(t0).toISOString(),
+  zone: { low: 99, high: 101, type: "demand" },
+});
+tracker.update(new Map([["USDCHF", 89]]), at(30), {
+  barsFor: () => [bar(0, 100, 100, 88, 89)],
+});
+
 const audit = tracker.exitAudit(tracker.load());
 check("loss path bucketing is present", typeof audit.lossPath.neverWorked, "number");
 check("MAE percentiles are measured", audit.stops.maeP50, -0.6);
-check("a 0.5R stop projection is priced", audit.stops.halfRStop.affected, 0);
+check(
+  "a 0.5R stop projection is priced, and saves R on a loser",
+  [audit.stops.halfRStop.affected, audit.stops.halfRStop.deltaR],
+  [1, 0.5]
+);
 check(
   "partial projection prices the legacy path",
   [audit.partial.projected.n, audit.partial.projected.deltaR],

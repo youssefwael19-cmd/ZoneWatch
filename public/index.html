@@ -2563,7 +2563,7 @@ async function loadJournal() {
               `</div>`
             : "") +
           (ea.stops
-            ? `<div style="margin-top:4px">Worst excursion on the losers: p50 <strong>${Number(ea.stops.maeP50 || 0).toFixed(2)}R</strong>, p90 <strong>${Number(ea.stops.maeP90 || 0).toFixed(2)}R</strong>. A 0.5R stop would have affected <strong>${ea.stops.halfRStop.affected}</strong> trades for a lower-bound <strong>${r(ea.stops.halfRStop.savedR)}</strong>.</div>`
+            ? `<div style="margin-top:4px">Worst excursion on the losers: p50 <strong>${Number(ea.stops.maeP50 || 0).toFixed(2)}R</strong>, p90 <strong>${Number(ea.stops.maeP90 || 0).toFixed(2)}R</strong>. A 0.5R stop would have changed <strong>${ea.stops.halfRStop.affected}</strong> trades by a lower-bound <strong>${r(ea.stops.halfRStop.deltaR)}</strong>.</div>`
             : "") +
           (ea.lateness && ea.lateness.n
             ? `<div style="margin-top:4px">Five minutes after the signal the market was <strong>${r(ea.lateness.avg5mR)}</strong> from the signal price (${ea.lateness.chased} of ${ea.lateness.n} already −0.1R or worse).</div>`

@@ -485,10 +485,10 @@ function summary() {
       // The session point is reported but no longer scores, so a new row is out
       // of 4 and a legacy row out of 5. Each is bucketed against its own total
       // rather than relabelled after the fact.
-      if (total >= 4) {
-        return score >= 3 ? "3-4 of 4 checks" : score === 2 ? "2 of 4 checks" : "0-1 of 4 checks";
+      if (total >= 5) {
+        return score >= 4 ? "4-5 of 5 checks" : score === 3 ? "3 of 5 checks" : "0-2 of 5 checks";
       }
-      return score >= 4 ? "4-5 of 5 checks" : score === 3 ? "3 of 5 checks" : "0-2 of 5 checks";
+      return score >= 3 ? "3-4 of 4 checks" : score === 2 ? "2 of 4 checks" : "0-1 of 4 checks";
     }),
     byCondition: bucket(closed, (e) => e.features.regime),
     // Did the half-size trades behave like half-size trades should? Entries

@@ -155,6 +155,10 @@ function add(signal) {
  * used. Returns null when there is no history to judge from.
  */
 function roundR(value) {
+  // `Number(null)` is 0 and finite, which turned "no reading" into "exactly
+  // zero R" — a drift that was never measured would have been averaged in as a
+  // flat one. Null in, null out.
+  if (value == null) return null;
   const n = Number(value);
   return Number.isFinite(n) ? Number(n.toFixed(4)) : null;
 }
@@ -685,13 +689,14 @@ function exitAudit(state = load()) {
     maeSorted.length
       ? Number(maeSorted[Math.min(maeSorted.length - 1, Math.floor(p * maeSorted.length))].toFixed(2))
       : null;
-  // A lower bound on what a 0.5R stop would have saved, counting only trades
-  // that actually lost money and never gave half an R back. Trades that reached
-  // +0.5R before dipping would not be stopped at all on some paths and are
-  // reported as "at risk" rather than priced, because the bars are gone.
-  const halfStopSaved = measured
+  // A lower bound on what a 0.5R stop would have changed, counting only trades
+  // that lost and never gave half an R back: those would have exited at −0.5
+  // instead of wherever they did. Trades that reached +0.5R before dipping are
+  // reported as "at risk" rather than priced, because the bars are gone and the
+  // tighter stop would have stopped some of them too.
+  const halfStopDelta = measured
     .filter((h) => hasNumber(h.maeR) && hasNumber(h.mfeR) && Number(h.maeR) <= -0.5 && Number(h.mfeR) < 0.5)
-    .reduce((a, h) => a + (Number(h.rMultiple) - -0.5), 0);
+    .reduce((a, h) => a + (-0.5 - Number(h.rMultiple)), 0);
   const stops = {
     maeP50: percentile(0.5),
     maeP75: percentile(0.75),
@@ -700,7 +705,7 @@ function exitAudit(state = load()) {
       affected: measured.filter(
         (h) => hasNumber(h.maeR) && hasNumber(h.mfeR) && Number(h.maeR) <= -0.5 && Number(h.mfeR) < 0.5
       ).length,
-      savedR: Number(halfStopSaved.toFixed(2)),
+      deltaR: Number(halfStopDelta.toFixed(2)),
       atRisk: measured.filter(
         (h) => hasNumber(h.maeR) && hasNumber(h.mfeR) && Number(h.maeR) <= -0.5 && Number(h.mfeR) >= 0.5
       ).length,
