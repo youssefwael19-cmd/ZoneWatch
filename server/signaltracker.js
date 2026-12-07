@@ -111,7 +111,7 @@ function makeId(signal) {
 }
 
 /** Add a freshly posted signal to the open list. */
-function add(signal) {
+function add(signal, opts = {}) {
   const state = load();
   const id = makeId(signal);
 
@@ -135,8 +135,10 @@ function add(signal) {
   // The spread this signal was actually looking at, recorded when it opened.
   // Storing it means the result is charged the quote of the moment the trade
   // was taken rather than whatever the broker happens to quote 24 hours later,
-  // which is the difference between an observed cost and a modelled one.
-  const spread = costsMod.spreadInfo(signal.symbol, settings.getExecConfig());
+  // which is the difference between an observed cost and a modelled one. The
+  // watcher passes the bridge's live readings here; when there is no bridge the
+  // fallback is the table in costs.js, and the recorded source says so.
+  const spread = costsMod.spreadInfo(signal.symbol, settings.getExecConfig(), opts.live);
   const spreadUnits = Number.isFinite(Number(spread.units)) ? Number(spread.units) : null;
 
   state.open.push({

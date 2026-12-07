@@ -971,8 +971,12 @@ async function buildSnapshot() {
     approachWarnings.push({ ...warning, key });
   }
 
-  // Track posted signals and resolve any that hit target, stop or expiry
-  for (const signal of newSignals) tracker.add(signal);
+  // Track posted signals and resolve any that hit target, stop or expiry.
+  // The entry spread is read from the same live broker readings the executor
+  // prices with, so a price really observed at entry is recorded as observed
+  // instead of always falling back to the cost table.
+  const liveSpreads = executor.liveSpreads();
+  for (const signal of newSignals) tracker.add(signal, { live: liveSpreads });
 
   // Judge open signals on the bars they lived through, not on the price that
   // happens to be on screen when the app next wakes up. Only markets with an

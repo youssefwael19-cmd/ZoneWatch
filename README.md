@@ -2405,8 +2405,9 @@ wins and losses so the win rate keeps its meaning. Rows written before this
 change keep their old 0R reading, because they were never measured this way.
 
 Costs are **observed where possible**. A tracked signal records the spread it
-was looking at when it opened, and its result is charged that quote rather than
-whatever the broker happens to quote a day later. Only a spread read off a live
+was looking at when it opened — the bridge's live reading for that market when
+one is connected, the cost table otherwise — and its result is charged that
+quote rather than whatever the broker happens to quote a day later. Only a spread read off a live
 quote counts as observed; a model or override spread is an estimate and is
 labelled and counted as modelled, because counting it as an observation made the
 cost check compare the model with itself and report a ratio of 1.0 as if the two

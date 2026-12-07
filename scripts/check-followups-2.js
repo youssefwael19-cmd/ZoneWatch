@@ -313,5 +313,40 @@ check(
   true
 );
 
+// ---- the spread the trade was looking at, when a live quote supplied it ---
+tracker.add(
+  {
+    symbol: "EURUSD",
+    side: "BUY",
+    price: 1.1,
+    entry: 1.1,
+    stop: 1.09,
+    target: 1.12,
+    confidence: "signal",
+    riskReward: 2,
+    at: new Date(t0 + 124 * 60000).toISOString(),
+    zone: { low: 1.095, high: 1.105, type: "demand" },
+  },
+  { live: { EURUSD: { price: 0.0002, at: new Date().toISOString() } } }
+);
+const resolvedLive = tracker
+  .update(new Map([["EURUSD", 1.089]]), at(180), {
+    barsFor: () => [bar(0, 1.101, 1.089, 1.09)],
+  })
+  .resolved.find((r) => r.symbol === "EURUSD");
+check(
+  "a live spread at entry is recorded as observed",
+  [resolvedLive.spreadSource, resolvedLive.spreadUnits],
+  ["broker", 0.0002]
+);
+const liveAudit = tracker.exitAudit();
+check("the audit counts that row as observed", liveAudit.cost.observedSpreadRows, 1);
+check("and the cost check now has a real pair", liveAudit.cost.observedVsModel.n, 1);
+check(
+  "with the model spread it would otherwise have charged",
+  liveAudit.cost.observedVsModel.avgModel > 0 && liveAudit.cost.observedVsModel.avgObserved === 0.0002,
+  true
+);
+
 console.log(`\n${passed}/${passed + failed} passed`);
 process.exit(failed ? 1 : 0);
