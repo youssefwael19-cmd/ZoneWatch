@@ -296,6 +296,10 @@ function resolve(resolvedSignals) {
     // or the model read at scoring time. Kept on the journal row so the totals
     // can be split by cost source without re-reading the tracker.
     entry.costR = r.costR != null ? r.costR : entry.costR ?? null;
+    // Whether this expiry's R was actually measured at the market. Without the
+    // flag copied across, every expiry looked like a legacy 0R row and the
+    // expiry total was permanently zero.
+    entry.markedToMarket = r.markedToMarket === true;
     entry.spreadSource = r.spreadSource || entry.spreadSource || null;
     // The path, so the loss buckets can tell an entry problem from an exit
     // problem without re-reading the tracker.

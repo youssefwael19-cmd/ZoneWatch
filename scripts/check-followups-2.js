@@ -276,5 +276,37 @@ const usdRow = summary.byUsdExposure.find((r) => r.label === "held a same-dollar
 check("two short-dollar trades overlapped", usdRow ? usdRow.n : 0, 2);
 check("the journal's news join finds both trades on the release", summary.news.near.n, 2);
 
+// A resolved expiry has to carry its own marked-to-market flag across from the
+// tracker, or the journal books every expiry as an unmeasured legacy 0R.
+const expirySignal = {
+  symbol: "AUDUSD",
+  side: "BUY",
+  confidence: "signal",
+  entry: 1,
+  stop: 0.9,
+  target: 1.2,
+  at: new Date(jt0 + 5 * 3600000).toISOString(),
+  zone: { low: 0.99, high: 1.01, type: "demand" },
+  confluence: { checks: [], score: 3, total: 4 },
+};
+journal.record(expirySignal, { status: "sent" });
+const expiryId = journal.readJournal().entries.find((e) => e.symbol === "AUDUSD").id;
+journal.resolve([
+  {
+    id: expiryId,
+    outcome: "expired",
+    markedToMarket: true,
+    rMultiple: 0.4,
+    rNet: 0.3,
+    closedAt: new Date(jt0 + 29 * 3600000).toISOString(),
+    heldMinutes: 1440,
+  },
+]);
+check(
+  "resolve carries the marked-to-market flag onto the journal row",
+  journal.readJournal().entries.find((e) => e.id === expiryId).markedToMarket,
+  true
+);
+
 console.log(`\n${passed}/${passed + failed} passed`);
 process.exit(failed ? 1 : 0);
