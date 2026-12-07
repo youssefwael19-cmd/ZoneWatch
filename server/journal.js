@@ -20,6 +20,8 @@
 const path = require("path");
 const { writeJson } = require("./atomicWrite");
 const stateFiles = require("./stateFiles");
+const exposureMod = require("./exposure");
+const newsJoin = require("./newsjoin");
 
 const FILE = require("./stateDir").file("journal.json");
 const MAX_ENTRIES = 3000;
@@ -48,6 +50,16 @@ function groupOf(symbol) {
 /** Closed R after the broker, falling back to gross for rows scored before it. */
 function netOf(entry) {
   return Number(entry && entry.rNet != null ? entry.rNet : entry && entry.rMultiple) || 0;
+}
+
+/**
+ * The features a row was written with. A row without a `features` object — an
+ * old entry, or one restored from a partial file — used to make `summary()`
+ * throw and take the whole journal endpoint down with it. Every reader goes
+ * through this, so a missing feature is a gap, never a crash.
+ */
+function featuresOf(entry) {
+  return entry && entry.features && typeof entry.features === "object" ? entry.features : {};
 }
 
 /** The R the market gave, before the broker took its share. */
@@ -127,6 +139,10 @@ function record(signal, extras = {}) {
       zoneType: (signal.zone && signal.zone.type) || null,
       zoneTouches: Number.isFinite(signal.zone && signal.zone.touches) ? signal.zone.touches : null,
       zoneStrength: Number.isFinite(signal.zone && signal.zone.strength) ? signal.zone.strength : null,
+      // How far past the zone the entry already was, in R. Recorded at decision
+      // time so a chase filter can be priced against results later, not only
+      // applied and trusted.
+      chaseR: Number.isFinite(Number(signal.chaseR)) ? Number(signal.chaseR) : null,
       htfTrend: htf,
       htfAgrees: htf ? (side === "BUY" ? htf === "up" : htf === "down") : null,
       dailyBias: bias,
@@ -368,6 +384,69 @@ function concurrencyBook(entries) {
 }
 
 /**
+ * Did this trade share its time on the books with a position on the same side
+ * of the dollar? NZDJPY is not in an FX group with EURUSD, but a short-dollar
+ * book holding both is one directional bet. This is the same overlap test as
+ * `concurrencyBook`, grouped by currency exposure rather than by instrument.
+ */
+function usdBook(entries) {
+  const rows = entries
+    .map((e) => {
+      const start = new Date(e.at || 0).getTime();
+      const end = e.closedAt ? new Date(e.closedAt).getTime() : start + (Number(e.heldMinutes) || 0) * 60000;
+      return { e, start, end: Math.max(start, end), sign: exposureMod.usdSign(e.symbol, e.side) };
+    })
+    .filter((r) => r.sign !== 0);
+  const overlapped = new Set();
+  for (const a of rows) {
+    for (const b of rows) {
+      if (a === b || a.sign !== b.sign || a.e.symbol === b.e.symbol) continue;
+      if (a.start < b.end && b.start < a.end) {
+        overlapped.add(a.e);
+        overlapped.add(b.e);
+        break;
+      }
+    }
+  }
+  return bucket(rows.map((r) => r.e), (e) =>
+    overlapped.has(e) ? "held a same-dollar-direction partner" : "sole dollar exposure"
+  );
+}
+
+/**
+ * Can a 100-trade sample resolve +0.08R at t≥2?
+ *
+ * With the dispersion this book actually has, the standard error at n=100 is
+ * around 0.09R — the bar sits inside one standard error of its own sample. This
+ * reports the arithmetic. It does not change the gate: the bar, the trade count
+ * and the fold rule are exactly what they were.
+ */
+function gatePower(rows) {
+  const values = rows.map(netOf).filter((v) => Number.isFinite(v));
+  const n = values.length;
+  if (n < 2) return { n, sigmaR: null, seAt100: null, neededFor008: null, gateUnchanged: true };
+  const mean = values.reduce((a, b) => a + b, 0) / n;
+  const variance = values.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1);
+  const sigma = Math.sqrt(variance);
+  const seNow = sigma / Math.sqrt(n);
+  return {
+    n,
+    meanR: Number(mean.toFixed(3)),
+    sigmaR: Number(sigma.toFixed(3)),
+    seNow: Number(seNow.toFixed(3)),
+    tNow: seNow > 0 ? Number((mean / seNow).toFixed(2)) : null,
+    seAt100: Number((sigma / 10).toFixed(3)),
+    // What a two-sigma result would need to be at n=100, for comparison with
+    // the +0.08R the gate asks for.
+    detectableAt100: Number(((2 * sigma) / 10).toFixed(3)),
+    neededFor008: sigma > 0 ? Math.ceil(((2 * sigma) / 0.08) ** 2) : null,
+    targetR: 0.08,
+    gateUnchanged: true,
+    note: "arithmetic on the closed net R: the gate's bar and sample are unchanged, but a +0.08R bar cannot be resolved by 100 trades at this dispersion",
+  };
+}
+
+/**
  * Plain statistics, not a model: does the app do better when the daily bias
  * agrees, when the zone is fresh, in session, and so on. Every row carries its
  * own sample size so a two-trade "100% win rate" can be read as what it is.
@@ -388,6 +467,11 @@ function summary() {
   // right about a population the owner never traded.
   const deliveredClosed = closed.filter((e) => e.status === "sent");
   const unsentClosed = closed.filter((e) => e.status !== "sent");
+  // Time stops written before expiries were marked to market carry a fixed 0R
+  // that was never measured. Counting them in the expiry total would book a
+  // result the book does not have.
+  const expiredSent = sent.filter((e) => e.outcome === "expired");
+  const expiredMeasured = expiredSent.filter((e) => e.markedToMarket === true);
   const bookNetR = closed.reduce((a, e) => a + netOf(e), 0);
   const riskRows = closed.filter((e) =>
     Number.isFinite(Number(e.features && e.features.riskPercentActual))
@@ -427,13 +511,11 @@ function summary() {
     // Expiries are time stops: the position was closed at the market. They are
     // counted apart from wins and losses so the win rate keeps its meaning, but
     // their marked-to-market R is what the book actually paid.
-    expired: sent.filter((e) => e.outcome === "expired").length,
-    expiredR: Number(
-      sent
-        .filter((e) => e.outcome === "expired")
-        .reduce((a, e) => a + netOf(e), 0)
-        .toFixed(2)
-    ),
+    expired: expiredSent.length,
+    expiredR: Number(expiredMeasured.reduce((a, e) => a + netOf(e), 0).toFixed(2)),
+    // Old expiries with no marked-to-market reading. They are counted, named,
+    // and left out of every total rather than silently booked as 0R.
+    expiredLegacy: expiredSent.length - expiredMeasured.length,
     winrate: closed.length ? Number(((wins / closed.length) * 100).toFixed(1)) : null,
     // The headline is net of the broker: a 2R winner is not 2R once the spread
     // is paid. Gross travels beside it so the two are never confused.
@@ -449,14 +531,11 @@ function summary() {
       closed.reduce((a, e) => a + (grossOf(e) - netOf(e)), 0).toFixed(2)
     ),
     // Same sample plus the time stops, for a total that includes every exit.
-    expectancyAll: closed.length + sent.filter((e) => e.outcome === "expired").length
+    expectancyAll: closed.length + expiredMeasured.length
       ? Number(
           (
-            [...closed, ...sent.filter((e) => e.outcome === "expired")].reduce(
-              (a, e) => a + netOf(e),
-              0
-            ) /
-            (closed.length + sent.filter((e) => e.outcome === "expired").length)
+            [...closed, ...expiredMeasured].reduce((a, e) => a + netOf(e), 0) /
+            (closed.length + expiredMeasured.length)
           ).toFixed(2)
         )
       : null,
@@ -464,23 +543,23 @@ function summary() {
       .map(([reason, n]) => ({ reason, n }))
       .sort((a, b) => b.n - a.n),
     byDailyBiasAgreement: bucket(closed, (e) =>
-      e.features.dailyAgrees === true ? "daily bias agrees" : e.features.dailyAgrees === false ? "daily bias against" : null
+      featuresOf(e).dailyAgrees === true ? "daily bias agrees" : featuresOf(e).dailyAgrees === false ? "daily bias against" : null
     ),
     byHtfAgreement: bucket(closed, (e) =>
-      e.features.htfAgrees === true ? "1h trend agrees" : e.features.htfAgrees === false ? "1h trend against" : null
+      featuresOf(e).htfAgrees === true ? "1h trend agrees" : featuresOf(e).htfAgrees === false ? "1h trend against" : null
     ),
     byZoneFreshness: bucket(closed, (e) => {
-      const t = e.features.zoneTouches;
+      const t = featuresOf(e).zoneTouches;
       if (!Number.isFinite(t)) return null;
       return t <= 1 ? "fresh zone (0-1 touches)" : "tested zone (2+)";
     }),
-    bySession: bucket(closed, (e) => e.features.session),
+    bySession: bucket(closed, (e) => featuresOf(e).session),
     // Is the score the app puts on a setup real? Compare the confluence it
     // counted with what actually happened. No model, no recalibration — just
     // the honest pairing of stated quality and result.
     byConfluence: bucket(closed, (e) => {
-      const score = e.features.confluenceScore;
-      const total = e.features.confluenceTotal;
+      const score = featuresOf(e).confluenceScore;
+      const total = featuresOf(e).confluenceTotal;
       if (!Number.isFinite(score) || !Number.isFinite(total) || !total) return null;
       // The session point is reported but no longer scores, so a new row is out
       // of 4 and a legacy row out of 5. Each is bucketed against its own total
@@ -490,15 +569,15 @@ function summary() {
       }
       return score >= 3 ? "3-4 of 4 checks" : score === 2 ? "2 of 4 checks" : "0-1 of 4 checks";
     }),
-    byCondition: bucket(closed, (e) => e.features.regime),
+    byCondition: bucket(closed, (e) => featuresOf(e).regime),
     // Did the half-size trades behave like half-size trades should? Entries
     // logged before the multiplier existed were full size, hence the default.
     bySize: bucket(closed, (e) => {
-      const source = e.features.proofSource;
+      const source = featuresOf(e).proofSource;
       if (source === "exploration") return "exploration size (unproven, gathering evidence)";
       if (source === "live") return "half size (market's own live book)";
       if (source === "adjacent") return "half size (proof from the next-door condition)";
-      return Number(e.features.riskMultiplier) > 0 && Number(e.features.riskMultiplier) < 1
+      return Number(featuresOf(e).riskMultiplier) > 0 && Number(featuresOf(e).riskMultiplier) < 1
         ? "reduced size (reason not recorded)"
         : "full size";
     }),
@@ -518,6 +597,8 @@ function summary() {
     ),
     // Was the second slot a second bet, or the same one twice?
     byConcurrency: concurrencyBook(closed),
+    // The coarser version: two different pairs on the same side of the dollar.
+    byUsdExposure: usdBook(closed),
     // Losses by their path: an entry problem and an exit problem need
     // different fixes, and the features cannot tell them apart.
     byLossPath: bucket(
@@ -561,6 +642,11 @@ function summary() {
       .map((row) => ({ ...row, shrunkExpectancy: Number((row.totalR / (row.n + 10)).toFixed(3)) }))
       .sort((a, b) => b.shrunkExpectancy - a.shrunkExpectancy)
       .map((row, i) => ({ rank: i + 1, ...row })),
+    // Was any of this near a high-impact release? A join, not a filter.
+    news: newsJoin.correlate({ trades: closed }),
+    // What the sample can and cannot resolve. Read-only arithmetic; the gate
+    // itself is untouched.
+    gatePower: gatePower(closed),
     recent: [...entries].slice(-8).reverse(),
     note:
       "Every count here is a live record of what the app actually sent. Nothing is simulated, and small samples say nothing — read the n column first.",

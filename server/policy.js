@@ -18,7 +18,7 @@
  * Bump this when a guard is added, removed or switched by default — not when
  * it is merely available and off.
  */
-const POLICY_VERSION = 2;
+const POLICY_VERSION = 3;
 
 const POLICIES = [
   {
@@ -45,6 +45,16 @@ const POLICIES = [
     id: "observed-cost",
     note: "a tracked signal is charged the spread it saw at entry, not the quote at exit",
     since: 2,
+  },
+  {
+    id: "exploration-cap",
+    note: "at most one exploration position open at a time (0 disables the cap)",
+    since: 3,
+  },
+  {
+    id: "sell-partial-level",
+    note: "a short's partial is taken at its own +1R, below the entry, not above it",
+    since: 3,
   },
 ];
 

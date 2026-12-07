@@ -192,6 +192,10 @@ function pathOutcome(s, bars, openedAtMs, opts = {}) {
   // path is replayed under the old rule, which is the counterfactual the audit
   // compares against — never the number the signal is scored by.
   const withPartial = opts.partial !== false;
+  // The break-even step of the ladder is the audit's dial, never the scoring's:
+  // the live call passes nothing, so `breakeven` stays true here.
+  const breakevenOn = opts.breakeven !== false;
+  let breakevenUsed = false;
   const rules = stopsMod.partialRules(opts);
   let partialTaken = false;
   let bankedR = 0;
@@ -230,6 +234,7 @@ function pathOutcome(s, bars, openedAtMs, opts = {}) {
         mfeR: roundR(peakR),
         maeR: roundR(Math.min(troughR, stopR, 0)),
         targetHit: false,
+        breakevenUsed,
         first1RAt,
         firstHalfDownAt,
         firstHalfUpAt,
@@ -251,6 +256,7 @@ function pathOutcome(s, bars, openedAtMs, opts = {}) {
         mfeR: roundR(Math.max(peakR, targetR || 0)),
         maeR: roundR(Math.min(troughR, 0)),
         targetHit: true,
+        breakevenUsed,
         // A bar that reaches the target crossed +1R too, even if the high was
         // only sampled once in that bar. The delay is the same bar's close.
         first1RAt: first1RAt == null ? at : first1RAt,
@@ -270,8 +276,16 @@ function pathOutcome(s, bars, openedAtMs, opts = {}) {
       if (first1RAt == null && peakR >= 1) first1RAt = at;
       if (firstHalfDownAt == null && troughR <= -0.5) firstHalfDownAt = at;
       if (firstHalfUpAt == null && peakR >= 0.5) firstHalfUpAt = at;
+      if (peakR >= stopsMod.BREAKEVEN_AT_R) breakevenUsed = true;
       if (peakR >= rules.atR) bank();
-      const next = stopsMod.protect({ side: s.side, entry, stop, peakR, initialStop: openedWith });
+      const next = stopsMod.protect({
+        side: s.side,
+        entry,
+        stop,
+        peakR,
+        initialStop: openedWith,
+        breakeven: breakevenOn,
+      });
       if (next !== stop) trailed = true;
       stop = next;
     }
@@ -283,6 +297,7 @@ function pathOutcome(s, bars, openedAtMs, opts = {}) {
     mfeR: roundR(peakR),
     maeR: roundR(Math.min(troughR, 0)),
     targetHit: false,
+    breakevenUsed,
     trailed,
     first1RAt,
     firstHalfDownAt,
@@ -320,6 +335,20 @@ function fixedPath(s, bars, openedAtMs) {
     if (hitTarget) return { outcome: "win", exit: s.target, barAt: at, r: roundR(targetR) };
   }
   return null;
+}
+
+/**
+ * The R a replayed path paid, in the same units the live score uses: the part
+ * still open at the exit plus whatever was banked at +1R. Used only for the
+ * audit's counterfactual pairs, never for the signal's own score.
+ */
+function pathR(s, path, entry, risk) {
+  if (!path || !Number.isFinite(Number(path.exit)) || !(risk > 0)) return null;
+  const openLeg =
+    ((s.side === "BUY" ? Number(path.exit) - entry : entry - Number(path.exit)) / risk) *
+    (Number.isFinite(Number(path.weight)) ? Number(path.weight) : 1);
+  const banked = Number.isFinite(Number(path.bankedR)) ? Number(path.bankedR) : 0;
+  return Number((openLeg + banked).toFixed(2));
 }
 
 /**
@@ -401,6 +430,18 @@ function update(priceBySymbol, now = Date.now(), options = {}) {
     // The same trade with the stop left at its opening level. Only used for the
     // audit; it can never change how this signal is scored.
     const fixed = path ? fixedPath(s, bars, openedAtMs) : null;
+    // The same path with the break-even step removed: the trail above 1.5R still
+    // runs, the stop just no longer jumps to entry at 1R. That is the pair that
+    // says what the break-even rule was worth — the trail's own pair already
+    // exists (`noTrailR`) and measures something else.
+    const noBreakevenPath = bars
+      ? pathOutcome(s, bars, openedAtMs, {
+          partial: withPartial,
+          partialFraction: partialRules.fraction,
+          partialAtR: partialRules.atR,
+          breakeven: false,
+        })
+      : null;
 
     if (path && path.outcome) {
       outcome = path.outcome;
@@ -463,7 +504,8 @@ function update(priceBySymbol, now = Date.now(), options = {}) {
       // would otherwise be charged a spread it never crossed.
       const observed = Number(s.spreadUnits);
       const hasObserved = Number.isFinite(observed) && observed > 0;
-      const spread = hasObserved ? observed : costsMod.spreadInfo(s.symbol, costConfig).units;
+      const modelSpread = costsMod.spreadInfo(s.symbol, costConfig).units;
+      const spread = hasObserved ? observed : modelSpread;
       const costSource = hasObserved ? "observed-at-entry" : "model-at-close";
       const costR =
         risk > 0 && Number.isFinite(Number(spread)) ? Number((Number(spread) / risk).toFixed(4)) : null;
@@ -487,6 +529,9 @@ function update(priceBySymbol, now = Date.now(), options = {}) {
                 ? -1
                 : 0;
       const rNet = costR != null && rMultiple != null ? Number((rMultiple - costR).toFixed(2)) : null;
+      // What the same path would have paid with no break-even step. Same partial
+      // rule, same bars, one rule different.
+      const noBreakevenR = pathR(s, noBreakevenPath, entry, risk);
       // Excursion at the closing price, for the price-based fallback where no
       // candle path was available. It is a one-point measurement, not a path.
       const runningR =
@@ -532,6 +577,13 @@ function update(priceBySymbol, now = Date.now(), options = {}) {
         // the bars seen, in which case there is no honest pair to compare.
         noTrailOutcome: fixed ? fixed.outcome : null,
         noTrailR: fixed && Number.isFinite(fixed.r) ? fixed.r : null,
+        // The break-even pair. Null when the alternative path never resolved.
+        noBreakevenR,
+        breakevenUsed: Boolean(path && path.breakevenUsed),
+        // The modelled spread this row would have been charged, kept beside the
+        // observed one so the cost model can be checked against reality instead
+        // of only being used.
+        spreadModelUnits: Number.isFinite(Number(modelSpread)) ? Number(modelSpread) : null,
         // Path order, not just the extremes: did it go half an R against
         // before it ever gave half an R back?
         adverseHalfBeforeOneR:
@@ -663,6 +715,20 @@ function exitAudit(state = load()) {
   const partialPaired = partialRows.filter((h) => hasNumber(h.rFullNoPartial) && hasNumber(h.rMultiple));
   const partialActualR = Number(partialPaired.reduce((a, h) => a + Number(h.rMultiple), 0).toFixed(2));
   const partialFullR = Number(partialPaired.reduce((a, h) => a + Number(h.rFullNoPartial), 0).toFixed(2));
+  // What the break-even step of the ladder was worth. Paired: the same path
+  // with the trail still running but the stop left below entry until 1.5R. The
+  // trail's pair (`noTrailR`) cannot answer this, because it removes both
+  // steps at once.
+  const breakevenPairs = measured.filter(
+    (h) => hasNumber(h.noBreakevenR) && hasNumber(h.rMultiple)
+  );
+  const breakevenActualR = Number(
+    breakevenPairs.reduce((a, h) => a + Number(h.rMultiple), 0).toFixed(2)
+  );
+  const breakevenOffR = Number(
+    breakevenPairs.reduce((a, h) => a + Number(h.noBreakevenR), 0).toFixed(2)
+  );
+
   // The broker is paid either way; this says what is left after the spread, in
   // the same R the rest of the page reports.
   const netR = measured.filter((h) => hasNumber(h.rNet)).reduce((a, h) => a + Number(h.rNet), 0);
@@ -726,6 +792,33 @@ function exitAudit(state = load()) {
   );
   const projectedDelta = projectedRows.reduce((a, h) => a + 0.5 * (1 - Number(h.rMultiple)), 0);
 
+  // How long the trade lived, and what each length of life paid. The average
+  // held time says nothing about whether the edge decays; this does.
+  const holdBuckets = [
+    { label: "under 30 min", max: 30 },
+    { label: "30-60 min", max: 60 },
+    { label: "1-2 hours", max: 120 },
+    { label: "2-4 hours", max: 240 },
+    { label: "4-8 hours", max: 480 },
+    { label: "8 hours and up", max: Infinity },
+  ];
+  const holdCurve = holdBuckets.map((b, i) => {
+    const lower = i === 0 ? -Infinity : holdBuckets[i - 1].max;
+    const rows = measured.filter((h) => {
+      const m = Number(h.heldMinutes);
+      return Number.isFinite(m) && m > lower && m <= b.max;
+    });
+    const total = rows.reduce((a, h) => a + (hasNumber(h.rNet) ? Number(h.rNet) : Number(h.rMultiple)), 0);
+    const wins = rows.filter((h) => h.outcome === "win").length;
+    return {
+      label: b.label,
+      n: rows.length,
+      totalR: Number(total.toFixed(2)),
+      avgR: rows.length ? Number((total / rows.length).toFixed(3)) : null,
+      winrate: rows.length ? Number(((wins / rows.length) * 100).toFixed(1)) : null,
+    };
+  });
+
   const driftRows = measured.filter((h) => hasNumber(h.drift5mR));
   const avgOf = (values) =>
     values.length ? Number((values.reduce((a, b) => a + b, 0) / values.length).toFixed(2)) : null;
@@ -736,6 +829,25 @@ function exitAudit(state = load()) {
       driftRows.map((h) => Number(h.drift15mR)).filter((v) => Number.isFinite(v))
     ),
     chased: driftRows.filter((h) => Number(h.drift5mR) <= -0.1).length,
+    // Does the drift separate the results? Three buckets, net R, sample sizes
+    // attached: if the chased bucket is not negative, the entry-timing story is
+    // wrong and no chase filter is justified.
+    expectancy: [
+      { label: "chased (≤ −0.1R)", test: (v) => v <= -0.1 },
+      { label: "flat (−0.1 to +0.1R)", test: (v) => v > -0.1 && v < 0.1 },
+      { label: "with the trade (≥ +0.1R)", test: (v) => v >= 0.1 },
+    ].map((b) => {
+      const rows = driftRows.filter((h) => b.test(Number(h.drift5mR)));
+      const total = rows.reduce((a, h) => a + (hasNumber(h.rNet) ? Number(h.rNet) : Number(h.rMultiple)), 0);
+      const wins = rows.filter((h) => h.outcome === "win").length;
+      return {
+        label: b.label,
+        n: rows.length,
+        totalR: Number(total.toFixed(2)),
+        avgR: rows.length ? Number((total / rows.length).toFixed(3)) : null,
+        winrate: rows.length ? Number(((wins / rows.length) * 100).toFixed(1)) : null,
+      };
+    }),
     note: "drift is the move in R from the signal price to the close five (and fifteen) minutes later; negative means price was already leaving",
   };
 
@@ -781,6 +893,15 @@ function exitAudit(state = load()) {
       },
     },
     lossPath,
+    breakeven: {
+      pairs: breakevenPairs.length,
+      engaged: breakevenPairs.filter((h) => h.breakevenUsed === true).length,
+      actualR: breakevenActualR,
+      noBreakevenR: breakevenOffR,
+      deltaR: Number((breakevenActualR - breakevenOffR).toFixed(2)),
+      note: "paired on the same bars: the stop left below entry until 1.5R instead of moving to break-even at 1R",
+    },
+    holdCurve,
     stops,
     lateness,
     cost: {
@@ -798,6 +919,29 @@ function exitAudit(state = load()) {
       netR: Number(netR.toFixed(2)),
       observedSpreadRows: measured.filter((h) => h.costSource === "observed-at-entry").length,
       modelledSpreadRows: measured.filter((h) => h.costSource === "model-at-close").length,
+      // Does the model agree with the quotes the app actually saw? Without this,
+      // every net R figure is the model grading its own homework.
+      observedVsModel: (() => {
+        const rows = measured.filter(
+          (h) =>
+            hasNumber(h.spreadUnits) &&
+            hasNumber(h.spreadModelUnits) &&
+            Number(h.spreadModelUnits) > 0 &&
+            Number(h.spreadUnits) > 0
+        );
+        if (!rows.length) {
+          return { n: 0, avgObserved: null, avgModel: null, ratio: null, note: "no row has both an observed and a modelled spread yet" };
+        }
+        const observed = rows.reduce((a, h) => a + Number(h.spreadUnits), 0) / rows.length;
+        const modelled = rows.reduce((a, h) => a + Number(h.spreadModelUnits), 0) / rows.length;
+        return {
+          n: rows.length,
+          avgObserved: Number(observed.toFixed(6)),
+          avgModel: Number(modelled.toFixed(6)),
+          ratio: modelled > 0 ? Number((observed / modelled).toFixed(2)) : null,
+          note: "ratio above 1 means the book was charged less than the model would have charged; below 1 means net R is optimistic",
+        };
+      })(),
     },
   };
 }

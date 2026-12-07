@@ -48,6 +48,8 @@ const auditMod = require("./audit");
 const journal = require("./journal");
 const refusalsMod = require("./refusals");
 const spreadstats = require("./spreadstats");
+const shadowledger = require("./shadowledger");
+const replayMod = require("./replay");
 const policyMod = require("./policy");
 const botNotes = require("./botjournal");
 const locksMod = require("./locks");
@@ -1252,6 +1254,48 @@ async function buildSnapshot() {
 
     const execCfg = settings.getExecConfig();
 
+    // A setup whose price has already left the zone is a chase, not an entry at
+    // the level. Off at zero: the exit audit's drift buckets are what would
+    // justify a threshold, and they have not separated anything yet.
+    const chaseR = Number(signal.chaseR);
+    const maxChase = Number(execCfg.maxChaseR);
+    if (maxChase > 0 && Number.isFinite(chaseR) && chaseR > maxChase) {
+      const reason = `chased the entry: price is already ${chaseR.toFixed(2)}R past the zone (limit ${maxChase}R)`;
+      learning.noteSuppressed(signal, { reason });
+      recordDecision(signal, {
+        status: "held",
+        heldReason: reason,
+        regime: null,
+        newsNear: Boolean(blackout && blackout.active),
+      });
+      gateHeldSignals.push({ signal, reason, condition: null });
+      continue;
+    }
+
+    // The spread is a fixed cost in price, so in R it grows as the target
+    // shrinks. Off at zero: the number that would set it is an observed bid/ask
+    // spread, and the book does not have one yet.
+    const edge = costsMod.edgeGuard({
+      symbol: signal.symbol,
+      entry: signal.entry,
+      stop: signal.stop,
+      target: signal.target,
+      config: execCfg,
+      live: executor.liveSpreads(),
+    });
+    if (edge.blocked) {
+      const reason = edge.reason;
+      learning.noteSuppressed(signal, { reason });
+      recordDecision(signal, {
+        status: "held",
+        heldReason: reason,
+        regime: null,
+        newsNear: Boolean(blackout && blackout.active),
+      });
+      gateHeldSignals.push({ signal, reason, condition: null });
+      continue;
+    }
+
     // Trading against the daily bias has been the account's clearest leak: 21
     // closed signals at 19% wins and −0.28R each, against 18 agreeing ones at
     // 38.9% and +0.13R. The filter is hard, and its refusals are journaled and
@@ -2440,6 +2484,7 @@ app.post("/api/tv/webhook", async (req, res) => {
  */
 app.get("/api/journal", (_req, res) => {
   const prices = priceMapNow();
+  const audit = tracker.exitAudit();
   res.json({
     ok: true,
     ...journal.summary(),
@@ -2453,7 +2498,16 @@ app.get("/api/journal", (_req, res) => {
     }),
     // What the closed signals did on the way to their exit. Measurement only:
     // nothing here changes a signal, a stop or an order.
-    exit: tracker.exitAudit(),
+    exit: audit,
+    // Every candidate rule change, with the sample and pass mark fixed before
+    // its data. `pending` is not evidence either way.
+    experiments: shadowledger.report({
+      table: refusalsMod.table({
+        journal: journal.readJournal().entries,
+        shadow: (shadowMod.readState() || {}).closed || [],
+      }).rows,
+      audit,
+    }),
     // Which execution policy produced these rows, separately from the rule list
     // (`LAB_RULES_VERSION`) that produced the measurements.
     policy: policyMod.describe(),
@@ -2472,6 +2526,66 @@ app.get("/api/refusals", (_req, res) => {
         journal: journal.readJournal().entries,
         shadow: (shadowMod.readState() || {}).closed || [],
       }),
+    });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+/* ------------------------------------------------------------------ *
+ * Bar replays: what a different exit would have paid, on the bars the trade
+ * actually lived through. Both arms are walked, so the answer prices the
+ * winners a tighter stop would have destroyed as well as the losers it saves.
+ * Read-only; nothing here touches a signal, a stop or an order.
+ * ------------------------------------------------------------------ */
+
+async function barsForClosedRows(rows, limit) {
+  const plan = timeframes.plan();
+  const tickers = new Map(market.instrumentList().map((i) => [i.symbol, i.candleSymbol]));
+  const closed = (rows || []).filter((h) => h && h.outcome).slice(-limit);
+  const bars = new Map();
+  for (const symbol of new Set(closed.map((r) => r.symbol))) {
+    const ticker = tickers.get(symbol);
+    if (!ticker) continue;
+    try {
+      bars.set(symbol, await candlesMod.getCandles(ticker, plan.timeframe, plan.entryRange || "5d"));
+    } catch {
+      // A market whose feed is down is reported as skipped, not as a zero.
+    }
+  }
+  return { rows: closed, barsFor: (symbol) => bars.get(symbol) || null };
+}
+
+app.get("/api/replay/stops", async (req, res) => {
+  try {
+    const multiple = Math.min(1, Math.max(0.2, Number(req.query.multiple) || 0.5));
+    const limit = Math.min(60, Math.max(5, Number(req.query.limit) || 40));
+    const src = await barsForClosedRows(tracker.load().history, limit);
+    res.json({
+      ok: true,
+      ...replayMod.study({ rows: src.rows, barsFor: src.barsFor, multiple }),
+    });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.get("/api/experiments", async (_req, res) => {
+  try {
+    const audit = tracker.exitAudit();
+    const src = await barsForClosedRows(tracker.load().history, 40);
+    const geometry = replayMod.study({ rows: src.rows, barsFor: src.barsFor, multiple: 0.5 });
+    res.json({
+      ok: true,
+      ...shadowledger.report({
+        table: refusalsMod.table({
+          journal: journal.readJournal().entries,
+          shadow: (shadowMod.readState() || {}).closed || [],
+        }).rows,
+        audit,
+        extra: { halfRStopReplay: geometry },
+      }),
+      geometry,
     });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });

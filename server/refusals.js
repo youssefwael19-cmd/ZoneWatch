@@ -19,10 +19,13 @@ const RULES = [
   { id: "daily bias", test: /daily bias/i },
   { id: "spread guard", test: /spread guard/i },
   { id: "thin stop", test: /stop too tight/i },
+  { id: "thin edge", test: /inside .*round-trip cost|edge too small/i },
+  { id: "chased entry", test: /chased the entry|already left the zone/i },
   { id: "chop", test: /ranging-volatile|scalp setup refused/i },
   { id: "no confirmation", test: /waiting for a reaction/i },
   { id: "exploration (shadow)", test: /exploration is priced/i },
   { id: "capacity", test: /already holding|free margin|not enough/i },
+  { id: "exploration cap", test: /exploration cap/i },
 ];
 
 function category(reason) {

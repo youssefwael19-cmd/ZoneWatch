@@ -54,6 +54,17 @@ function protectedR(peakR) {
 }
 
 /**
+ * What the stop protects once the trail starts, with no break-even step.
+ * Identical to `protectedR` above 1.5R; below it the trade keeps its original
+ * stop instead of moving to entry at 1R.
+ */
+function trailOnlyR(peakR) {
+  const peak = Number(peakR);
+  if (!Number.isFinite(peak) || peak < LOCK_FROM_R) return -1;
+  return Number((peak - KEEP_R).toFixed(4));
+}
+
+/**
  * The stop this trade should be holding.
  *
  * @param {object} o
@@ -67,11 +78,15 @@ function protectedR(peakR) {
  *   break-even instead of letting it trail the rest of the move.
  * @returns {number} the stop to hold now — never worse than the one passed in
  */
-function protect({ side, entry, stop, peakR, initialStop }) {
+function protect({ side, entry, stop, peakR, initialStop, breakeven = true }) {
   const openedWith = Number(initialStop == null ? stop : initialStop);
   const risk = Math.abs(Number(entry) - openedWith);
   if (!(risk > 0)) return stop;
-  const keep = protectedR(peakR);
+  // `breakeven: false` keeps the trail but drops the step that moves the stop
+  // to entry at +1R. That is the audit's counterfactual: same ladder, one rule
+  // missing, so what the break-even step was worth can be measured instead of
+  // assumed.
+  const keep = breakeven === false ? trailOnlyR(peakR) : protectedR(peakR);
   if (keep < 0) return stop;
   const locked = side === "BUY" ? entry + keep * risk : entry - keep * risk;
   // The stop only moves forwards. A trailing rule that could give capital back
@@ -127,12 +142,16 @@ function advance({ side, entry, initialStop, stop, peak, price }) {
  * the partial is a resting limit — booking it at a better price than it could
  * have filled at would flatter every result.
  */
-function partialLevel({ entry, initialStop, atR = PARTIAL_AT_R }) {
+function partialLevel({ entry, initialStop, atR = PARTIAL_AT_R, side = "BUY" }) {
   const e = Number(entry);
   const risk = Math.abs(e - Number(initialStop));
   if (!(risk > 0) || !Number.isFinite(e)) return null;
   const level = Number(atR);
-  return e + risk * (Number.isFinite(level) && level > 0 ? level : PARTIAL_AT_R);
+  const distance = risk * (Number.isFinite(level) && level > 0 ? level : PARTIAL_AT_R);
+  // Direction matters. A sell's +1R level is *below* the entry, so the old
+  // unconditional `entry + risk` asked the executor to bank half a short at a
+  // price it could only reach after losing a full R.
+  return side === "SELL" ? e - distance : e + distance;
 }
 
 /**
@@ -170,6 +189,7 @@ module.exports = {
   protect,
   advance,
   protectedR,
+  trailOnlyR,
   partialLevel,
   partialRules,
   partialActive,

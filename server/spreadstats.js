@@ -20,8 +20,8 @@
  * does not need to be on disk that often.
  */
 
+const fs = require("fs");
 const { writeJson } = require("./atomicWrite");
-const stateFiles = require("./stateFiles");
 const stateDir = require("./stateDir");
 
 const FILE = stateDir.file("spreadsamples.json");
@@ -35,7 +35,10 @@ let lastWrite = 0;
 function load() {
   if (cache) return cache;
   try {
-    const raw = stateFiles.text("spreadsamples.json").trim();
+    // Read directly, not through stateFiles: this file is not one of the ten
+    // bundled members, and `text()` throws for a non-member. Swallowed by the
+    // catch below, that made every restart start from no samples at all.
+    const raw = fs.readFileSync(FILE, "utf-8").trim();
     const parsed = raw ? JSON.parse(raw) : null;
     cache =
       parsed && typeof parsed === "object"

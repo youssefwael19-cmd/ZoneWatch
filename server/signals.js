@@ -247,6 +247,16 @@ function evaluateSignal({
   const rewardR = Number.isFinite(Number(targetR)) && Number(targetR) > 0 ? Number(targetR) : 2;
   const target =
     side === "BUY" ? price + riskPerUnit * rewardR : price - riskPerUnit * rewardR;
+  // How far past the zone the entry already is, in R. Zero or negative means
+  // price is still at the level; positive means the setup is being chased.
+  // The drift measurement prices what chasing costs; this is the number a
+  // filter would read, and it is recorded whether or not one is switched on.
+  const chaseR =
+    riskPerUnit > 0
+      ? Number(
+          (((side === "BUY" ? price - zone.high : zone.low - price) / riskPerUnit)).toFixed(3)
+        )
+      : null;
 
   return {
     symbol,
@@ -260,6 +270,7 @@ function evaluateSignal({
     price,
     zone: { type: zone.type, low: zone.low, high: zone.high, label: zone.label, source: zone.source || "manual" },
     entry: Number(price.toFixed(decimals)),
+    chaseR,
     stop: Number(stop.toFixed(decimals)),
     target: Number(target.toFixed(decimals)),
     riskReward: rewardR,

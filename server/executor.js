@@ -35,6 +35,7 @@ const { writeJson } = require("./atomicWrite");
 const cycleCache = require("./cycleCache");
 const stateFiles = require("./stateFiles");
 const settings = require("./settings");
+const exposureMod = require("./exposure");
 const costsMod = require("./costs");
 const spreadstats = require("./spreadstats");
 const market = require("./market");
@@ -324,6 +325,16 @@ function refusal(signal, state, priceBySymbol) {
   if (state.open.length >= (config.maxPositions || 2)) {
     return `already holding ${state.open.length} position(s)`;
   }
+  // The exploration lane is there to produce evidence, not to hold positions.
+  // It lost 0.25R over 19 paper trades while it was unlimited, so the cap is
+  // one at a time; zero means no cap.
+  const exploreCap = Math.round(Number(config.maxOpenExploration) || 0);
+  if (exploreCap > 0 && signal.proofSource === "exploration") {
+    const explorationOpen = state.open.filter((p) => p.proofSource === "exploration").length;
+    if (explorationOpen >= exploreCap) {
+      return `exploration cap: ${explorationOpen} exploration position(s) already open (cap ${exploreCap})`;
+    }
+  }
   if (state.open.some((p) => p.symbol === signal.symbol)) {
     return `already holding ${signal.symbol}`;
   }
@@ -529,6 +540,21 @@ async function place(signal, priceBySymbol) {
   if (size.refused) return { ok: false, reason: size.refused, mode: config.mode };
 
   const signalEntry = Number(signal.entry ?? signal.price);
+
+  // Risk on one side of the dollar, once the size is known. The two-slot limit
+  // counts positions; this counts what the positions add up to. Off at zero.
+  const usdCap = exposureMod.capBreach({
+    open: state.open,
+    symbol: signal.symbol,
+    side: signal.side,
+    riskMoney: size.riskMoney,
+    equity: equityNow,
+    config,
+  });
+  if (usdCap.blocked) {
+    return { ok: false, reason: usdCap.reason, mode: config.mode };
+  }
+
   // Margin is reserved before the order exists. Only paper enforces it: with a
   // real broker the broker's own free margin decides, and refusing on our
   // approximation could block a trade the account could actually hold.
@@ -585,6 +611,9 @@ async function place(signal, priceBySymbol) {
     condition: (signal.gate && signal.gate.condition) || null,
     family: (signal.gate && signal.gate.verdict && signal.gate.verdict.family) || null,
     source: signal.source || "zone-watch",
+    // Which lane opened this: proven, adjacent, live or exploration. The
+    // exploration cap and the journal's lane split both read it.
+    proofSource: signal.proofSource || null,
     // Kept so a re-entry can be compared with the zone that stopped it out,
     // and so a position's own cost can be traced to the quote it paid.
     zone: signal.zone || null,
@@ -970,7 +999,11 @@ function takePartial(state, pos) {
   const lots = Number(pos.lots);
   const part = Number((lots * stopsMod.PARTIAL_FRACTION).toFixed(4));
   if (!(part > 0) || part >= lots) return null;
-  const level = stopsMod.partialLevel({ entry: pos.entry, initialStop: pos.initialStop ?? pos.stop });
+  const level = stopsMod.partialLevel({
+    entry: pos.entry,
+    initialStop: pos.initialStop ?? pos.stop,
+    side: pos.side,
+  });
   if (!Number.isFinite(level)) return null;
 
   const share = part / lots;
@@ -1101,12 +1134,17 @@ function mark(priceBySymbol) {
 
       // A day is the horizon the signal was measured on. Past it the setup is
       // no longer the one that was taken, and the position is holding one of the
-      // two slots a live setup could use.
+      // two slots a live setup could use. `maxHoldMinutes` can tighten it
+      // further; zero leaves the daily horizon in charge.
       const maxHoldMs = Number(config.maxHoldHours) > 0 ? Number(config.maxHoldHours) * 3600000 : 0;
+      const capMinutes = Number(config.maxHoldMinutes);
+      const capMs = Number.isFinite(capMinutes) && capMinutes > 0 ? capMinutes * 60000 : 0;
+      const holdMs = capMs > 0 ? (maxHoldMs > 0 ? Math.min(maxHoldMs, capMs) : capMs) : maxHoldMs;
       const heldMs = Date.now() - new Date(pos.openedAt || 0).getTime();
-      if (maxHoldMs > 0 && Number.isFinite(heldMs) && heldMs > maxHoldMs) {
+      if (holdMs > 0 && Number.isFinite(heldMs) && heldMs > holdMs) {
+        const label = capMs > 0 && (maxHoldMs <= 0 || capMs <= maxHoldMs) ? `${Math.round(capMs / 60000)}m` : `${config.maxHoldHours}h`;
         closed.push(
-          settle(state, pos, price, null, `time stop: held past ${config.maxHoldHours}h`, {
+          settle(state, pos, price, null, `time stop: held past ${label}`, {
             closeReason: "time stop",
             fillModel: "time-stop-market",
           })

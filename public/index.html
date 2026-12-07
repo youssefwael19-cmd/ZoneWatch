@@ -788,6 +788,7 @@
         here changes how a signal is traded.
       </p>
       <div id="exitAudit" class="hint">No closed signals measured yet.</div>
+      <div id="experiments" class="hint" style="margin-top:10px"></div>
     </div>
   </section>
 
@@ -2195,6 +2196,53 @@ function journalSection(title, rows) {
   return `<tr><td colspan="4" style="padding-top:12px;font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:#5d728a">${title}</td></tr>` + body;
 }
 
+/**
+ * The measurements added under the exit audit: the break-even pair, the hold
+ * curve, the drift buckets, model-vs-observed cost, and what the sample can
+ * resolve. Every number already exists on /api/journal; this only prints it.
+ */
+function evidenceHtml(d) {
+  const r = (n) => `${Number(n) > 0 ? "+" : ""}${Number(n || 0).toFixed(2)}R`;
+  const ea = d.exit || {};
+  const out = [];
+  const be = ea.breakeven;
+  if (be && be.pairs) {
+    out.push(
+      `Break-even stop: paired on <strong>${be.pairs}</strong> trades (moved on ${be.engaged}), worth <strong>${r(be.deltaR)}</strong> ` +
+        `(${r(be.actualR)} with it vs ${r(be.noBreakevenR)} without).`
+    );
+  }
+  if (Array.isArray(ea.holdCurve)) {
+    const curve = ea.holdCurve.filter((b) => b.n > 0);
+    if (curve.length > 1) {
+      out.push(
+        `Hold time: ${curve.map((b) => `${b.label} <strong>${b.n}</strong> @ <strong>${r(b.avgR)}</strong>`).join(" · ")}.`
+      );
+    }
+  }
+  const buckets = ea.lateness && Array.isArray(ea.lateness.expectancy) ? ea.lateness.expectancy : [];
+  const withData = buckets.filter((b) => b.n > 0);
+  if (withData.length) {
+    out.push(
+      `Drift five minutes after the signal: ${withData.map((b) => `${b.label} <strong>${b.n}</strong> @ <strong>${r(b.avgR)}</strong>`).join(" · ")}.`
+    );
+  }
+  const ovm = ea.cost && ea.cost.observedVsModel;
+  if (ovm && ovm.n) {
+    out.push(
+      `Cost model check: observed spread <strong>${ovm.avgObserved}</strong> vs modelled <strong>${ovm.avgModel}</strong> over <strong>${ovm.n}</strong> rows (ratio ${ovm.ratio}).`
+    );
+  }
+  const gp = d.gatePower;
+  if (gp && gp.n > 1) {
+    out.push(
+      `Sample power: σ <strong>${gp.sigmaR}R</strong> per trade, standard error <strong>${gp.seAt100}R</strong> at 100 trades — ` +
+        `a +0.08R result needs about <strong>${gp.neededFor008}</strong> trades to reach t=2. The gate itself is unchanged.`
+    );
+  }
+  return out.length ? `<div style="margin-top:6px">${out.join("<br>")}</div>` : "";
+}
+
 async function loadBreakEven(attempt = 0) {
   const table = document.getElementById("beTable");
   const note = document.getElementById("beNote");
@@ -2574,6 +2622,35 @@ async function loadJournal() {
       }
     }
 
+    // What the new measurements say, under the existing exit audit: the
+    // break-even pair, the hold curve, whether drift separates the results, how
+    // the modelled cost compares with the observed one, and what a 100-trade
+    // sample can actually resolve.
+    if (exitEl) exitEl.innerHTML += evidenceHtml(d);
+
+    const expEl = document.getElementById("experiments");
+    if (expEl) {
+      const ex = d.experiments;
+      if (!ex || !ex.rows) {
+        expEl.innerHTML = "";
+      } else {
+        expEl.innerHTML =
+          `<div style="margin-bottom:4px">Registered experiments, sample and pass mark fixed before the data:</div>` +
+          ex.rows
+            .map((r) => {
+              const verdict =
+                r.verdict === "pending"
+                  ? `<span style="color:#8ea0b5">pending — ${r.remaining} more priced row${r.remaining === 1 ? "" : "s"}</span>`
+                  : r.verdict === "promote"
+                    ? '<strong style="color:#2fbf71">promote</strong>'
+                    : '<strong style="color:#f5b942">retire</strong>';
+              return `<div>· <strong>${r.id}</strong> — ${r.n}/${r.minN} rows, ${r.totalR > 0 ? "+" : ""}${r.totalR}R against a ${r.promoteAtR}R bar: ${verdict}. <span style="color:#8ea0b5">${r.flips}</span></div>`;
+            })
+            .join("") +
+          `<div style="margin-top:4px;color:#8ea0b5">${ex.note}</div>`;
+      }
+    }
+
     const rows = [
       journalSection("Daily bias", d.byDailyBiasAgreement),
       journalSection("1h trend", d.byHtfAgreement),
@@ -2584,6 +2661,7 @@ async function loadJournal() {
       journalSection("Lane", d.byLane),
       journalSection("Rollover hour", d.byRollover),
       journalSection("Correlated overlap", d.byConcurrency),
+      journalSection("Dollar-direction overlap", d.byUsdExposure),
       journalSection("Why losses failed (path)", d.byLossPath),
       journalSection("Market condition", d.byCondition),
       journalSection("Market", d.byMarket),
@@ -2591,10 +2669,14 @@ async function loadJournal() {
     body.innerHTML = rows || `<tr><td colspan="4" class="hint">Nothing has closed yet, so there is nothing to score. Alerts are logged the moment they are sent — the scoring starts when the first one resolves.</td></tr>`;
 
     const gapText = d.ledger && d.ledger.consistent === false ? d.ledger.gaps.join(" ") : "";
+    const newsText =
+      d.news && d.news.events
+        ? `<br>Near a high-impact release (${d.news.windowMinutes} min): <strong>${d.news.near.n}</strong> trades, ${d.news.near.avgR == null ? "no R yet" : `${d.news.near.avgR > 0 ? "+" : ""}${d.news.near.avgR}R`} each, against ${d.news.far.avgR == null ? "no R yet" : `${d.news.far.avgR > 0 ? "+" : ""}${d.news.far.avgR}R`} away from one.`
+        : "";
     fails.innerHTML =
       ((d.failureReasons && d.failureReasons.length)
         ? `Why the losing ones failed: ${d.failureReasons.map((f) => `${f.reason.replace(/_/g, " ")} ×${f.n}`).join(", ")}.`
-        : "") + (gapText ? `<br><span style="color:#f5b942">Book check: ${gapText}</span>` : "");
+        : "") + newsText + (gapText ? `<br><span style="color:#f5b942">Book check: ${gapText}</span>` : "");
   } catch (err) {
     body.innerHTML = `<tr><td colspan="4" class="hint">Could not load: ${err.message}</td></tr>`;
   }

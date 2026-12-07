@@ -420,6 +420,52 @@ function breakEvenTable({
   };
 }
 
+/**
+ * Is the target big enough to pay for the round trip?
+ *
+ * The spread is a fixed cost in price units, so in R it grows as the stop
+ * tightens and as the target shrinks. BTCUSD's modelled cost is 0.061R against
+ * a measured 0.06R gross — a market that is at break-even before anything else
+ * goes wrong. This makes that comparison explicit and refusable, at a multiple
+ * the owner sets. Zero means off: the observation that would choose a number
+ * (a real bid/ask spread) is still missing, so nothing is refused on a model.
+ *
+ * @param {object} o
+ * @param {string} o.symbol
+ * @param {number} o.entry
+ * @param {number} o.stop
+ * @param {number} o.target
+ * @param {object} o.config
+ * @param {object} [o.live]  live spreads, if the executor has them
+ */
+function edgeGuard({ symbol, entry, stop, target, config, live = null } = {}) {
+  const multiple = Number(config && config.minEdgeCostMultiple);
+  const active = Number.isFinite(multiple) && multiple > 0;
+  const risk = Math.abs(Number(entry) - Number(stop));
+  const targetR =
+    risk > 0 && Number.isFinite(Number(target))
+      ? Math.abs(Number(target) - Number(entry)) / risk
+      : null;
+  const spread = spreadInfo(symbol, config, live);
+  const costR = risk > 0 && Number.isFinite(Number(spread.units)) ? Number(spread.units) / risk : null;
+  const requiredR = active && costR != null ? multiple * costR : null;
+  if (!active || targetR == null || costR == null) {
+    return { active, blocked: false, targetR, costR, requiredR, multiple: active ? multiple : null, reason: null };
+  }
+  const blocked = targetR < requiredR;
+  return {
+    active,
+    blocked,
+    multiple,
+    targetR: Number(targetR.toFixed(3)),
+    costR: Number(costR.toFixed(4)),
+    requiredR: Number(requiredR.toFixed(4)),
+    reason: blocked
+      ? `edge too small: target ${targetR.toFixed(2)}R is inside ${multiple}× the round-trip cost (${costR.toFixed(3)}R)`
+      : null,
+  };
+}
+
 module.exports = {
   SPREADS,
   DEFAULT_STOPS,
@@ -431,6 +477,7 @@ module.exports = {
   thinStop,
   slippageInfo,
   spreadGuard,
+  edgeGuard,
   entryCost,
   exitCost,
   summarize,

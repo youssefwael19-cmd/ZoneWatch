@@ -2499,6 +2499,63 @@ the strength of any single item below.
   and a rule change cannot hide behind an unchanged number. Both are reported
   with the journal.
 
+### The pre-registered shadow ledger
+
+`GET /api/experiments` (and the Journal tab) lists every candidate rule change
+with its sample size and pass mark **fixed in source before its data arrived**
+(`server/shadowledger.js`). A candidate has three answers and no fourth:
+`pending` (sample not there), `promote` (reached `n` and cleared its bar), or
+`retire` (reached `n` and did not). With five refusals and three exit
+counterfactuals priced off the same ~50 closed trades, picking the best-looking
+row afterwards is how a +0.04R/trade shadow edge gets promoted as a law. The
+ledger makes that choice explicit instead.
+
+### Stop geometry, replayed instead of bounded
+
+`GET /api/replay/stops?multiple=0.5` walks the bars each closed signal actually
+lived through with a stop at half the original width, and prices **both
+directions**: losers rescued and winners destroyed (`server/replay.js`). The old
+`stops.halfRStop` lower bound counted only the first half of that comparison.
+Both arms are walked with the same ladder and the same position size, so the
+pair differs in exactly one thing. A time cap (`holdMinutes`) and a zone-retest
+check (did price come back to the level after a clean stop?) use the same walk.
+
+### The break-even pair
+
+`exit.breakeven` is paired like the trail already was: the same path with the
+stop left below entry until 1.5R instead of jumping to break-even at 1R. The
+trail's own pair (0.00R over 64 trades) says the trail does nothing; only this
+pair says what the rule that closed 29 trades at zero was worth.
+
+### Entry timing, hold time, and cost
+
+- `exit.lateness.expectancy` splits net R by the 5-minute drift: chased
+  (≤ −0.1R), flat, and with the trade. If the chased bucket is not negative,
+  the entry-timing story is wrong and no chase filter is justified. The filter
+  exists as `maxChaseR` (0 = off) and reads `signal.chaseR`, recorded on every
+  row.
+- `exit.holdCurve` buckets results by minutes held (under 30 to 8h+), so a
+  decaying edge is visible as a curve rather than as one average. The executor
+  already has `maxHoldHours: 24`; `maxHoldMinutes` (0 = off) can tighten it.
+- `exit.cost.observedVsModel` compares the spread recorded at entry with the
+  modelled one. Ratio above 1 means the book was charged less than the model
+  would; below 1 means net R is optimistic. `minEdgeCostMultiple` (0 = off)
+  refuses a target that sits inside N× the round-trip cost.
+- `byUsdExposure` and `maxCorrelatedRiskPct` (0 = off) treat long EURUSD, short
+  USDJPY and long XAUUSD as one short-dollar bet. The two-slot limit counts
+  positions; this counts what they add up to.
+- `news` joins every closed trade to the high-impact calendar within ±15
+  minutes of entry or exit. A join, not a filter — if losses do not cluster,
+  the hypothesis dies without a rule.
+- `gatePower` reports σ, the standard error at 100 trades, and the trade count a
+  +0.08R result would need to reach t=2. **It changes nothing about the gate**:
+  the 100-trade bar, +0.08R and 2-of-3 folds are exactly what they were. It
+  exists so the gate is not read as a merit verdict when it is a sample-size
+  problem.
+
+Every new guard here defaults to off (0). They are measurements until the
+ledger says otherwise.
+
 ## Important limits
 
 - **The server does the watching, not the browser.** Alerts and Discord

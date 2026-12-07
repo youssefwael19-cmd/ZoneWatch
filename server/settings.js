@@ -688,6 +688,24 @@ const EXEC_DEFAULTS = {
   // into two. Zero means off, which is the default: the guard waits until the
   // book says re-entries lose.
   zoneCooldownMinutes: 0,
+  // The exploration lane exists to produce evidence, not to hold positions: it
+  // lost 0.25R over 19 paper trades. One at a time is the cap; zero means
+  // unlimited, and the lane stays quarter size either way.
+  maxOpenExploration: 1,
+  // A setup whose entry has already left the zone by more than this share of
+  // its own risk is a chase. The exit audit's drift measurement is what would
+  // justify a number; until then this is off (0), not quietly switched on.
+  maxChaseR: 0,
+  // Close at the market after this long, on top of maxHoldHours. Zero is off.
+  // The audit's hold curve prices the alternative; the rule waits for it.
+  maxHoldMinutes: 0,
+  // Risk on one side of the dollar, as a percentage of equity, when it would
+  // otherwise be spread across several "different" trades. Zero is off.
+  maxCorrelatedRiskPct: 0,
+  // Refuse a target that is inside N× the round-trip cost in R. Zero is off.
+  // BTCUSD's modelled cost is 0.061R against a 0.06R gross — the case for a
+  // number exists, but the observation that would set it is still missing.
+  minEdgeCostMultiple: 0,
   // A position that has not resolved in a day is dead weight: it holds one of
   // the two slots and the setup is no longer the one that was signalled. The
   // tracker already expires signals at 24h; this is the executor doing the
@@ -811,6 +829,35 @@ function setExecConfig(patch = {}) {
   if (patch.zoneCooldownMinutes !== undefined) {
     next.zoneCooldownMinutes = Math.round(
       clampNumber(patch.zoneCooldownMinutes, 0, 1440, current.zoneCooldownMinutes)
+    );
+  }
+  if (patch.maxOpenExploration !== undefined) {
+    next.maxOpenExploration = Math.round(
+      clampNumber(patch.maxOpenExploration, 0, 5, current.maxOpenExploration)
+    );
+  }
+  if (patch.maxChaseR !== undefined) {
+    next.maxChaseR = clampNumber(patch.maxChaseR, 0, 3, current.maxChaseR);
+  }
+  if (patch.maxHoldMinutes !== undefined) {
+    next.maxHoldMinutes = Math.round(
+      clampNumber(patch.maxHoldMinutes, 0, 1440, current.maxHoldMinutes)
+    );
+  }
+  if (patch.maxCorrelatedRiskPct !== undefined) {
+    next.maxCorrelatedRiskPct = clampNumber(
+      patch.maxCorrelatedRiskPct,
+      0,
+      20,
+      current.maxCorrelatedRiskPct
+    );
+  }
+  if (patch.minEdgeCostMultiple !== undefined) {
+    next.minEdgeCostMultiple = clampNumber(
+      patch.minEdgeCostMultiple,
+      0,
+      100,
+      current.minEdgeCostMultiple
     );
   }
   if (patch.spreadGuard && typeof patch.spreadGuard === "object") {
