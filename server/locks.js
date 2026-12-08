@@ -81,6 +81,11 @@ function diagnoseMarket(facts = {}) {
     // The explicit override is a delivery promise, even when the lab has no
     // verdict at all: the signal goes out labelled unproven.
     put("lab", PARTIAL, `${facts.labVerdict || "no measured edge"} — posted anyway, labelled unproven`);
+  } else if (facts.exploreBrake && facts.exploreBrake.paused) {
+    // The lane paused this market on its own record. That is a hard stop, and
+    // the reason is the whole point: a market that stops exploring silently
+    // looks the same as one the lab is still testing.
+    put("lab", HELD, facts.exploreBrake.reason || "exploration is paused in this market");
   } else if (facts.exploreAvailable) {
     // The lab said no, or has not tested the market yet, but the exploration
     // budget is still open: the market is not silent, it is reduced to one
@@ -121,6 +126,9 @@ function diagnoseMarket(facts = {}) {
       PARTIAL,
       `nothing proven in ${facts.brainCondition}; ${facts.brainAdjacent.name} next door buys half size`
     );
+  } else if (facts.exploreBrake && facts.exploreBrake.paused) {
+    // The lane is paused here, so the budget cannot rescue the market.
+    put("brain", HELD, "exploration is paused in this market, so no small trade can gather evidence");
   } else if (facts.exploreAvailable) {
     // A refusal is still a refusal, but the exploration budget means the market
     // is not silent: one small evidence trade can still be taken, and the card

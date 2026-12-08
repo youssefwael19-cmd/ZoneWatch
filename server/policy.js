@@ -18,7 +18,7 @@
  * Bump this when a guard is added, removed or switched by default — not when
  * it is merely available and off.
  */
-const POLICY_VERSION = 4;
+const POLICY_VERSION = 5;
 
 const POLICIES = [
   {
@@ -53,8 +53,8 @@ const POLICIES = [
   },
   {
     id: "exploration-brake",
-    note: "a market whose last five exploration trades net −1.5R or worse stops exploring for two weeks",
-    since: 4,
+    note: "a market whose last three exploration trades net −1.2R or worse, or whose last three all lost, stops exploring for two weeks",
+    since: 5,
   },
   {
     id: "sell-partial-level",

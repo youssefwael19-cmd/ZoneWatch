@@ -744,11 +744,12 @@ const EXEC_DEFAULTS = {
     perSymbolPerDay: 1,
     sizeMultiplier: 0.25,
     mode: "shadow",
-    // The lane's own record can pause one market. Five closed exploration
-    // trades netting −1.5R or worse stops that market for two weeks; the
-    // default is on because the published sample already asks for it. Every
-    // number is a setting, so the pause is visible rather than inferred.
-    brake: { enabled: true, afterTrades: 5, floorR: -1.5, pauseDays: 14 },
+    // The lane's own record can pause one market. The last three exploration
+    // trades netting −1.2R or worse, or three exploration losses in a row,
+    // stops that market for two weeks. Three trades is the sample the live lane
+    // actually reaches; five never did. Every number is a setting, so the pause
+    // is visible rather than inferred.
+    brake: { enabled: true, afterTrades: 3, floorR: -1.2, lossStreak: 3, pauseDays: 14 },
   },
   liveEvidence: { enabled: true, minTrades: 20, minExpectancy: 0.05, minTStat: 1.5, sizeMultiplier: 0.5 },
   // TradingView can only send alerts, so these settings describe the receiver.
@@ -908,11 +909,16 @@ function setExecConfig(patch = {}) {
       }
       if (patch.exploration.brake.afterTrades !== undefined) {
         b.afterTrades = Math.round(
-          clampNumber(patch.exploration.brake.afterTrades, 1, 12, b.afterTrades ?? 5)
+          clampNumber(patch.exploration.brake.afterTrades, 1, 12, b.afterTrades ?? 3)
         );
       }
       if (patch.exploration.brake.floorR !== undefined) {
-        b.floorR = clampNumber(patch.exploration.brake.floorR, -10, 0, b.floorR ?? -1.5);
+        b.floorR = clampNumber(patch.exploration.brake.floorR, -10, 0, b.floorR ?? -1.2);
+      }
+      if (patch.exploration.brake.lossStreak !== undefined) {
+        b.lossStreak = Math.round(
+          clampNumber(patch.exploration.brake.lossStreak, 1, 12, b.lossStreak ?? 3)
+        );
       }
       if (patch.exploration.brake.pauseDays !== undefined) {
         b.pauseDays = Math.round(

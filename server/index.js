@@ -818,9 +818,20 @@ async function buildSnapshot() {
   // budget still has to allow the trade, so the brake can only ever refuse.
   const exploreBrake = explorationMod.brakeConfig(exploreCfg.brake);
   const laneRows = exploreRules.enabled ? journal.readJournal().entries : [];
+  // One brake reading per market per cycle, kept so the card can say why a
+  // market is paused instead of just going quiet.
+  const exploreBrakeBy = new Map();
+  const brakeFor = (symbol) => {
+    if (!exploreBrakeBy.has(symbol)) {
+      exploreBrakeBy.set(
+        symbol,
+        explorationMod.laneBrakeFor(symbol, laneRows, Date.now(), exploreBrake)
+      );
+    }
+    return exploreBrakeBy.get(symbol);
+  };
   const exploreAllowed = (symbol) =>
-    explorationMod.allowsSymbol(exploreBudget, symbol, exploreRules) &&
-    !explorationMod.laneBrakeFor(symbol, laneRows, Date.now(), exploreBrake).paused;
+    explorationMod.allowsSymbol(exploreBudget, symbol, exploreRules) && !brakeFor(symbol).paused;
 
   // Signals
   const signals = [];
@@ -1802,8 +1813,10 @@ async function buildSnapshot() {
       unproven: unprovenMarkets.has(inst.symbol),
       // Neither a lab "no edge" nor a missing champion is silence while the
       // exploration budget is open: the card and the digest both need to say
-      // the market can still take one small evidence trade.
-                exploreAvailable: exploreAllowed(inst.symbol),
+      // the market can still take one small evidence trade. A paused lane is
+      // the exception, and it travels with its reason.
+      exploreAvailable: exploreAllowed(inst.symbol),
+      exploreBrake: brakeFor(inst.symbol),
       correlatedWith: partner || null,
       brainGateOn,
       brainCondition: brainRow ? brainRow.condition : null,
