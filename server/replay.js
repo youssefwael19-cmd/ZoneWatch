@@ -440,6 +440,7 @@ function study({
   let noBars = 0;
   let unresolved = 0;
   let noFill = 0;
+  let noArm = 0;
   let deltaGross = 0;
   let deltaNet = 0;
   let baseTotal = 0;
@@ -461,6 +462,14 @@ function study({
     if (!Array.isArray(bars) || !bars.length) {
       skipped++;
       noBars++;
+      continue;
+    }
+    // An arm that cannot be built at all (no zone edge to fill at, no target)
+    // is not an unresolved path: the counterfactual does not exist for this row,
+    // and reporting it as "never resolved in the bars" hid that distinction.
+    if (!armOf(row, altOpts)) {
+      skipped++;
+      noArm++;
       continue;
     }
     const base = geometry(row, bars, { multiple: 1, holdMinutes: capped });
@@ -522,7 +531,7 @@ function study({
     n: paired + skipped,
     paired,
     skipped,
-    skippedReasons: { noBars, unresolved, noFill },
+    skippedReasons: { noBars, noArm, unresolved, noFill },
     improved: safer,
     worsened: worse,
     flippedWins,

@@ -242,6 +242,18 @@ const zStudy = replay.study({
 });
 check("and the study counts it as a no-fill, not a zero", [zStudy.paired, zStudy.skippedReasons.noFill], [0, 1]);
 
+const noZoneRow = { ...rescued, symbol: "TESTN", outcome: "loss" };
+const noZoneStudy = replay.study({
+  rows: [noZoneRow],
+  barsFor: () => [bar(5, 101, 99)],
+  fill: "zone-edge",
+});
+check(
+  "a row with no better edge to fill at is a missing arm, not an unresolved path",
+  [noZoneStudy.paired, noZoneStudy.skippedReasons.noArm, noZoneStudy.skippedReasons.unresolved],
+  [0, 1, 0],
+);
+
 const slipped = replay.geometry(rescued, [bar(5, 101, 89)], { multiple: 1, slipR: 0.2 });
 near("slippage is charged to the alternative's stop exit", slipped.r, -1.2);
 
