@@ -2543,21 +2543,51 @@ app.get("/api/refusals", (_req, res) => {
  * Read-only; nothing here touches a signal, a stop or an order.
  * ------------------------------------------------------------------ */
 
-async function barsForClosedRows(rows, limit) {
+// Ranges a replay may ask for, shallowest first. Which one is used is decided
+// by the age of the oldest trade being priced, not by the live 5-day window: a
+// bar array that starts after a trade opened cannot replay it, and those rows
+// used to disappear into `skipped`.
+const REPLAY_RANGES = ["1d", "5d", "7d", "1mo", "60d", "3mo", "6mo", "1y", "2y"];
+// What each entry interval can actually be served. Yahoo caps intraday history
+// at 60 days (7 for 1m) and refuses longer, so asking for a year of 15m on a
+// Yahoo market would leave it with no bars at all rather than older ones.
+const REPLAY_MAX_RANGE = { "1m": "7d", "5m": "60d", "15m": "60d", "30m": "60d", "1h": "2y", "4h": "2y" };
+
+/** The deepest range every feed for this interval can serve, for these rows. */
+function replayRangeFor(rows, plan) {
+  const base = plan.entryRange || "5d";
+  let earliest = null;
+  for (const row of rows) {
+    const t = Date.parse(row.openedAt || row.at || "");
+    if (Number.isFinite(t) && (earliest == null || t < earliest)) earliest = t;
+  }
+  if (earliest == null) return base;
+  const days = (Date.now() - earliest) / 86400000;
+  const needed =
+    days <= 5 ? "5d" : days <= 31 ? "1mo" : days <= 60 ? "60d" : days <= 92 ? "3mo" : days <= 183 ? "6mo" : "1y";
+  const cap = REPLAY_MAX_RANGE[plan.timeframe] || base;
+  const wanted = Math.max(REPLAY_RANGES.indexOf(base), REPLAY_RANGES.indexOf(needed));
+  return REPLAY_RANGES[Math.min(wanted, REPLAY_RANGES.indexOf(cap))];
+}
+
+async function barsForClosedRows(rows, limit, opts = {}) {
   const plan = timeframes.plan();
   const tickers = new Map(market.instrumentList().map((i) => [i.symbol, i.candleSymbol]));
   const closed = (rows || []).filter((h) => h && h.outcome).slice(-limit);
+  // `deep` is opt-in so the experiments report keeps the range it always used;
+  // the stop replay asks for enough history to cover its own oldest row.
+  const range = opts.deep === true ? replayRangeFor(closed, plan) : plan.entryRange || "5d";
   const bars = new Map();
   for (const symbol of new Set(closed.map((r) => r.symbol))) {
     const ticker = tickers.get(symbol);
     if (!ticker) continue;
     try {
-      bars.set(symbol, await candlesMod.getCandles(ticker, plan.timeframe, plan.entryRange || "5d"));
+      bars.set(symbol, await candlesMod.getCandles(ticker, plan.timeframe, range));
     } catch {
       // A market whose feed is down is reported as skipped, not as a zero.
     }
   }
-  return { rows: closed, barsFor: (symbol) => bars.get(symbol) || null };
+  return { rows: closed, range, barsFor: (symbol) => bars.get(symbol) || null };
 }
 
 app.get("/api/replay/stops", async (req, res) => {
@@ -2565,11 +2595,29 @@ app.get("/api/replay/stops", async (req, res) => {
     // Below 1 tightens the stop below the original risk; above 1 widens it,
     // which is what a volatility floor (stop ≥ k × ATR) would do.
     const multiple = replayMod.widthOf(req.query.multiple);
-    const limit = Math.min(60, Math.max(5, Number(req.query.limit) || 40));
-    const src = await barsForClosedRows(tracker.load().history, limit);
+    const symbol = String(req.query.symbol || "").trim().toUpperCase() || null;
+    const neverWorked = ["1", "true", "yes", "on"].includes(
+      String(req.query.neverWorked || "").trim().toLowerCase()
+    );
+    const limit = Math.max(1, Math.min(400, Math.floor(Number(req.query.limit)) || 40));
+
+    if (symbol) {
+      const symbols = market.instrumentList().map((i) => i.symbol);
+      if (!symbols.includes(symbol)) {
+        return res.status(400).json({ ok: false, error: `Unknown market ${symbol}.`, symbols });
+      }
+    }
+
+    const selected = replayMod.selectRows(tracker.load().history, { symbol, neverWorked, limit });
+    const src = await barsForClosedRows(selected.rows, selected.rows.length || 1, { deep: true });
     res.json({
       ok: true,
       ...replayMod.study({ rows: src.rows, barsFor: src.barsFor, multiple }),
+      symbol,
+      neverWorked,
+      limit,
+      barsRange: src.range,
+      counts: selected.counts,
     });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });

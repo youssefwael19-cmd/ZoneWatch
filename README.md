@@ -2527,6 +2527,18 @@ volatility floor — stop at k × ATR, taken whichever is wider — is measured
 before it is coded). A time cap (`holdMinutes`) and a zone-retest check (did
 price come back to the level after a clean stop?) use the same walk.
 
+Two filters decide which closed rows are priced, and both apply **before** the
+limit: `symbol=XAUUSD` prices every closed trade in that market, and
+`neverWorked=1` keeps only the rows whose best excursion stayed under 0.2R — the
+stop-outs that never went anywhere, which is the sample a volatility floor is
+meant to rescue. Rows with no recorded excursion are counted as `missingMfe` and
+left out, never treated as zeroes. The bar range is chosen from the age of the
+oldest selected trade (5d up to 1y, capped per interval at what the feeds can
+serve), so `?symbol=XAUUSD&neverWorked=1&multiple=2` measures the floor on the
+whole history of that market instead of the last 40 rows. `counts` in the
+response reports closed / afterSymbol / matched / selected / missingMfe / worked,
+and `barsRange` says which history the answer was measured on.
+
 ### The break-even pair
 
 `exit.breakeven` is paired like the trail already was: the same path with the

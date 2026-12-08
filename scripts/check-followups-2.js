@@ -162,6 +162,39 @@ check(
   [2, 0.5, 4, 1, 1],
 );
 
+// ---- filters on which rows a replay prices -------------------------------
+const quick0 = {
+  symbol: "XAUUSD",
+  side: "BUY",
+  entry: 100,
+  stop: 90,
+  target: 120,
+  openedAt: new Date(t0).toISOString(),
+  outcome: "loss",
+};
+const screened = [
+  { ...quick0, mfeR: 0.05, symbol: "XAUUSD" },
+  { ...quick0, mfeR: 0.9, symbol: "XAUUSD" },
+  { ...quick0, symbol: "XAUUSD" }, // pre-audit row: no excursion recorded
+  { ...quick0, mfeR: 0.1, symbol: "EURUSD" },
+  { ...quick0, outcome: null, mfeR: 0.01 }, // still open
+];
+const selSymbol = replay.selectRows(screened, { symbol: "xauusd", limit: 40 });
+check(
+  "the symbol filter is case-insensitive and applies before the limit",
+  [selSymbol.symbol, selSymbol.rows.length, selSymbol.counts.afterSymbol, selSymbol.counts.closed],
+  ["XAUUSD", 3, 3, 4],
+);
+const selNever = replay.selectRows(screened, { symbol: "XAUUSD", neverWorked: true, limit: 40 });
+check(
+  "never-worked keeps only the rows that never reached 0.2R",
+  [selNever.rows.length, selNever.counts.missingMfe, selNever.counts.worked],
+  [1, 1, 1],
+);
+const selLimited = replay.selectRows(screened, { neverWorked: true, limit: 1 });
+check("a limit counts rows after the filter, not before it", [selLimited.counts.matched, selLimited.rows.length], [2, 1]);
+check("a row with no excursion is never counted as never-worked", selLimited.counts.missingMfe, 1);
+
 const baseB = replay.geometry(destroyed, [bar(5, 106, 94), bar(10, 111, 105)], { multiple: 1 });
 const altB = replay.geometry(destroyed, [bar(5, 106, 94), bar(10, 111, 105)], { multiple: 0.5 });
 check("the winner runs to target on the original stop", [baseB.outcome, baseB.r], ["win", 1]);

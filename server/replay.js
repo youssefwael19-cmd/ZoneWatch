@@ -27,10 +27,69 @@ const stopsMod = require("./stops");
 const MIN_MULTIPLE = 0.2;
 const MAX_MULTIPLE = 4;
 
+// The same cut the exit audit uses for "never worked": a trade that never got
+// 0.2R in its favour before it ended. Kept here as a number rather than a
+// literal so the replay and the audit cannot drift apart.
+const NEVER_WORKED_MFE = 0.2;
+
 function widthOf(value) {
   const n = Number(value);
   if (!Number.isFinite(n) || n <= 0) return 1;
   return Math.min(MAX_MULTIPLE, Math.max(MIN_MULTIPLE, n));
+}
+
+/**
+ * Which closed rows a replay should walk.
+ *
+ * The filters apply before the limit, not after it, so `symbol=XAUUSD` prices
+ * every closed XAUUSD trade rather than the XAUUSD rows that happened to fall
+ * inside the last N. `neverWorked` keeps only rows whose best excursion stayed
+ * under 0.2R — the stop-outs that never went anywhere, which is the sample a
+ * volatility floor is supposed to rescue.
+ *
+ * Rows with no recorded excursion cannot be classified, so they are counted
+ * and left out rather than treated as zeroes: "never measured" is not "never
+ * worked".
+ */
+function selectRows(rows, opts = {}) {
+  const symbol = opts.symbol ? String(opts.symbol).trim().toUpperCase() : null;
+  const neverWorked = Boolean(opts.neverWorked);
+  const limit = Math.max(1, Math.min(400, Math.floor(Number(opts.limit)) || 40));
+  const pool = (Array.isArray(rows) ? rows : []).filter(
+    (h) => h && (h.outcome === "win" || h.outcome === "loss" || h.outcome === "breakeven" || h.outcome === "expired")
+  );
+
+  const bySymbol = symbol
+    ? pool.filter((h) => String(h.symbol || "").toUpperCase() === symbol)
+    : pool;
+
+  let missingMfe = 0;
+  let worked = 0;
+  let matched = bySymbol;
+  if (neverWorked) {
+    matched = [];
+    for (const h of bySymbol) {
+      const mfe = Number(h.mfeR);
+      if (!Number.isFinite(mfe)) missingMfe++;
+      else if (mfe < NEVER_WORKED_MFE) matched.push(h);
+      else worked++;
+    }
+  }
+
+  return {
+    rows: matched.slice(-limit),
+    symbol,
+    neverWorked,
+    limit,
+    counts: {
+      closed: pool.length,
+      afterSymbol: bySymbol.length,
+      matched: matched.length,
+      selected: Math.min(matched.length, limit),
+      missingMfe,
+      worked,
+    },
+  };
 }
 
 function riskOf(s, multiple = 1) {
@@ -292,4 +351,14 @@ function retest(s, bars, opts = {}) {
   return { retested: false, minutes: null, windowMinutes, exitOutcome: base ? base.outcome : null };
 }
 
-module.exports = { geometry, study, retest, riskOf, widthOf, MIN_MULTIPLE, MAX_MULTIPLE };
+module.exports = {
+  geometry,
+  study,
+  retest,
+  riskOf,
+  widthOf,
+  selectRows,
+  MIN_MULTIPLE,
+  MAX_MULTIPLE,
+  NEVER_WORKED_MFE,
+};
