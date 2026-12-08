@@ -20,6 +20,19 @@
 
 const stopsMod = require("./stops");
 
+// Stop widths the study will price, as a fraction of the original risk. Below 1
+// is a tighter stop; above 1 is a wider one, which is how a volatility floor
+// (stop at k × ATR) is tested. The range is bounded so a stray query cannot ask
+// for a stop at zero risk or at ten times the level.
+const MIN_MULTIPLE = 0.2;
+const MAX_MULTIPLE = 4;
+
+function widthOf(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return 1;
+  return Math.min(MAX_MULTIPLE, Math.max(MIN_MULTIPLE, n));
+}
+
 function riskOf(s, multiple = 1) {
   const entry = Number(s.entry ?? s.price);
   const initial = Number(s.stop);
@@ -160,8 +173,10 @@ function spreadOf(row) {
  * Price one alternative over the rows that have bars to replay.
  *
  * Both arms are walked here, so the comparison is paired on the same bars and
- * differs only in the rule — and the spread is recharged against the *new* risk,
- * because a tighter stop makes the same spread a larger share of R.
+ * differs only in the rule — and the spread is charged against the original
+ * risk in both arms, because the position is sized to that risk either way. A
+ * stop wider than the original (`multiple` > 1) is the volatility-floor case:
+ * the same trade carried through noise that stopped it.
  *
  * @param {object} args
  * @param {Array} args.rows        closed tracker rows
@@ -277,4 +292,4 @@ function retest(s, bars, opts = {}) {
   return { retested: false, minutes: null, windowMinutes, exitOutcome: base ? base.outcome : null };
 }
 
-module.exports = { geometry, study, retest, riskOf };
+module.exports = { geometry, study, retest, riskOf, widthOf, MIN_MULTIPLE, MAX_MULTIPLE };

@@ -2520,8 +2520,12 @@ lived through with a stop at half the original width, and prices **both
 directions**: losers rescued and winners destroyed (`server/replay.js`). The old
 `stops.halfRStop` lower bound counted only the first half of that comparison.
 Both arms are walked with the same ladder and the same position size, so the
-pair differs in exactly one thing. A time cap (`holdMinutes`) and a zone-retest
-check (did price come back to the level after a clean stop?) use the same walk.
+pair differs in exactly one thing. `multiple` is the stop as a fraction of the
+original risk and is accepted from 0.2 to 4: below 1 tests a tighter stop,
+above 1 a wider one (`?multiple=2` is double the original risk, which is how a
+volatility floor — stop at k × ATR, taken whichever is wider — is measured
+before it is coded). A time cap (`holdMinutes`) and a zone-retest check (did
+price come back to the level after a clean stop?) use the same walk.
 
 ### The break-even pair
 

@@ -2562,7 +2562,9 @@ async function barsForClosedRows(rows, limit) {
 
 app.get("/api/replay/stops", async (req, res) => {
   try {
-    const multiple = Math.min(1, Math.max(0.2, Number(req.query.multiple) || 0.5));
+    // Below 1 tightens the stop below the original risk; above 1 widens it,
+    // which is what a volatility floor (stop ≥ k × ATR) would do.
+    const multiple = replayMod.widthOf(req.query.multiple);
     const limit = Math.min(60, Math.max(5, Number(req.query.limit) || 40));
     const src = await barsForClosedRows(tracker.load().history, limit);
     res.json({
@@ -2698,9 +2700,11 @@ app.get("/api/performance", (_req, res) => {
 /** Every closed signal as a spreadsheet, for your own review. */
 app.get("/api/export/signals.csv", (_req, res) => {
   const { history } = tracker.load();
+  // mfeR/maeR come with the row: without them a quick loss cannot be told
+  // apart from a trade that went into profit and then gave it back.
   const cols = [
     "closedAt", "symbol", "side", "setup", "entry", "stop", "target",
-    "outcome", "rMultiple", "heldMinutes", "exit",
+    "outcome", "rMultiple", "heldMinutes", "exit", "mfeR", "maeR",
   ];
   const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const rows = history
@@ -2712,6 +2716,10 @@ app.get("/api/export/signals.csv", (_req, res) => {
       [
         h.closedAt, h.symbol, h.side, h.confidence || "standard", h.entry, h.stop,
         h.target, h.outcome, h.rMultiple, h.heldMinutes, h.exit,
+        // Blank when the row predates the exit audit, never 0: "never
+        // measured" and "never worked" are different facts.
+        Number.isFinite(Number(h.mfeR)) ? h.mfeR : "",
+        Number.isFinite(Number(h.maeR)) ? h.maeR : "",
       ].map(esc).join(",")
     );
 

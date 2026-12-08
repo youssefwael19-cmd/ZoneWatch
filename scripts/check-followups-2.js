@@ -151,6 +151,17 @@ const altA = replay.geometry(rescued, [bar(5, 101, 89)], { multiple: 0.5 });
 near("a full stop loses 1R", baseA.r, -1);
 near("a half-width stop loses 0.5R", altA.r, -0.5);
 
+// A volatility floor widens the stop, so the replay has to price that too: the
+// same bar that stopped the trade at the original width must not stop it at
+// double, and the target it then reaches is still measured in original R.
+const wideA = replay.geometry(rescued, [bar(5, 101, 89), bar(15, 121, 99)], { multiple: 2 });
+check("a double-width stop survives the bar that stopped the original", [wideA.outcome, wideA.r], ["win", 2]);
+check(
+  "the replay accepts wider stops and keeps the tight ones",
+  [replay.widthOf(2), replay.widthOf(0.5), replay.widthOf(99), replay.widthOf(0), replay.widthOf(undefined)],
+  [2, 0.5, 4, 1, 1],
+);
+
 const baseB = replay.geometry(destroyed, [bar(5, 106, 94), bar(10, 111, 105)], { multiple: 1 });
 const altB = replay.geometry(destroyed, [bar(5, 106, 94), bar(10, 111, 105)], { multiple: 0.5 });
 check("the winner runs to target on the original stop", [baseB.outcome, baseB.r], ["win", 1]);
