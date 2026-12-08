@@ -50,6 +50,7 @@ const refusalsMod = require("./refusals");
 const spreadstats = require("./spreadstats");
 const shadowledger = require("./shadowledger");
 const replayMod = require("./replay");
+const neverworkedMod = require("./neverworked");
 const policyMod = require("./policy");
 const botNotes = require("./botjournal");
 const locksMod = require("./locks");
@@ -2570,6 +2571,36 @@ function replayRangeFor(rows, plan) {
   return REPLAY_RANGES[Math.min(wanted, REPLAY_RANGES.indexOf(cap))];
 }
 
+const TRUTHY = ["1", "true", "yes", "on"];
+function truthyParam(value) {
+  return TRUTHY.includes(String(value == null ? "" : value).trim().toLowerCase());
+}
+
+/** The symbol/sample filters shared by the two replay endpoints. */
+function replayFilters(req) {
+  return {
+    symbol: String(req.query.symbol || "").trim().toUpperCase() || null,
+    neverWorked: truthyParam(req.query.neverWorked),
+    limit: Math.max(1, Math.min(400, Math.floor(Number(req.query.limit)) || 40)),
+  };
+}
+
+/**
+ * The market a replay was asked for, or null when there was none. An unknown
+ * symbol answers 400 with the list rather than silently replaying nothing: a
+ * typo that returns an empty study reads exactly like a market with no trades.
+ */
+function replaySymbol(req, res) {
+  const symbol = String(req.query.symbol || "").trim().toUpperCase() || null;
+  if (!symbol) return null;
+  const symbols = market.instrumentList().map((i) => i.symbol);
+  if (!symbols.includes(symbol)) {
+    res.status(400).json({ ok: false, error: `Unknown market ${symbol}.`, symbols });
+    return false;
+  }
+  return symbol;
+}
+
 async function barsForClosedRows(rows, limit, opts = {}) {
   const plan = timeframes.plan();
   const tickers = new Map(market.instrumentList().map((i) => [i.symbol, i.candleSymbol]));
@@ -2596,9 +2627,7 @@ app.get("/api/replay/stops", async (req, res) => {
     // which is what a volatility floor (stop ≥ k × ATR) would do.
     const multiple = replayMod.widthOf(req.query.multiple);
     const symbol = String(req.query.symbol || "").trim().toUpperCase() || null;
-    const neverWorked = ["1", "true", "yes", "on"].includes(
-      String(req.query.neverWorked || "").trim().toLowerCase()
-    );
+    const neverWorked = truthyParam(req.query.neverWorked);
     const limit = Math.max(1, Math.min(400, Math.floor(Number(req.query.limit)) || 40));
 
     if (symbol) {
@@ -2612,12 +2641,61 @@ app.get("/api/replay/stops", async (req, res) => {
     const src = await barsForClosedRows(selected.rows, selected.rows.length || 1, { deep: true });
     res.json({
       ok: true,
-      ...replayMod.study({ rows: src.rows, barsFor: src.barsFor, multiple }),
+      ...replayMod.study({
+        rows: src.rows,
+        barsFor: src.barsFor,
+        multiple,
+        fixedRisk: truthyParam(req.query.fixedRisk),
+        targetMultiple: Number(req.query.targetMultiple) || null,
+        slipR: Number(req.query.slipR) || 0,
+        fill: req.query.fill === "zone-edge" ? "zone-edge" : null,
+        fillWindowMinutes: Number(req.query.fillWindowMinutes) || replayMod.DEFAULT_FILL_WINDOW_MINUTES,
+      }),
       symbol,
       neverWorked,
       limit,
       barsRange: src.range,
       counts: selected.counts,
+    });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+/**
+ * Why the never-worked rows never worked.
+ *
+ * The stop replay answers "what would a different rule have paid". This answers
+ * "which part of the entry is broken": stop width in ATR units, pay-up from the
+ * zone edge, stop against the zone's own height, drift in the first five
+ * minutes, when the stop fired, and whether the level was retested after it.
+ * Same filters as the replay, same bars, read-only.
+ */
+app.get("/api/replay/census", async (req, res) => {
+  try {
+    const symbol = replaySymbol(req, res);
+    if (symbol === false) return;
+    const filters = replayFilters(req);
+    const selected = replayMod.selectRows(tracker.load().history, {
+      symbol: filters.symbol,
+      neverWorked: filters.neverWorked,
+      limit: filters.limit,
+    });
+    const src = await barsForClosedRows(selected.rows, selected.rows.length || 1, { deep: true });
+    const census = neverworkedMod.census({
+      rows: src.rows,
+      barsFor: src.barsFor,
+      retestWindowMinutes: Math.max(1, Math.min(1440, Number(req.query.retestWindowMinutes) || 60)),
+    });
+    res.json({
+      ok: true,
+      symbol: filters.symbol,
+      neverWorked: filters.neverWorked,
+      limit: filters.limit,
+      barsRange: src.range,
+      counts: selected.counts,
+      ...census,
+      strata: shadowledger.strataReport({ census }),
     });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });

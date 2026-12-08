@@ -58,6 +58,7 @@ const costs = require("../server/costs");
 const exposure = require("../server/exposure");
 const newsjoin = require("../server/newsjoin");
 const replay = require("../server/replay");
+const neverworked = require("../server/neverworked");
 const ledger = require("../server/shadowledger");
 const settings = require("../server/settings");
 const refusals = require("../server/refusals");
@@ -194,6 +195,100 @@ check(
 const selLimited = replay.selectRows(screened, { neverWorked: true, limit: 1 });
 check("a limit counts rows after the filter, not before it", [selLimited.counts.matched, selLimited.rows.length], [2, 1]);
 check("a row with no excursion is never counted as never-worked", selLimited.counts.missingMfe, 1);
+
+// ---- the counterfactual's own R geometry ---------------------------------
+const fxStop = replay.geometry(rescued, [bar(5, 101, 79)], { multiple: 2, fixedRisk: true });
+check("fixed risk: a double-width stop that is hit still costs 1R", [fxStop.outcome, fxStop.r], ["loss", -1]);
+const fxRun = replay.geometry(rescued, [bar(5, 101, 89), bar(15, 121, 99)], { multiple: 2, fixedRisk: true });
+check("fixed risk: the same target pays 1R at double width", [fxRun.outcome, fxRun.r], ["win", 1]);
+const fxRetarget = replay.geometry(rescued, [bar(15, 141, 99)], {
+  multiple: 2,
+  fixedRisk: true,
+  targetMultiple: 2,
+});
+check("retargeting at 2x the new width keeps the payoff", [fxRetarget.outcome, fxRetarget.r], ["win", 2]);
+
+const costRow = { ...rescued, symbol: "TESTC", outcome: "loss", spreadUnits: 2 };
+const costStudy = replay.study({
+  rows: [costRow],
+  barsFor: () => [bar(5, 101, 79)],
+  multiple: 2,
+  fixedRisk: true,
+});
+check(
+  "each arm pays the spread against its own R",
+  [costStudy.deltaGrossR, costStudy.deltaNetR, costStudy.costR.base, costStudy.costR.alt],
+  [0, 0.1, 0.2, 0.1],
+);
+
+// ---- a better entry: fill at the near zone edge ---------------------------
+const zoneRow = {
+  ...rescued,
+  symbol: "TESTZ",
+  zone: { low: 90, high: 96, type: "demand" },
+};
+const zf = replay.geometry(zoneRow, [bar(5, 100, 95), bar(10, 99, 96), bar(20, 121, 100)], { fill: "zone-edge" });
+check("the zone-edge arm fills at the edge, not the signal price", [zf.filled, zf.arm.entry], [true, 96]);
+near("and pays 2.4R for the same target from that better fill", zf.r, 2.4);
+const zStop = replay.geometry(zoneRow, [bar(5, 100, 89)], { fill: "zone-edge" });
+near("a stop-out from the better fill costs less than 1R", zStop.r, -0.6);
+const zNone = replay.geometry(zoneRow, [bar(10, 101, 97)], { fill: "zone-edge", fillWindowMinutes: 1 });
+check("a limit the market never reached is a trade that was never taken", zNone.outcome, "no-fill");
+const zStudy = replay.study({
+  rows: [{ ...zoneRow, outcome: "loss" }],
+  barsFor: () => [bar(10, 101, 97)],
+  fill: "zone-edge",
+  fillWindowMinutes: 1,
+});
+check("and the study counts it as a no-fill, not a zero", [zStudy.paired, zStudy.skippedReasons.noFill], [0, 1]);
+
+const slipped = replay.geometry(rescued, [bar(5, 101, 89)], { multiple: 1, slipR: 0.2 });
+near("slippage is charged to the alternative's stop exit", slipped.r, -1.2);
+
+// ---- the census: which part of the entry is broken -----------------------
+const censusBars = [];
+for (let i = 20; i >= 1; i--) censusBars.push(bar(-i, 102, 100, 101));
+censusBars.push(bar(5, 100, 89, 90), bar(30, 101, 99, 100));
+const censusA = {
+  ...zoneRow,
+  symbol: "CNSA",
+  outcome: "loss",
+  rMultiple: -1,
+  mfeR: 0.05,
+  drift5mR: -0.2,
+  heldMinutes: 5,
+  zone: { low: 98, high: 101 },
+};
+const censusB = {
+  ...censusA,
+  outcome: "win",
+  rMultiple: 2,
+  mfeR: 0.9,
+  drift5mR: 0.2,
+  heldMinutes: 40,
+};
+const census = neverworked.census({
+  rows: [censusA, censusB],
+  barsFor: () => censusBars,
+  retestWindowMinutes: 60,
+});
+check("the census counts the never-worked cut", [census.n, census.measured, census.neverWorked], [2, 2, 1]);
+check("stop width lands in an ATR bucket", census.byStopAtr.map((b) => b.n), [0, 0, 0, 0, 2]);
+check("the level was retested after the stop", [census.afterStop.n, census.afterStop.retested, census.afterStop.medianMinutes], [1, 1, 25]);
+check(
+  "the drift bucket splits chased from with-the-trade",
+  census.byDrift5m.map((b) => b.n),
+  [1, 0, 1],
+);
+check(
+  "each market carries its own share and error",
+  [census.markets[0].symbol, census.markets[0].share, typeof census.markets[0].sePp],
+  ["CNSA", 50, "number"],
+);
+check("coverage says the bars start before the oldest trade", census.coverage[0].coversOldest, true);
+const strata = ledger.strataReport({ census });
+check("the entry strata are registered before their data", strata.rows.length, 4);
+check("and none may promote on this sample", strata.rows.filter((r) => r.verdict === "promote").length, 0);
 
 const baseB = replay.geometry(destroyed, [bar(5, 106, 94), bar(10, 111, 105)], { multiple: 1 });
 const altB = replay.geometry(destroyed, [bar(5, 106, 94), bar(10, 111, 105)], { multiple: 0.5 });

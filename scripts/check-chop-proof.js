@@ -106,9 +106,22 @@ function clearCache() {
   cache.clear();
 }
 
-module.exports = { getCandles, clearCache };
+module.exports = { ...require("./candles.real"), getCandles, clearCache };
 `;
+  // The stub replaces the candle module, so anything else the server imports
+  // from it (sourceFor, feedInfo, coverageOf...) has to keep working. Those are
+  // passed through from the real module, copied aside first: a stub that only
+  // exported getCandles made the app crash on boot the moment market.js began
+  // reading candles.sourceFor, and the check reported it as a fetch failure.
+  fs.copyFileSync(path.join(TMP, "server", "candles.js"), path.join(TMP, "server", "candles.real.js"));
   fs.writeFileSync(path.join(TMP, "server", "candles.js"), stub);
+}
+
+/** A numeric constant read from the copied source, without executing the app. */
+function versionOf(file, name) {
+  const src = fs.readFileSync(path.join(TMP, "server", file), "utf-8");
+  const m = new RegExp(`${name}\\s*=\\s*([0-9]+)`).exec(src);
+  return m ? Number(m[1]) : null;
 }
 
 function writeFixtures() {
@@ -135,6 +148,12 @@ function writeFixtures() {
       maxPositions: 2,
       leverage: 2000,
       requireGate: true,
+      // The exploration lane holds every market it has not tested yet, which is
+      // all three of these, before the chop rule is ever consulted. This check
+      // is about chop, so the lane is switched off here rather than letting its
+      // hold reason stand in for a chop decision (that made one assertion pass
+      // vacuously and the delivery one unreachable).
+      exploration: { enabled: false },
     },
   };
   fs.writeFileSync(path.join(TMP, "settings.json"), JSON.stringify(settings, null, 2));
@@ -157,6 +176,13 @@ function writeFixtures() {
 
   const brain = {
     updatedAt: now,
+    // readBrain() discards every result whose rulesVersion/barVersion is not
+    // this build's, so a fixture without them is wiped on the first read and
+    // then written back empty — which is why all three markets reported "has
+    // not been tested yet" instead of the chop verdict under test. Read the
+    // literals from the copied source so this cannot drift again.
+    rulesVersion: versionOf("strategies.js", "RULES_VERSION"),
+    barVersion: Number(versionOf("brain.js", "BAR_VERSION")),
     results: {
       // Nothing proven: the chop rule is the one holding this back.
       GBPUSD: cell("ranging-volatile"),

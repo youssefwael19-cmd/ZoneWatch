@@ -102,9 +102,19 @@ function clearCache() {
   cache.clear();
 }
 
-module.exports = { getCandles, clearCache };
+module.exports = { ...require("./candles.real"), getCandles, clearCache };
 `;
+  // Keep the real module's other exports (sourceFor, feedInfo, ...) reachable:
+  // the stub only replaces the bars, not the whole candle layer.
+  fs.copyFileSync(path.join(TMP, "server", "candles.js"), path.join(TMP, "server", "candles.real.js"));
   fs.writeFileSync(path.join(TMP, "server", "candles.js"), stub);
+}
+
+/** A numeric constant read from the copied source, without executing the app. */
+function versionOf(file, name) {
+  const src = fs.readFileSync(path.join(TMP, "server", file), "utf-8");
+  const m = new RegExp(`${name}\\s*=\\s*([0-9]+)`).exec(src);
+  return m ? Number(m[1]) : null;
 }
 
 function writeFixtures() {
@@ -133,6 +143,9 @@ function writeFixtures() {
       maxPositions: 2,
       leverage: 2000,
       requireGate: true,
+      // Off for the same reason as in check-chop-proof: the exploration lane
+      // holds untested markets before the gate decision this check is about.
+      exploration: { enabled: false },
     },
   };
   fs.writeFileSync(path.join(TMP, "settings.json"), JSON.stringify(settings, null, 2));
@@ -150,6 +163,11 @@ function writeFixtures() {
   };
   const brain = {
     updatedAt: now,
+    // readBrain() throws away results from another rule set, so a fixture that
+    // omits these is discarded on the first read and the markets report "not
+    // tested" instead of the gate verdict this check is about.
+    rulesVersion: versionOf("strategies.js", "RULES_VERSION"),
+    barVersion: Number(versionOf("brain.js", "BAR_VERSION")),
     results: {
       AUDUSD: {
         at: now,

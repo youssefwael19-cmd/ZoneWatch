@@ -2527,6 +2527,30 @@ volatility floor — stop at k × ATR, taken whichever is wider — is measured
 before it is coded). A time cap (`holdMinutes`) and a zone-retest check (did
 price come back to the level after a clean stop?) use the same walk.
 
+Three arms decide what the alternative actually is, and they are not
+interchangeable:
+
+- **fixed-size** (default) — the position is unchanged, so a stop at 2× the
+  original risk risks 2R when it is hit. This is what a wider stop costs if
+  nothing else moves, and on a sample that never went anywhere it is arithmetic
+  rather than evidence.
+- **`fixedRisk=1`** — the size is scaled by 1/m so a stop-out is still −1R. The
+  target price does not move, so the same target now pays 2/m R. That is the
+  payoff a floor has to be judged on. Add `targetMultiple=k` to re-place the
+  target at k × the new width, which is the only way to ask "wider stop, same
+  payoff".
+- **`fill=zone-edge`** — the entry-geometry arm: a resting limit at the near
+  zone edge, filled only if the bars show that edge trading, with the original
+  stop and target. Same size, so a stop-out from the better fill costs less than
+  1R and the target pays more. A limit the market never reached is reported as
+  `no-fill` and priced as no trade, never as a zero.
+
+Cost is charged per arm, against each arm's own R: a wider stop spreads the same
+spread over more price distance and a smaller position pays less of it in money,
+so `deltaNetR` and `deltaGrossR` are now different numbers by design. `slipR`
+charges the alternative arm (never the trade that actually happened) for a fill
+it would not get exactly at the level.
+
 Two filters decide which closed rows are priced, and both apply **before** the
 limit: `symbol=XAUUSD` prices every closed trade in that market, and
 `neverWorked=1` keeps only the rows whose best excursion stayed under 0.2R — the
@@ -2538,6 +2562,30 @@ serve), so `?symbol=XAUUSD&neverWorked=1&multiple=2` measures the floor on the
 whole history of that market instead of the last 40 rows. `counts` in the
 response reports closed / afterSymbol / matched / selected / missingMfe / worked,
 and `barsRange` says which history the answer was measured on.
+
+### Why the never-worked trades never worked
+
+`GET /api/replay/census` (same `symbol` / `neverWorked` / `limit` filters, same
+bars) measures the population instead of pricing an alternative. Every closed row
+is placed in buckets by:
+
+- **stop width in ATR units** — under 1 ATR is inside ordinary noise;
+- **pay-up from the zone edge** — how much of the original risk the fill gave
+  away, which is the entry-geometry question;
+- **stop against the zone's own height** — under half the level's band means the
+  stop sits inside the structure it is meant to prove wrong;
+- **drift in the first five minutes** — chased, flat, or with the trade;
+- **time to stop** (a hazard curve over the losing rows only), and
+- **whether price came back to the level within `retestWindowMinutes`** after a
+  clean stop.
+
+Each bucket carries `n`, the never-worked share, a binomial `sePp` and a `thin`
+flag under 8 rows, so a three-trade bucket cannot read as a finding. `coverage`
+reports, per market, whether the bars actually start before the oldest trade — a
+partial replay is a missing measurement, not a zero. The four readings that would
+justify a change (stop floor, pay-up, placement, retest share) are pre-registered
+in `shadowledger.strataReport()`, each with the cell size and gap it must reach
+before it may say anything.
 
 ### The break-even pair
 

@@ -106,6 +106,118 @@ const CANDIDATES = [
   },
 ];
 
+/**
+ * The entry-geometry strata, registered before their data.
+ *
+ * The same discipline as the candidates above, applied to the question "why did
+ * these trades never work". Each stratum compares two buckets of the same
+ * census, states the sample each cell must reach, and the gap in percentage
+ * points that would count as an answer. A promoted stratum is evidence for a
+ * direction, not a rule change: the settings stay off until the corresponding
+ * shadow arm clears its own bar.
+ */
+const STRATA = [
+  {
+    id: "stop-width-floor",
+    how: "byStopAtr",
+    question: "Does the never-worked share fall as the stop widens in ATR units?",
+    flips: "stop width / volatility floor",
+    minCell: 12,
+    promoteAtPp: -12,
+    direction: "falls",
+  },
+  {
+    id: "entry-payup",
+    how: "byPayUp",
+    question: "Are the never-worked stop-outs the paid-up entries?",
+    flips: "entry price (limit at the zone edge)",
+    minCell: 12,
+    promoteAtPp: 12,
+    direction: "worse",
+  },
+  {
+    id: "stop-inside-level",
+    how: "byZoneHeight",
+    question: "Is the stop sitting inside the level's own height?",
+    flips: "stop placement (beyond the zone)",
+    minCell: 12,
+    promoteAtPp: 12,
+    direction: "worse",
+  },
+  {
+    id: "retest-after-stop",
+    how: "afterStop",
+    question: "Was the level retested after the stop, i.e. did the stop sit inside noise?",
+    flips: "stop width / placement",
+    minCell: 20,
+    promoteAtShare: 50,
+    direction: "share",
+  },
+];
+
+function strataVerdict(c, census) {
+  const pending = (note) => ({ verdict: "pending", note });
+  if (!census) return pending("no census run yet");
+
+  if (c.direction === "share") {
+    const after = census.afterStop || {};
+    const n = Number(after.n) || 0;
+    const share = Number(after.share);
+    if (n < c.minCell || !Number.isFinite(share)) {
+      return pending(`${n} of ${c.minCell} stopped rows with a zone and bars; share unread`);
+    }
+    const detail = { n, share, sePp: after.sePp, medianMinutes: after.medianMinutes };
+    return share >= c.promoteAtShare
+      ? { verdict: "promote", detail, note: `${share}% of stops were retested within ${after.windowMinutes} min (bar ${c.promoteAtShare}%)` }
+      : { verdict: "retire", detail, note: `${share}% retested, under the ${c.promoteAtShare}% bar` };
+  }
+
+  const rows = Array.isArray(census[c.how]) ? census[c.how] : [];
+  // The two cells that carry the claim: the tightest/least and the widest/most.
+  const first = rows[0];
+  const last = rows[rows.length - 1];
+  if (!first || !last) return pending("no strata in the census");
+  if (first.n < c.minCell || last.n < c.minCell) {
+    return pending(
+      `${first.label} has ${first.n} of ${c.minCell}, ${last.label} has ${last.n} of ${c.minCell}; nothing may be said yet`
+    );
+  }
+  const gap = Number((Number(last.share) - Number(first.share)).toFixed(1));
+  const detail = {
+    from: { label: first.label, n: first.n, share: first.share },
+    to: { label: last.label, n: last.n, share: last.share },
+    gapPp: gap,
+  };
+  const met = c.direction === "falls" ? gap <= c.promoteAtPp : gap >= c.promoteAtPp;
+  return {
+    verdict: met ? "promote" : "retire",
+    detail,
+    note: met
+      ? `${last.label} is ${Math.abs(gap)}pp ${c.direction === "falls" ? "better" : "worse"} than ${first.label} (bar ${Math.abs(c.promoteAtPp)}pp)`
+      : `${first.label} ${first.share}% vs ${last.label} ${last.share}%: the ${Math.abs(c.promoteAtPp)}pp gap is not there`,
+  };
+}
+
+function strataReport({ census = null } = {}) {
+  const rows = STRATA.map((c) => {
+    const v = strataVerdict(c, census);
+    return {
+      id: c.id,
+      question: c.question,
+      flips: c.flips,
+      minCell: c.minCell,
+      bar: c.direction === "share" ? `>=${c.promoteAtShare}%` : `${Math.abs(c.promoteAtPp)}pp`,
+      ...v,
+    };
+  });
+  return {
+    registeredAt: REGISTERED_AT,
+    rows,
+    note:
+      "Registered before the census was read. A promoted stratum says the population behaves as the hypothesis predicts; it does not flip a setting, and the same multiple-comparison rule applies across these four.",
+  };
+}
+
 function verdictOf({ n, minN, totalR, promoteAtR }) {
   const have = Number(n) || 0;
   const need = Number(minN) || 0;
@@ -185,4 +297,4 @@ function report({ table = [], audit = null, extra = {} } = {}) {
   };
 }
 
-module.exports = { report, verdictOf, CANDIDATES, REGISTERED_AT };
+module.exports = { report, strataReport, verdictOf, CANDIDATES, STRATA, REGISTERED_AT };
