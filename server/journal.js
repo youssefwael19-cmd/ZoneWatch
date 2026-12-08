@@ -21,6 +21,7 @@ const path = require("path");
 const { writeJson } = require("./atomicWrite");
 const stateFiles = require("./stateFiles");
 const exposureMod = require("./exposure");
+const costsMod = require("./costs");
 const newsJoin = require("./newsjoin");
 
 const FILE = require("./stateDir").file("journal.json");
@@ -346,6 +347,25 @@ function bucket(entries, keyFn) {
     .sort((a, b) => b.n - a.n);
 }
 
+/**
+ * How wide the stop was, in spreads.
+ *
+ * A stop two spreads wide cannot survive the broker's charge, whatever the
+ * setup looks like. The ratio is a property of the entry, so it is known before
+ * the outcome and can be read against it. Modelled spreads are used, not live
+ * ones: this is the comparison across markets, so it must be one basis.
+ */
+function stopSpreadsOf(entry) {
+  const entryPx = Number(entry && entry.entry);
+  const stopPx = Number(entry && entry.stop);
+  if (!Number.isFinite(entryPx) || !Number.isFinite(stopPx)) return null;
+  const distance = Math.abs(stopPx - entryPx);
+  if (!(distance > 0)) return null;
+  const spread = Number(costsMod.spreadFor(entry.symbol, {}));
+  if (!Number.isFinite(spread) || spread <= 0) return null;
+  return Number((distance / spread).toFixed(2));
+}
+
 /** Which lane took the trade, and at what size. */
 function laneOf(entry) {
   const f = (entry && entry.features) || {};
@@ -591,6 +611,20 @@ function summary() {
     // lane actually earned, which is the only way to tell whether the half-size
     // paths are paying for the evidence they were built to gather.
     byLane: bucket(closed, laneOf),
+    // The lane and the market together: "exploration lost 4.79R" says where the
+    // leak is, but not which market is leaking. This does.
+    byLaneMarket: bucket(closed, (e) => `${e.symbol} · ${laneOf(e)}`),
+    // Is the stop wide enough to survive the spread? A thin stop is refused at
+    // four spreads, but the refusal is a floor, not proof that six is enough.
+    // Bucketed in spreads so the answer is a gradient, not an opinion.
+    byStopSpreads: bucket(closed, (e) => {
+      const ratio = stopSpreadsOf(e);
+      if (ratio == null) return null;
+      if (ratio < 6) return "stop under 6 spreads";
+      if (ratio < 10) return "stop 6-10 spreads";
+      if (ratio < 16) return "stop 10-16 spreads";
+      return "stop 16+ spreads";
+    }),
     // Entries taken in the rollover hour, priced without blocking the clock.
     byRollover: bucket(closed, (e) =>
       e.features && e.features.rollover === true

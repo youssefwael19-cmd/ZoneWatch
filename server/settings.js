@@ -738,7 +738,18 @@ const EXEC_DEFAULTS = {
   // default. The cost is that the tracker stops scoring these, and with it the
   // live-evidence path that earns half-size trades; switching back to "risk"
   // restores that at the old price.
-  exploration: { enabled: true, perDay: 3, perSymbolPerDay: 1, sizeMultiplier: 0.25, mode: "shadow" },
+  exploration: {
+    enabled: true,
+    perDay: 3,
+    perSymbolPerDay: 1,
+    sizeMultiplier: 0.25,
+    mode: "shadow",
+    // The lane's own record can pause one market. Five closed exploration
+    // trades netting −1.5R or worse stops that market for two weeks; the
+    // default is on because the published sample already asks for it. Every
+    // number is a setting, so the pause is visible rather than inferred.
+    brake: { enabled: true, afterTrades: 5, floorR: -1.5, pauseDays: 14 },
+  },
   liveEvidence: { enabled: true, minTrades: 20, minExpectancy: 0.05, minTStat: 1.5, sizeMultiplier: 0.5 },
   // TradingView can only send alerts, so these settings describe the receiver.
   // requireGate stays true by default: an alert from outside the app has not
@@ -769,7 +780,14 @@ function getExecConfig() {
     symbolOverrides: { ...EXEC_DEFAULTS.symbolOverrides, ...(exec.symbolOverrides || {}) },
     tv: { ...EXEC_DEFAULTS.tv, ...(exec.tv || {}) },
     direct: { ...EXEC_DEFAULTS.direct, ...(exec.direct || {}) },
-    exploration: { ...EXEC_DEFAULTS.exploration, ...(exec.exploration || {}) },
+    exploration: {
+      ...EXEC_DEFAULTS.exploration,
+      ...(exec.exploration || {}),
+      brake: {
+        ...EXEC_DEFAULTS.exploration.brake,
+        ...((exec.exploration && exec.exploration.brake) || {}),
+      },
+    },
     liveEvidence: { ...EXEC_DEFAULTS.liveEvidence, ...(exec.liveEvidence || {}) },
     spreadGuard: { ...EXEC_DEFAULTS.spreadGuard, ...(exec.spreadGuard || {}) },
     costs: {
@@ -882,6 +900,26 @@ function setExecConfig(patch = {}) {
     }
     if (patch.exploration.mode !== undefined) {
       e.mode = patch.exploration.mode === "shadow" ? "shadow" : "risk";
+    }
+    if (patch.exploration.brake && typeof patch.exploration.brake === "object") {
+      const b = { ...(e.brake || {}) };
+      if (patch.exploration.brake.enabled !== undefined) {
+        b.enabled = Boolean(patch.exploration.brake.enabled);
+      }
+      if (patch.exploration.brake.afterTrades !== undefined) {
+        b.afterTrades = Math.round(
+          clampNumber(patch.exploration.brake.afterTrades, 1, 12, b.afterTrades ?? 5)
+        );
+      }
+      if (patch.exploration.brake.floorR !== undefined) {
+        b.floorR = clampNumber(patch.exploration.brake.floorR, -10, 0, b.floorR ?? -1.5);
+      }
+      if (patch.exploration.brake.pauseDays !== undefined) {
+        b.pauseDays = Math.round(
+          clampNumber(patch.exploration.brake.pauseDays, 1, 90, b.pauseDays ?? 14)
+        );
+      }
+      e.brake = b;
     }
     next.exploration = e;
   }

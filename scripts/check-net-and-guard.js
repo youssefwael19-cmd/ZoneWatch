@@ -100,6 +100,20 @@ const lane = (label) => (s.byLane.find((r) => r.label === label) || {});
 check("live lane is a half-size lane", [lane("live evidence (half size)").n, lane("live evidence (half size)").expectancy], [1, -1.1]);
 check("exploration lane is scored apart", lane("exploration (quarter size, not proof)").n, 1);
 check("full-size lane holds the plain trade", lane("full size").n, 1);
+const laneMarket = (label) => (s.byLaneMarket.find((r) => r.label === label) || {});
+check(
+  "the lane is attributed to its market",
+  laneMarket("XAUUSD · exploration (quarter size, not proof)").n,
+  1
+);
+check("a full-size trade keeps its lane in that table", laneMarket("EURUSD · full size").n, 1);
+const stops = (label) => (s.byStopSpreads.find((r) => r.label === label) || {});
+check(
+  "a ten-point stop on a 1.2-pip spread is a 16+ spread stop",
+  [stops("stop 16+ spreads").n, stops("stop under 6 spreads").n || 0],
+  [3, 0]
+);
+
 const overlap = (label) => (s.byConcurrency.find((r) => r.label === label) || {});
 check("both correlated trades are counted as overlap", overlap("overlapped a correlated slot").n, 2);
 check("the gold trade stands alone", overlap("sole position").n, 1);

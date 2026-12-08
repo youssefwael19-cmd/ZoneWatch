@@ -813,6 +813,14 @@ async function buildSnapshot() {
   const exploreCfg = execConfig.exploration || {};
   const exploreRules = explorationMod.config(exploreCfg);
   const exploreBudget = exploreRules.enabled ? explorationMod.budget({ config: exploreCfg }) : null;
+  // The lane's own closed rows, read once per cycle. A market that keeps losing
+  // in the lane stops exploring for a while (see exploration.laneBrakeFor); the
+  // budget still has to allow the trade, so the brake can only ever refuse.
+  const exploreBrake = explorationMod.brakeConfig(exploreCfg.brake);
+  const laneRows = exploreRules.enabled ? journal.readJournal().entries : [];
+  const exploreAllowed = (symbol) =>
+    explorationMod.allowsSymbol(exploreBudget, symbol, exploreRules) &&
+    !explorationMod.laneBrakeFor(symbol, laneRows, Date.now(), exploreBrake).paused;
 
   // Signals
   const signals = [];
@@ -906,10 +914,7 @@ async function buildSnapshot() {
     // exploration budget is the way past it: a quarter-size trade, tagged
     // exploration, never counted as proof. The gate still has the final say
     // and still spends the budget, so this only makes the setup a candidate.
-    const explorable =
-      !signal.labApproved &&
-      exploreRules.enabled &&
-      explorationMod.allowsSymbol(exploreBudget, signal.symbol, exploreRules);
+    const explorable = !signal.labApproved && exploreRules.enabled && exploreAllowed(signal.symbol);
 
     // The shadow book prices the refusals, so a refused setup has to reach it.
     // While the shadow book is running, a market the lab silenced still sends
@@ -1798,7 +1803,7 @@ async function buildSnapshot() {
       // Neither a lab "no edge" nor a missing champion is silence while the
       // exploration budget is open: the card and the digest both need to say
       // the market can still take one small evidence trade.
-      exploreAvailable: explorationMod.allowsSymbol(exploreBudget, inst.symbol, exploreRules),
+                exploreAvailable: exploreAllowed(inst.symbol),
       correlatedWith: partner || null,
       brainGateOn,
       brainCondition: brainRow ? brainRow.condition : null,

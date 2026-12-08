@@ -169,6 +169,79 @@ check("a market the lab marked no edge can still take its one exploration trade"
   assert.strictEqual(exploration.allowsSymbol(null, "EURUSD", cfg), false, "no state, no trade");
 });
 
+/* ---------------------- exploration brake --------------------- */
+
+const BRAKE_NOW = Date.UTC(2026, 11, 8, 12);
+function laneRow(r, dayOffset, symbol = "USDJPY", source = "exploration") {
+  return {
+    symbol,
+    outcome: r > 0 ? "win" : r < 0 ? "loss" : "breakeven",
+    rNet: r,
+    rMultiple: r,
+    closedAt: new Date(Date.UTC(2026, 10, 1 + dayOffset, 10)).toISOString(),
+    features: { proofSource: source },
+  };
+}
+const BRAKE_CFG = exploration.brakeConfig({ afterTrades: 5, floorR: -1.5, pauseDays: 14 });
+
+check("the brake says nothing until the whole sample is there", () => {
+  const rows = [0, 1, 2, 3].map((i) => laneRow(-1, 30 + i));
+  const out = exploration.laneBrakeFor("USDJPY", rows, BRAKE_NOW, BRAKE_CFG);
+  assert.strictEqual(out.paused, false);
+  assert.strictEqual(out.need, 5);
+});
+
+check("five losing lane trades pause the market", () => {
+  const rows = [0, 1, 2, 3, 4].map((i) => laneRow(-0.5, 30 + i));
+  const out = exploration.laneBrakeFor("USDJPY", rows, BRAKE_NOW, BRAKE_CFG);
+  assert.strictEqual(out.paused, true);
+  assert.strictEqual(out.totalR, -2.5);
+  assert.match(out.reason, /USDJPY/);
+});
+
+check("the brake reads the last five, not the whole history", () => {
+  // Two old winners followed by five losers: only the recent five count.
+  const rows = [laneRow(2, 10), laneRow(2, 11), ...[0, 1, 2, 3, 4].map((i) => laneRow(-0.4, 30 + i))];
+  const out = exploration.laneBrakeFor("USDJPY", rows, BRAKE_NOW, BRAKE_CFG);
+  assert.strictEqual(out.totalR, -2);
+  assert.strictEqual(out.paused, true);
+});
+
+check("a lane near the floor is not paused", () => {
+  const rows = [-0.2, -0.2, -0.2, -0.2, -0.2].map((r, i) => laneRow(r, 30 + i));
+  assert.strictEqual(exploration.laneBrakeFor("USDJPY", rows, BRAKE_NOW, BRAKE_CFG).paused, false);
+});
+
+check("the brake lifts after the pause, and only then", () => {
+  const rows = [0, 1, 2, 3, 4].map((i) => laneRow(-0.5, 30 + i));
+  const last = new Date(rows[4].closedAt).getTime();
+  const during = exploration.laneBrakeFor("USDJPY", rows, last + 13 * 86400000, BRAKE_CFG);
+  const after = exploration.laneBrakeFor("USDJPY", rows, last + 15 * 86400000, BRAKE_CFG);
+  assert.strictEqual(during.paused, true);
+  assert.strictEqual(after.paused, false);
+});
+
+check("another market's losses and other lanes do not count", () => {
+  const rows = [0, 1, 2, 3, 4].map((i) => laneRow(-0.5, 30 + i, "EURUSD"));
+  assert.strictEqual(exploration.laneBrakeFor("USDJPY", rows, BRAKE_NOW, BRAKE_CFG).paused, false);
+
+  const live = [0, 1, 2, 3, 4].map((i) => laneRow(-0.5, 30 + i, "USDJPY", "live"));
+  assert.strictEqual(exploration.laneBrakeFor("USDJPY", live, BRAKE_NOW, BRAKE_CFG).paused, false);
+});
+
+check("the brake can be switched off", () => {
+  const rows = [0, 1, 2, 3, 4].map((i) => laneRow(-0.5, 30 + i));
+  const off = exploration.brakeConfig({ enabled: false });
+  assert.strictEqual(exploration.laneBrakeFor("USDJPY", rows, BRAKE_NOW, off).paused, false);
+});
+
+check("brake settings clamp nonsense", () => {
+  const cfg = exploration.brakeConfig({ afterTrades: 999, floorR: -99, pauseDays: 0 });
+  assert.strictEqual(cfg.afterTrades, 12);
+  assert.strictEqual(cfg.floorR, -10);
+  assert.strictEqual(cfg.pauseDays, 1);
+});
+
 /* ------------------------- live evidence ------------------------- */
 
 function trades(symbol, rs) {

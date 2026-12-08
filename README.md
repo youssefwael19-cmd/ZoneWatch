@@ -1539,6 +1539,15 @@ Three answers, in order, and each one says which it gave:
    exploration trade. They stay labelled `exploration`, still count against the
    daily budget, and still never count as proof.
 
+The exploration lane has a **brake** (`exploration.brake`, on by default).
+After a market's last five closed exploration trades, if they net −1.5R or
+worse, that market stops exploring until two weeks after the last one. The
+brake only ever refuses: the daily budget must also allow the trade. It is
+there because the lane's published sample is 19 trades at a 21.1% win rate and
+−4.79R, and repeating the same losing setup is not new evidence. Change it with
+`{"exploration":{"brake":{"afterTrades":5,"floorR":-1.5,"pauseDays":14}}}` or
+switch it off with `{"exploration":{"brake":{"enabled":false}}}`.
+
 Both lanes are switches in Settings (`POST /api/exec/config` with
 `{"exploration":{"enabled":false}}` or `{"liveEvidence":{"enabled":false}}`),
 and every clamped value lives in `EXEC_DEFAULTS` in `server/settings.js`.
@@ -2434,8 +2443,9 @@ until the book says re-entries lose; the guard is in place so switching it on
 needs no code change.
 
 The journal also splits the book by **lane** (full size, live-evidence half,
-adjacent-proof half, exploration quarter) and by whether the trade
-**overlapped a correlated slot**. The exit audit prices alternative partial
+adjacent-proof half, exploration quarter), by **lane and market together** (which
+market is leaking, not just which lane), by **stop distance in spreads**, and by
+whether the trade **overlapped a correlated slot**. The exit audit prices alternative partial
 fractions on the paths it already has, holding each remainder exit fixed, and
 says so; it is a measurement, not a proposed change.
 
@@ -2460,6 +2470,7 @@ the strength of any single item below.
 | Spread guard | 20 blocked entries the shadow book prices > 0.10R better than the taken book | switch the guard off |
 | Daily-bias filter | 30 shadow-priced refusals beat the live book by > 0.10R net | switch the filter off |
 | Exploration lane | kept in the shadow book at zero cost, so no stop rule; to return it to risk mode it needs 30 trades at > 0R first | stays shadow-only |
+| Exploration brake | a market's last 5 exploration trades net −1.5R or worse | that market pauses for 14 days (already on) |
 | Market trim | a market returns only when measured gross R > measured cost R over ≥ 10 trades | re-enable that market |
 | The book as a whole | 150 delivered closed trades and net expectancy < 0 | stop live trading, keep the shadow book running |
 
