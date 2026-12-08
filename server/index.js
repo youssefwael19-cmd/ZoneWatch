@@ -2534,6 +2534,13 @@ app.get("/api/journal", (_req, res) => {
     // Which execution policy produced these rows, separately from the rule list
     // (`LAB_RULES_VERSION`) that produced the measurements.
     policy: policyMod.describe(),
+    // Why each market is or is not paused in the exploration lane, with the
+    // rows that decided it. A brake nobody can see is a brake nobody can check.
+    explorationBrake: explorationMod.brakeReport(
+      journal.readJournal().entries,
+      Date.now(),
+      (settings.getExecConfig().exploration || {}).brake
+    ),
   });
 });
 

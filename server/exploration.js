@@ -233,6 +233,22 @@ function laneBrakeFor(symbol, rows = [], now = Date.now(), config = {}) {
   };
 }
 
+/**
+ * Every market the lane has closed rows in, with its brake reading. Read-only:
+ * the card shows the pause, and this is the same reading as a list, so a pause
+ * can be checked against the rows that caused it instead of being taken on
+ * trust.
+ */
+function brakeReport(rows = [], now = Date.now(), config = {}) {
+  const cfg = brakeConfig(config);
+  const symbols = [...new Set((rows || []).filter(isLaneRow).map((row) => row.symbol))].sort();
+  const markets = symbols.map((symbol) => ({
+    symbol,
+    ...laneBrakeFor(symbol, rows, now, cfg),
+  }));
+  return { config: cfg, markets, paused: markets.filter((m) => m.paused).map((m) => m.symbol) };
+}
+
 module.exports = {
   budget,
   hasBudget,
@@ -244,4 +260,5 @@ module.exports = {
   BRAKE_DEFAULTS,
   brakeConfig,
   laneBrakeFor,
+  brakeReport,
 };

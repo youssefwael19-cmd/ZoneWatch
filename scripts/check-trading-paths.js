@@ -273,6 +273,20 @@ check("brake settings clamp nonsense", () => {
   assert.strictEqual(cfg.pauseDays, 1);
 });
 
+check("the brake report lists every market the lane has closed, and the paused ones", () => {
+  const rows = [
+    ...["AUDUSD", "EURUSD"].map((s) => laneRow(-1, 40, s)),
+    laneRow(-0.5, 40, "EURUSD"),
+    laneRow(1, 40, "GBPUSD", "live"),
+    laneRow(1, 40, "GBPUSD", "live"),
+  ];
+  const out = exploration.brakeReport(rows, BRAKE_NOW, BRAKE_CFG);
+  assert.deepStrictEqual(out.markets.map((m) => m.symbol), ["AUDUSD", "EURUSD"]);
+  assert.strictEqual(out.markets[1].n, 2);
+  assert.strictEqual(out.config.afterTrades, 3);
+  assert.deepStrictEqual(out.paused, []);
+});
+
 check("the default brake fires on the sample the live lane actually reaches", () => {
   // Four EURUSD exploration losses at about −0.50R each: the old five-trade
   // default never saw them; the new three-trade default does.
