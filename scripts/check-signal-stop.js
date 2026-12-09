@@ -141,5 +141,36 @@ function zone(type, low, high) {
   }
 }
 
+// --- The zone's own reading travels with the signal ----------------------
+// The journal groups closed trades by freshness, so `touches` and `strength`
+// have to be on the returned zone, not only inside the reason text.
+{
+  const candles = makeBars({ mid: 100.5, sweepLow: 99.4 });
+  const signal = signals.evaluateSignal({
+    symbol: "XAUUSD",
+    price: 100.5,
+    zones: [{ type: "demand", low: 100, high: 101, label: "check", touches: 2, strength: 2.5 }],
+    candles,
+    decimals: 2,
+  });
+  check("the signal carries the zone's touch count", signal && signal.zone.touches, 2);
+  check("the signal carries the zone's strength", signal && signal.zone.strength, 2.5);
+}
+
+// A manual zone has no touch count. It must read as unknown, never as zero,
+// because zero would file the trade as a fresh zone.
+{
+  const candles = makeBars({ mid: 100.5, sweepLow: 99.4 });
+  const signal = signals.evaluateSignal({
+    symbol: "XAUUSD",
+    price: 100.5,
+    zones: [{ type: "demand", low: 100, high: 101, label: "manual" }],
+    candles,
+    decimals: 2,
+  });
+  check("a zone with no touch count records null", signal && signal.zone.touches, null);
+  check("a zone with no strength records null", signal && signal.zone.strength, null);
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exitCode = failed ? 1 : 0;

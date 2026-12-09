@@ -640,6 +640,14 @@
   <!-- JOURNAL -->
   <section id="tab-journal" style="display:none">
     <div class="panel">
+      <h2>Exploration lane</h2>
+      <p class="hint" style="margin:-6px 0 10px">
+        The quarter-size lane that trades only to gather evidence. Net R pays the spread; gross R does not, so the two are
+        shown apart. Every number is measured from closed trades — nothing here is an estimate.
+      </p>
+      <div id="laneReport" class="hint">Loading…</div>
+    </div>
+    <div class="panel">
       <h2>The bots' journal</h2>
       <p class="hint" style="margin:-6px 0 12px">
         Each market has its own bot, and this is where it writes: the rules it re-measured, the signals it held back,
@@ -1471,7 +1479,10 @@ document.querySelectorAll("nav button").forEach(b => {
     if (b.dataset.tab === "news") loadNews();
     if (b.dataset.tab === "zones") loadZones();
     if (b.dataset.tab === "risk") loadExec();
-    if (b.dataset.tab === "journal") loadBotFeed();
+    if (b.dataset.tab === "journal") {
+      loadBotFeed();
+      loadLaneReport();
+    }
     if (b.dataset.tab === "learning") loadLearning();
     if (b.dataset.tab === "settings") {
       loadAuth().then(() => {
@@ -2531,6 +2542,83 @@ async function loadBotFeed() {
     }).join("");
   } catch (err) {
     feed.innerHTML = `<div class="hint">Could not load the bots' posts: ${botEsc(err.message)}</div>`;
+  }
+}
+
+/**
+ * The exploration lane as a card on the page: the pooled arithmetic, the
+ * whole-lane stop, each market, and what the brake's refusals paid. It reads
+ * the same /api/journal response as the tables above, so the page and the
+ * endpoint cannot disagree.
+ */
+function laneReportHtml(lane) {
+  if (!lane || !lane.pooled) return "";
+  const p = lane.pooled;
+  const stop = lane.lane || {};
+  const r = (n) => `${Number(n) > 0 ? "+" : ""}${Number(n || 0).toFixed(2)}R`;
+  const range = Array.isArray(p.winrateRange) ? ` (95% range ${p.winrateRange[0]}–${p.winrateRange[1]}%)` : "";
+  const bits = [];
+  bits.push(
+    `<strong>${p.n}</strong> closed · <strong>${p.winrate == null ? "—" : p.winrate + "%"}</strong> won${range} · ` +
+      `net <strong>${r(p.netR)}</strong>, gross <strong>${r(p.grossR)}</strong> · cost <strong>${r(-p.costR)}</strong>`
+  );
+  if (p.payoff != null) {
+    bits.push(`Payoff <strong>${p.payoff}</strong>: average win ${r(p.avgWinR)} against average loss ${r(p.avgLossR)}.`);
+  }
+  if (p.daysTo100 != null) {
+    bits.push(`${p.perDay} closes a day, so about <strong>${p.daysTo100}</strong> days to 100.`);
+  }
+  if (p.verdict) {
+    const v = botEsc(p.verdict);
+    bits.push(v.charAt(0).toUpperCase() + v.slice(1) + ".");
+  }
+
+  // The stop is the line a reader must not miss: it says whether the lane may
+  // still open anything.
+  const stopLine = stop.paused
+    ? `<span style="color:#f5b942">${botEsc(stop.reason || "the lane is paused")}</span>`
+    : stop.n
+      ? `Not paused: the last <strong>${stop.n}</strong> closes netted <strong>${r(stop.totalR)}</strong> ` +
+        `against a <strong>${r(stop.needR)}</strong> floor. The whole lane has <strong>${r(stop.allR)}</strong>, ` +
+        `and it stops below <strong>${r(stop.stopFloor)}</strong> at ${stop.stopAfter} closes.`
+      : "Nothing has closed in the lane yet, so no rule is reading it.";
+
+  const markets = (lane.markets || [])
+    .map(
+      (m) => `<tr>
+      <td>${botEsc(m.symbol)}</td>
+      <td>${m.n}</td>
+      <td class="hint">${m.winrate == null ? "—" : m.winrate + "%"}</td>
+      <td style="color:${m.netR > 0 ? "#7ff0cf" : m.netR < 0 ? "#ff9a9a" : "#9fb3c8"}">${r(m.netR)}</td>
+      <td class="hint">${r(m.grossR)}</td>
+    </tr>`
+    )
+    .join("");
+
+  const price = lane.price || {};
+  const priceLine = price.priced
+    ? `The brake's own refusals, priced by the shadow book: <strong>${price.priced}</strong> trades, ` +
+      `<strong>${price.savedR > 0 ? "+" : ""}${price.savedR}R</strong> saved — a negative number means the pause cost money.`
+    : "No brake refusal has closed in the shadow book yet, so the pause has no price.";
+
+  return `${bits.map((b) => `<div>${b}</div>`).join("")}
+    <div style="margin-top:6px">${stopLine}</div>
+    ${markets ? `<div style="overflow-x:auto;margin-top:8px"><table><thead><tr><th>Market</th><th>Trades</th><th>Won</th><th>Net R</th><th>Gross R</th></tr></thead><tbody>${markets}</tbody></table></div>` : ""}
+    <div style="margin-top:6px">${priceLine}</div>`;
+}
+
+/**
+ * Fill the lane panel on the journal page. It reads the same /api/journal
+ * response the tables use, so the page and the endpoint cannot disagree.
+ */
+async function loadLaneReport() {
+  const el = document.getElementById("laneReport");
+  if (!el) return;
+  try {
+    const d = await api("/api/journal");
+    el.innerHTML = laneReportHtml(d.explorationLane);
+  } catch (err) {
+    el.textContent = `Could not load the lane report: ${err.message}`;
   }
 }
 

@@ -268,7 +268,18 @@ function evaluateSignal({
     maxScore: conf.total,
     confirmation,
     price,
-    zone: { type: zone.type, low: zone.low, high: zone.high, label: zone.label, source: zone.source || "manual" },
+    // `touches` and `strength` travel with the zone, not only into the reasons:
+    // the journal groups closed trades by freshness, and a zone that dropped
+    // these two left every row with nothing to group on.
+    zone: {
+      type: zone.type,
+      low: zone.low,
+      high: zone.high,
+      label: zone.label,
+      source: zone.source || "manual",
+      touches: Number.isFinite(zone.touches) ? zone.touches : null,
+      strength: Number.isFinite(zone.strength) ? zone.strength : null,
+    },
     entry: Number(price.toFixed(decimals)),
     chaseR,
     stop: Number(stop.toFixed(decimals)),

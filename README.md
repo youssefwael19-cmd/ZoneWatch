@@ -1576,7 +1576,8 @@ lane, so the broker's charge is separated from the setups. At quarter size a
 fixed cost in price is four times larger in R than at full size, so a lane can
 lose money while every setup in it was fine. It also reports the win rate with
 a 95% range, the average win and loss, the payoff, closes per day, days to 100
-closes at that rate, and the lane's own rows with gross and net R.
+closes at that rate, and the lane's own rows with gross and net R. The Journal
+tab shows the same reading as a panel, so it can be read without the endpoint.
 
 Two more switches, both **off by default** because they change which setups are
 taken:
