@@ -296,6 +296,239 @@ check("the default brake fires on the sample the live lane actually reaches", ()
   assert.strictEqual(out.n, 3);
 });
 
+/* ---------------- exploration lane: cost, size, arrival ---------------- */
+
+check("the lane report separates the broker's cost from the setups", () => {
+  const rows = [
+    { ...laneRow(-0.5, 30), rMultiple: 0 },
+    { ...laneRow(-1, 31), rMultiple: -0.7 },
+  ];
+  const out = exploration.laneReport(rows, BRAKE_NOW, BRAKE_CFG);
+  assert.strictEqual(out.pooled.n, 2);
+  assert.strictEqual(out.pooled.netR, -1.5);
+  assert.strictEqual(out.pooled.grossR, -0.7);
+  assert.strictEqual(out.pooled.costR, 0.8);
+  assert.strictEqual(out.pooled.costPerTrade, 0.4);
+  // Twice the cost would have taken the same rows to −2.30R.
+  assert.strictEqual(out.pooled.netAtDoubleCost, -2.3);
+  assert.strictEqual(out.pooled.netAtHalfCost, -1.1);
+  assert.match(out.pooled.verdict, /negative before cost/);
+});
+
+check("a lane that is positive before cost and negative after it is named as a cost problem", () => {
+  const rows = [0, 1, 2].map((i) => ({ ...laneRow(-0.3, 30 + i), rMultiple: 0.3 }));
+  const out = exploration.laneReport(rows, BRAKE_NOW, BRAKE_CFG);
+  assert.strictEqual(out.pooled.grossR, 0.9);
+  assert.strictEqual(out.pooled.netR, -0.9);
+  assert.match(out.pooled.verdict, /positive before cost and negative after it/);
+});
+
+check("the lane report reads the payoff, the win-rate range and the arrival rate", () => {
+  const rows = [2, -1, -1, -1, -1].map((r, i) => laneRow(r, i));
+  const out = exploration.laneReport(rows, Date.UTC(2026, 10, 10, 12), BRAKE_CFG);
+  assert.strictEqual(out.pooled.winrate, 20);
+  assert.strictEqual(out.pooled.winrateRange.length, 2);
+  assert.ok(out.pooled.winrateRange[0] < 20 && out.pooled.winrateRange[1] > 20);
+  assert.strictEqual(out.pooled.avgWinR, 2);
+  assert.strictEqual(out.pooled.avgLossR, -1);
+  assert.strictEqual(out.pooled.payoff, 2);
+  assert.strictEqual(out.pooled.breakevenRate, 0);
+  assert.strictEqual(out.pooled.spanDays, 4);
+  assert.strictEqual(out.pooled.perDay, 1.25);
+  assert.strictEqual(out.pooled.daysTo100, 80);
+  assert.strictEqual(out.pooled.clearsBar, false);
+});
+
+check("the lane report exposes the rows themselves, with gross and net", () => {
+  const rows = [{ ...laneRow(-0.5, 30), rMultiple: -0.2 }];
+  const out = exploration.laneReport(rows, BRAKE_NOW, BRAKE_CFG);
+  assert.strictEqual(out.rows.length, 1);
+  assert.strictEqual(out.rows[0].rMultiple, -0.2);
+  assert.strictEqual(out.rows[0].rNet, -0.5);
+  assert.strictEqual(out.rows[0].costR, 0.3);
+  assert.strictEqual(out.rows[0].proofSource, "exploration");
+});
+
+check("the lane report refuses to read one trade as a rate", () => {
+  const out = exploration.laneReport([laneRow(-0.5, 30)], BRAKE_NOW, BRAKE_CFG);
+  assert.strictEqual(out.pooled.n, 1);
+  assert.strictEqual(out.pooled.spanDays, null);
+  assert.strictEqual(out.pooled.daysTo100, null);
+});
+
+/* -------------------- exploration lane: whole-lane stop -------------------- */
+
+check("ten closes at the market rule's rate stop the whole lane", () => {
+  const rows = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => laneRow(-0.5, 30 + i));
+  const out = exploration.laneStopFor(rows, BRAKE_NOW, BRAKE_CFG);
+  assert.strictEqual(out.paused, true);
+  assert.strictEqual(out.rule, "sample");
+  assert.strictEqual(out.needR, -4);
+  assert.match(out.reason, /whole lane/);
+  assert.match(out.reason, /paused until/);
+});
+
+check("the lane stop fires from a stored config that has no derived floor", () => {
+  // Settings persist the rule's own keys, not the derived laneFloorR. The
+  // report must not depend on that field having been written to disk.
+  const rows = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => laneRow(-0.5, 30 + i));
+  const stored = {
+    enabled: true,
+    afterTrades: 3,
+    floorR: -1.2,
+    lossStreak: 3,
+    pauseDays: 14,
+    laneAfterTrades: 10,
+    stopAfterTrades: 30,
+    stopFloorR: 0.08,
+    resumeAfter: 0,
+    resumeFloorR: 0,
+  };
+  assert.strictEqual(exploration.laneReport(rows, BRAKE_NOW, stored).lane.paused, true);
+  assert.strictEqual(exploration.laneStopFor(rows, BRAKE_NOW, stored).paused, true);
+});
+
+check("the whole-lane reading needs its whole window", () => {
+  const rows = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => laneRow(-0.5, 30 + i));
+  assert.strictEqual(exploration.laneStopFor(rows, BRAKE_NOW, BRAKE_CFG).paused, false);
+});
+
+check("thirty closes short of the gate's bar stop the lane with no resume date", () => {
+  const rows = new Array(30).fill(0).map((_, i) => laneRow(0, 30 + i));
+  const out = exploration.laneStopFor(rows, BRAKE_NOW, BRAKE_CFG);
+  assert.strictEqual(out.paused, true);
+  assert.strictEqual(out.rule, "stop");
+  assert.strictEqual(out.until, null);
+  assert.match(out.reason, /off until you change this rule/);
+});
+
+check("a lane above the gate's bar is not stopped by the count", () => {
+  const rows = new Array(30).fill(0).map((_, i) => laneRow(0.1, 30 + i));
+  const out = exploration.laneStopFor(rows, BRAKE_NOW, BRAKE_CFG);
+  assert.strictEqual(out.paused, false);
+  assert.strictEqual(out.totalR, 3);
+});
+
+check("the whole-lane stop can be switched off", () => {
+  const rows = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => laneRow(-0.5, 30 + i));
+  const off = exploration.brakeConfig({ enabled: false });
+  assert.strictEqual(exploration.laneStopFor(rows, BRAKE_NOW, off).paused, false);
+});
+
+check("a whole-lane stop pauses every market with one reason", () => {
+  // Two closes each in five markets: no market trips its own rule, but the lane
+  // as a whole has netted −5R over its last ten.
+  const symbols = ["AUDJPY", "EURUSD", "GBPUSD", "NZDJPY", "USDCAD"];
+  const rows = [];
+  symbols.forEach((symbol, s) => {
+    rows.push(laneRow(-0.5, 30 + s * 2, symbol));
+    rows.push(laneRow(-0.5, 31 + s * 2, symbol));
+  });
+  const now = new Date(rows[rows.length - 1].closedAt).getTime();
+  const out = exploration.brakeReport(rows, now, BRAKE_CFG, []);
+  assert.strictEqual(out.lane.paused, true);
+  assert.strictEqual(out.paused.length, 5);
+  out.markets.forEach((m) => assert.match(m.reason, /whole lane/));
+  assert.strictEqual(out.markets.every((m) => m.laneStopped), true);
+});
+
+check("brake settings clamp the lane numbers too", () => {
+  const cfg = exploration.brakeConfig({
+    laneAfterTrades: 999,
+    laneFloorR: -99,
+    stopAfterTrades: 1,
+    stopFloorR: 5,
+    resumeAfter: 99,
+    resumeFloorR: -9,
+  });
+  assert.strictEqual(cfg.laneAfterTrades, 50);
+  assert.strictEqual(cfg.laneFloorR, -30);
+  assert.strictEqual(cfg.stopAfterTrades, 10);
+  assert.strictEqual(cfg.stopFloorR, 1);
+  assert.strictEqual(cfg.resumeAfter, 20);
+  assert.strictEqual(cfg.resumeFloorR, -1);
+});
+
+check("the lane floor is derived from the market rule, not chosen again", () => {
+  const cfg = exploration.brakeConfig({ afterTrades: 4, floorR: -2, laneAfterTrades: 8 });
+  assert.strictEqual(cfg.laneFloorR, -4);
+});
+
+/* ------------- exploration lane: priority, brake price, resume ------------- */
+
+check("the lane priority puts the least-evidenced market first", () => {
+  const rows = [
+    laneRow(-0.5, 30, "EURUSD"),
+    laneRow(-0.5, 31, "EURUSD"),
+    laneRow(-0.5, 32, "EURUSD"),
+    laneRow(-0.5, 30, "AUDJPY"),
+  ];
+  const out = exploration.priorityList(rows, BRAKE_CFG);
+  assert.deepStrictEqual(out.map((p) => p.symbol), ["AUDJPY", "EURUSD"]);
+  assert.strictEqual(out[0].n, 1);
+  assert.ok(out[0].uncertainty > out[1].uncertainty);
+});
+
+function brakeShadowRow(r, symbol, reason, at = Date.UTC(2026, 11, 1)) {
+  return {
+    symbol,
+    riskMoney: 100,
+    pnl: r * 100,
+    outcome: r > 0 ? "win" : r < 0 ? "loss" : "breakeven",
+    heldReason: reason,
+    closedAt: new Date(at).toISOString(),
+  };
+}
+
+check("the brake's own refusals are priced, and the gate's are not counted", () => {
+  const rows = [
+    brakeShadowRow(1, "EURUSD", "exploration brake: three losses"),
+    brakeShadowRow(-2, "EURUSD", "exploration brake: three losses"),
+    brakeShadowRow(5, "EURUSD", "nothing has been measured to work"),
+  ];
+  const out = exploration.brakePrice(rows);
+  assert.strictEqual(out.priced, 2);
+  assert.strictEqual(out.totalR, -1);
+  assert.strictEqual(out.savedR, 1);
+  assert.strictEqual(out.winrate, 50);
+  assert.match(out.note, /positive savedR/);
+});
+
+check("a paused market resumes early only on priced evidence, and only when asked", () => {
+  const rows = [0, 1, 2].map((i) => laneRow(-0.5, 30 + i));
+  const since = new Date(rows[2].closedAt).getTime() + 1000;
+  const good = [
+    brakeShadowRow(1, "USDJPY", "exploration brake: x", since + 1000),
+    brakeShadowRow(0, "USDJPY", "exploration brake: x", since + 2000),
+  ];
+  const bad = [
+    brakeShadowRow(-1, "USDJPY", "exploration brake: x", since + 1000),
+    brakeShadowRow(-1, "USDJPY", "exploration brake: x", since + 2000),
+  ];
+  const asked = exploration.brakeConfig({ ...BRAKE_CFG, resumeAfter: 2 });
+  const resumed = exploration.laneBrakeFor("USDJPY", rows, BRAKE_NOW, asked, good);
+  assert.strictEqual(resumed.paused, false);
+  assert.strictEqual(resumed.resumed, true);
+  assert.match(resumed.resumeReason, /shadow trades/);
+  assert.strictEqual(exploration.laneBrakeFor("USDJPY", rows, BRAKE_NOW, asked, bad).paused, true);
+  // Off by default: the same evidence lifts nothing.
+  assert.strictEqual(exploration.laneBrakeFor("USDJPY", rows, BRAKE_NOW, BRAKE_CFG, good).paused, true);
+});
+
+check("evidence priced before the pause started does not lift it", () => {
+  const rows = [0, 1, 2].map((i) => laneRow(-0.5, 30 + i));
+  const old = [brakeShadowRow(1, "USDJPY", "exploration brake: x", Date.UTC(2026, 10, 2))];
+  const asked = exploration.brakeConfig({ ...BRAKE_CFG, resumeAfter: 1 });
+  assert.strictEqual(exploration.laneBrakeFor("USDJPY", rows, BRAKE_NOW, asked, old).paused, true);
+});
+
+check("a brake refusal and a priority refusal keep their own league rows", () => {
+  const { category } = require("../server/refusals");
+  assert.strictEqual(category("exploration brake: the last 3 exploration trades netted -1.5R"), "exploration brake");
+  assert.strictEqual(category("exploration stopped: the whole lane has netted -6R"), "exploration brake");
+  assert.strictEqual(category("exploration priority — EURUSD has more evidence"), "exploration priority");
+});
+
 /* ------------------------- live evidence ------------------------- */
 
 function trades(symbol, rs) {

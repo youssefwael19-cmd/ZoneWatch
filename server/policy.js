@@ -18,7 +18,7 @@
  * Bump this when a guard is added, removed or switched by default — not when
  * it is merely available and off.
  */
-const POLICY_VERSION = 5;
+const POLICY_VERSION = 6;
 
 const POLICIES = [
   {
@@ -55,6 +55,26 @@ const POLICIES = [
     id: "exploration-brake",
     note: "a market whose last three exploration trades net −1.2R or worse, or whose last three all lost, stops exploring for two weeks",
     since: 5,
+  },
+  {
+    id: "exploration-lane-stop",
+    note: "the whole lane stops when its last ten closes net −4.0R or worse, or when thirty closes still fall short of the gate's +0.08R bar",
+    since: 6,
+  },
+  {
+    id: "exploration-priced",
+    note: "a setup held only by the exploration brake or its priority order is labelled that way and priced by the shadow book",
+    since: 6,
+  },
+  {
+    id: "exploration-resume",
+    note: "a paused market can resume early when the brake's own priced refusals net 0R or better (off by default)",
+    since: 6,
+  },
+  {
+    id: "exploration-priority",
+    note: "the day's exploration slots can go to the markets with the least evidence (off by default)",
+    since: 6,
   },
   {
     id: "sell-partial-level",

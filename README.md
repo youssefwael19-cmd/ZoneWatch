@@ -1557,6 +1557,37 @@ it with
 `{"exploration":{"brake":{"afterTrades":3,"floorR":-1.2,"lossStreak":3,"pauseDays":14}}}`
 or switch it off with `{"exploration":{"brake":{"enabled":false}}}`.
 
+The **whole lane** can stop as well, not only one market. Two rules, both
+declared before their data: the last ten closes netting −4.0R or worse pauses
+the lane for two weeks (the same −0.4R per trade as the market rule, scaled to
+ten trades), and thirty closes that still fall short of the gate's own +0.08R
+bar stop it outright, with no resume date until a person changes the rule. The
+floor is derived from `floorR / afterTrades`, so the two rules cannot drift
+apart. Every market's Strategy lab lock carries the reason.
+
+When the brake holds a setup, the journal records the brake as the reason, so
+the shadow book prices it as **exploration brake** instead of crediting the gate
+with a refusal it did not make. `/api/journal` reports the result: `priced`,
+`totalR` and `savedR` (positive means the paused setups lost money, so the
+pause earned its keep).
+
+The same endpoint publishes `explorationLane`: gross R against net R for the
+lane, so the broker's charge is separated from the setups. At quarter size a
+fixed cost in price is four times larger in R than at full size, so a lane can
+lose money while every setup in it was fine. It also reports the win rate with
+a 95% range, the average win and loss, the payoff, closes per day, days to 100
+closes at that rate, and the lane's own rows with gross and net R.
+
+Two more switches, both **off by default** because they change which setups are
+taken:
+
+- `exploration.brake.resumeAfter` (0 = off) lets a paused market resume early
+  when that many of the brake's own priced refusals have netted
+  `resumeFloorR` or better since the pause began.
+- `exploration.priority` (`"uncertainty"`) spends the day's exploration slots
+  on the markets with the least evidence instead of in watch-list order. A
+  market with no closes is counted as having the most to learn.
+
 Both lanes are switches in Settings (`POST /api/exec/config` with
 `{"exploration":{"enabled":false}}` or `{"liveEvidence":{"enabled":false}}`),
 and every clamped value lives in `EXEC_DEFAULTS` in `server/settings.js`.
@@ -2480,6 +2511,7 @@ the strength of any single item below.
 | Daily-bias filter | 30 shadow-priced refusals beat the live book by > 0.10R net | switch the filter off |
 | Exploration lane | kept in the shadow book at zero cost, so no stop rule; to return it to risk mode it needs 30 trades at > 0R first | stays shadow-only |
 | Exploration brake | a market's last 3 exploration trades net −1.2R or worse, or its last 3 exploration trades all lost | that market pauses for 14 days (already on) |
+| Exploration lane stop | 30 closed exploration trades, net below the gate's +0.08R bar | the whole lane stops until a person changes the rule (already on) |
 | Market trim | a market returns only when measured gross R > measured cost R over ≥ 10 trades | re-enable that market |
 | The book as a whole | 150 delivered closed trades and net expectancy < 0 | stop live trading, keep the shadow book running |
 

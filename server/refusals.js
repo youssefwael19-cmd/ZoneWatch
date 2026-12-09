@@ -23,6 +23,11 @@ const RULES = [
   { id: "chased entry", test: /chased the entry|already left the zone/i },
   { id: "chop", test: /ranging-volatile|scalp setup refused/i },
   { id: "no confirmation", test: /waiting for a reaction/i },
+  // The exploration brake and the priority order hold setups of their own; the
+  // shadow book prices them like any other refusal, so they get their own row
+  // instead of hiding inside "gate".
+  { id: "exploration brake", test: /exploration (brake|stopped)/i },
+  { id: "exploration priority", test: /exploration priority/i },
   { id: "exploration (shadow)", test: /exploration is priced/i },
   { id: "capacity", test: /already holding|free margin|not enough/i },
   { id: "exploration cap", test: /exploration cap/i },

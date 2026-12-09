@@ -818,20 +818,66 @@ async function buildSnapshot() {
   // budget still has to allow the trade, so the brake can only ever refuse.
   const exploreBrake = explorationMod.brakeConfig(exploreCfg.brake);
   const laneRows = exploreRules.enabled ? journal.readJournal().entries : [];
+  // The brake's own refusals, priced by the shadow book. They are what an early
+  // resume is allowed to read, and what the brake's cost or saving is measured
+  // from.
+  const brakeEvidence = (shadowMod.readState() || {}).closed || [];
+  // The whole lane can stop, not only one market. One reading per cycle, shared
+  // by every market so the card cannot say two different things.
+  const laneStop = exploreRules.enabled
+    ? explorationMod.laneStopFor(laneRows, Date.now(), exploreBrake)
+    : { paused: false, reason: null, rule: null, until: null };
   // One brake reading per market per cycle, kept so the card can say why a
-  // market is paused instead of just going quiet.
+  // market is paused instead of just going quiet. A lane stop is merged in, so
+  // the card names the lane rule that actually stopped it.
   const exploreBrakeBy = new Map();
   const brakeFor = (symbol) => {
     if (!exploreBrakeBy.has(symbol)) {
-      exploreBrakeBy.set(
+      const own = explorationMod.laneBrakeFor(
         symbol,
-        explorationMod.laneBrakeFor(symbol, laneRows, Date.now(), exploreBrake)
+        laneRows,
+        Date.now(),
+        exploreBrake,
+        brakeEvidence
       );
+      const merged =
+        laneStop.paused && !own.paused
+          ? {
+              ...own,
+              paused: true,
+              until: laneStop.until,
+              rule: laneStop.rule,
+              reason: laneStop.reason,
+              laneStopped: true,
+            }
+          : { ...own, laneStopped: laneStop.paused };
+      exploreBrakeBy.set(symbol, merged);
     }
     return exploreBrakeBy.get(symbol);
   };
+  // The day's exploration slots can be ordered by least evidence instead of by
+  // watch-list order. Off by default: it changes which markets get the slot, so
+  // it is a deliberate choice, not a silent improvement.
+  const explorePriorityOn = String(exploreCfg.priority || "order") === "uncertainty";
+  const exploreRoom = Number((exploreBudget && exploreBudget.remaining) || 0);
+  const priorityOrder = explorePriorityOn
+    ? (() => {
+        const ranked = explorationMod.priorityList(laneRows, exploreBrake).map((p) => p.symbol);
+        const seen = new Set(ranked);
+        // A market with no closes has the most to learn, so it comes first.
+        const untouched = instruments.map((i) => i.symbol).filter((s) => !seen.has(s));
+        return [...untouched, ...ranked];
+      })()
+    : null;
+  const priorityAllows = (symbol) => {
+    if (!explorePriorityOn) return true;
+    const at = priorityOrder.indexOf(symbol);
+    return at >= 0 && at < exploreRoom;
+  };
   const exploreAllowed = (symbol) =>
-    explorationMod.allowsSymbol(exploreBudget, symbol, exploreRules) && !brakeFor(symbol).paused;
+    explorationMod.allowsSymbol(exploreBudget, symbol, exploreRules) &&
+    !brakeFor(symbol).paused &&
+    priorityAllows(symbol);
 
   // Signals
   const signals = [];
@@ -1411,16 +1457,33 @@ async function buildSnapshot() {
       signal
     );
     if (gateVerdict.blocked) {
+      // Name the rule that actually held the setup. When the exploration budget
+      // would have taken it, the brake or the priority order is the reason, and
+      // saying so is what lets the shadow book price the brake instead of
+      // crediting the gate with a refusal it did not make.
+      const budgetOpen = explorationMod.allowsSymbol(
+        exploreBudget,
+        signal.symbol,
+        exploreRules
+      );
+      const brake = brakeFor(signal.symbol);
+      const heldReason = budgetOpen
+        ? brake.paused
+          ? brake.reason
+          : !priorityAllows(signal.symbol)
+            ? `exploration priority — ${signal.symbol} has more evidence than the markets ahead of it today`
+            : gateVerdict.reason
+        : gateVerdict.reason;
       // Still written down: a held signal is evidence about the filter too.
       recordDecision(signal, {
         status: "held",
-        heldReason: gateVerdict.reason,
+        heldReason,
         regime: gateVerdict.condition,
         newsNear: Boolean(blackout && blackout.active),
       });
       gateHeldSignals.push({
         signal,
-        reason: gateVerdict.reason,
+        reason: heldReason,
         condition: gateVerdict.condition,
       });
       continue;
@@ -2539,7 +2602,18 @@ app.get("/api/journal", (_req, res) => {
     explorationBrake: explorationMod.brakeReport(
       journal.readJournal().entries,
       Date.now(),
-      (settings.getExecConfig().exploration || {}).brake
+      (settings.getExecConfig().exploration || {}).brake,
+      (shadowMod.readState() || {}).closed || []
+    ),
+    // The lane's own arithmetic, read-only: gross against net R (so the cost is
+    // separated from the setups), win rate with a range, payoff, how fast the
+    // sample arrives, what the whole-lane stop says, and what the brake's own
+    // refusals would have paid.
+    explorationLane: explorationMod.laneReport(
+      journal.readJournal().entries,
+      Date.now(),
+      (settings.getExecConfig().exploration || {}).brake,
+      { shadowRows: (shadowMod.readState() || {}).closed || [] }
     ),
   });
 });

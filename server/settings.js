@@ -749,7 +749,27 @@ const EXEC_DEFAULTS = {
     // stops that market for two weeks. Three trades is the sample the live lane
     // actually reaches; five never did. Every number is a setting, so the pause
     // is visible rather than inferred.
-    brake: { enabled: true, afterTrades: 3, floorR: -1.2, lossStreak: 3, pauseDays: 14 },
+    // The whole lane can stop too. Ten closes at the same −0.4R per trade the
+    // market rule uses is the rolling reading; thirty closes is the
+    // pre-registered stop, and it asks for the gate's own +0.08R bar. Neither
+    // number comes from the live sample. `laneFloorR` is derived in
+    // exploration.brakeConfig, so it is not stored here.
+    brake: {
+      enabled: true,
+      afterTrades: 3,
+      floorR: -1.2,
+      lossStreak: 3,
+      pauseDays: 14,
+      laneAfterTrades: 10,
+      stopAfterTrades: 30,
+      stopFloorR: 0.08,
+      resumeAfter: 0,
+      resumeFloorR: 0,
+    },
+    // "order" spends the day's slots in watch-list order. "uncertainty"
+    // prioritises the markets with the least evidence. Off by default: it
+    // changes which market gets the slot.
+    priority: "order",
   },
   liveEvidence: { enabled: true, minTrades: 20, minExpectancy: 0.05, minTStat: 1.5, sizeMultiplier: 0.5 },
   // TradingView can only send alerts, so these settings describe the receiver.
@@ -925,7 +945,49 @@ function setExecConfig(patch = {}) {
           clampNumber(patch.exploration.brake.pauseDays, 1, 90, b.pauseDays ?? 14)
         );
       }
+      if (patch.exploration.brake.laneAfterTrades !== undefined) {
+        b.laneAfterTrades = Math.round(
+          clampNumber(patch.exploration.brake.laneAfterTrades, 2, 50, b.laneAfterTrades ?? 10)
+        );
+      }
+      if (patch.exploration.brake.laneFloorR !== undefined) {
+        b.laneFloorR = clampNumber(
+          patch.exploration.brake.laneFloorR,
+          -30,
+          0,
+          b.laneFloorR ?? -4
+        );
+      }
+      if (patch.exploration.brake.stopAfterTrades !== undefined) {
+        b.stopAfterTrades = Math.round(
+          clampNumber(patch.exploration.brake.stopAfterTrades, 10, 500, b.stopAfterTrades ?? 30)
+        );
+      }
+      if (patch.exploration.brake.stopFloorR !== undefined) {
+        b.stopFloorR = clampNumber(
+          patch.exploration.brake.stopFloorR,
+          -1,
+          1,
+          b.stopFloorR ?? 0.08
+        );
+      }
+      if (patch.exploration.brake.resumeAfter !== undefined) {
+        b.resumeAfter = Math.round(
+          clampNumber(patch.exploration.brake.resumeAfter, 0, 20, b.resumeAfter ?? 0)
+        );
+      }
+      if (patch.exploration.brake.resumeFloorR !== undefined) {
+        b.resumeFloorR = clampNumber(
+          patch.exploration.brake.resumeFloorR,
+          -1,
+          1,
+          b.resumeFloorR ?? 0
+        );
+      }
       e.brake = b;
+    }
+    if (patch.exploration.priority !== undefined) {
+      e.priority = patch.exploration.priority === "uncertainty" ? "uncertainty" : "order";
     }
     next.exploration = e;
   }
