@@ -457,7 +457,10 @@ function laneStopFor(rows = [], now = Date.now(), config = {}) {
   const quiet = {
     paused: false,
     n: 0,
+    // `totalR` is the window the rule reads; `allR` is every lane close. They
+    // are different numbers and were once reported as one.
     totalR: 0,
+    allR: 0,
     rule: null,
     until: null,
     reason: null,
@@ -477,7 +480,7 @@ function laneStopFor(rows = [], now = Date.now(), config = {}) {
   const sampleBad = sample.length >= cfg.laneAfterTrades && totalR <= cfg.laneFloorR;
   const stopBad = mine.length >= cfg.stopAfterTrades && allR < cfg.stopFloorR;
   if (!sampleBad && !stopBad) {
-    return { ...quiet, n: sample.length, totalR: allR };
+    return { ...quiet, n: sample.length, totalR, allR };
   }
 
   if (stopBad) {
@@ -485,7 +488,8 @@ function laneStopFor(rows = [], now = Date.now(), config = {}) {
       ...quiet,
       paused: true,
       n: mine.length,
-      totalR: allR,
+      totalR,
+      allR,
       rule: "stop",
       until: null,
       reason:
@@ -501,7 +505,8 @@ function laneStopFor(rows = [], now = Date.now(), config = {}) {
     ...quiet,
     paused,
     n: sample.length,
-    totalR: allR,
+    totalR,
+    allR,
     rule: "sample",
     until,
     reason: paused

@@ -406,7 +406,23 @@ check("a lane above the gate's bar is not stopped by the count", () => {
   const rows = new Array(30).fill(0).map((_, i) => laneRow(0.1, 30 + i));
   const out = exploration.laneStopFor(rows, BRAKE_NOW, BRAKE_CFG);
   assert.strictEqual(out.paused, false);
-  assert.strictEqual(out.totalR, 3);
+  assert.strictEqual(out.allR, 3);
+  assert.strictEqual(out.totalR, 1, "the window is the last ten, not all thirty");
+});
+
+check("a quiet lane reports its window and its whole record as different numbers", () => {
+  // Nine old wins, then ten small losses: the window is −1.0R and the whole
+  // lane is −1.0R + the old wins. Reporting one as the other hid the rule.
+  const rows = [
+    ...[0, 1, 2].map((i) => laneRow(2, i)),
+    ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => laneRow(-0.1, 30 + i)),
+  ];
+  const out = exploration.laneStopFor(rows, BRAKE_NOW, BRAKE_CFG);
+  assert.strictEqual(out.paused, false);
+  assert.strictEqual(out.n, 10);
+  assert.strictEqual(out.totalR, -1);
+  assert.strictEqual(out.allR, 5);
+  assert.match(String(out.totalR), /^-1$/);
 });
 
 check("the whole-lane stop can be switched off", () => {
