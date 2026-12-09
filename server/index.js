@@ -2976,14 +2976,17 @@ app.get("/api/audit", async (_req, res) => {
   }
 
   let books = null;
+  let bookCheck = null;
   if (account && shadow) {
     try {
-      books = ledgerMod.reconcile({
+      const reconciled = ledgerMod.reconcile({
         tracker: tracker.load(),
         journal: journal.readJournal().entries,
         executor: account,
         shadow,
-      }).books;
+      });
+      books = reconciled.books;
+      bookCheck = reconciled.bookCheck;
     } catch (err) {
       incomplete.push(`ledger: ${err.message}`);
     }
@@ -3037,7 +3040,14 @@ app.get("/api/audit", async (_req, res) => {
 
   let journalSummary = null;
   try {
-    journalSummary = { ...journal.summary(), botNotes: botNotes.list({ limit: 1 }).length > 0 };
+    // The book check travels with the journal summary so a reader can see how
+    // many closed rows still have a tracked signal behind them, not just how
+    // many closed.
+    journalSummary = {
+      ...journal.summary(),
+      bookCheck,
+      botNotes: botNotes.list({ limit: 1 }).length > 0,
+    };
   } catch (err) {
     incomplete.push(`journal: ${err.message}`);
   }
