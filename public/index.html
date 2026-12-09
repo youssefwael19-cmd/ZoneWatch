@@ -2779,11 +2779,11 @@ async function loadJournal() {
         : "";
     // The rows behind a gap, named: which market, which side, and whether it
     // was delivered or held back. A count alone cannot be checked.
-    const bc = d.ledger && d.ledger.bookCheck;
+    const bookCheck = d.ledger && d.ledger.bookCheck;
     const untrackedRows =
-      bc && bc.untrackedRows && bc.untrackedRows.length
+      bookCheck && bookCheck.untrackedRows && bookCheck.untrackedRows.length
         ? `<div style="margin-top:4px">Rows with no tracker record behind them:</div>` +
-          bc.untrackedRows
+          bookCheck.untrackedRows
             .slice(0, 12)
             .map(
               (r) =>
