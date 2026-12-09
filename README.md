@@ -1626,9 +1626,19 @@ Three things happen to a signal and they are counted separately, everywhere:
 
 The journal and money panels both report these three, plus a `consistent` flag
 and a list of gaps: a tracked result with no journal entry (back-filled on the
-next start), or a journal entry closed with no tracked signal behind it. Before
-this, the panels answered "how many trades" with three different numbers and
-nothing on the screen said why.
+next start), or a delivered result whose tracker record is gone. Before this,
+the panels answered "how many trades" with three different numbers and nothing
+on the screen said why.
+
+`bookCheck` ties the two lists together by identity: each resolved journal row
+is matched to the tracker row with the same id, or to the same market and
+direction inside the same 15-minute window the journal uses. It reports how many
+rows matched, how many did not, and names every unmatched row with its reason.
+A held row with no tracker partner is not a gap — refusals are priced in the
+journal and the shadow book. A delivered row with no tracker partner is: its
+result was measured when the trade closed, but `signals.json` keeps only the
+latest 200 signals, so the record behind an older result is trimmed while its
+journal row stays. The Journal tab prints that check next to the headline R.
 
 ### What the live-rule lab actually found
 
