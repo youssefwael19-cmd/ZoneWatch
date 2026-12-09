@@ -604,18 +604,20 @@ check("each book is counted apart and nothing is merged", () => {
   const out = ledger.reconcile({
     tracker: {
       open: [{}, {}],
+      // Ids are what the ledger joins on. Real rows carry them on both sides;
+      // a fixture without them would test the fallback, not the count.
       history: [
-        { symbol: "EURUSD", outcome: "win" },
-        { symbol: "EURUSD", outcome: "loss" },
-        { symbol: "GBPUSD", outcome: "breakeven" },
-        { symbol: "XAUUSD", outcome: "expired" },
+        { id: "e1", symbol: "EURUSD", openedAt: "2026-12-01T10:00:00Z", outcome: "win" },
+        { id: "e2", symbol: "EURUSD", openedAt: "2026-12-01T11:00:00Z", outcome: "loss" },
+        { id: "g1", symbol: "GBPUSD", openedAt: "2026-12-01T12:00:00Z", outcome: "breakeven" },
+        { id: "x1", symbol: "XAUUSD", openedAt: "2026-12-01T13:00:00Z", outcome: "expired" },
       ],
     },
     journal: [
-      { status: "sent", outcome: "win" },
-      { status: "sent", outcome: "loss" },
-      { status: "held", outcome: "breakeven" },
-      { status: "held", outcome: null },
+      { id: "e1", symbol: "EURUSD", side: "BUY", at: "2026-12-01T10:00:00Z", status: "sent", outcome: "win" },
+      { id: "e2", symbol: "EURUSD", side: "BUY", at: "2026-12-01T11:00:00Z", status: "sent", outcome: "loss" },
+      { id: "g1", symbol: "GBPUSD", side: "SELL", at: "2026-12-01T12:00:00Z", status: "held", outcome: "breakeven" },
+      { id: "h2", symbol: "USDJPY", side: "SELL", at: "2026-12-01T14:00:00Z", status: "held", outcome: null },
     ],
     executor: { openCount: 1, closedCount: 1 },
     shadow: { openCount: 2, closedCount: 5, refusedToday: 4 },
@@ -630,8 +632,14 @@ check("each book is counted apart and nothing is merged", () => {
 
 check("a tracked result with no journal entry is reported as a gap", () => {
   const out = ledger.reconcile({
-    tracker: { open: [], history: [{ symbol: "EURUSD", outcome: "win" }, { symbol: "EURUSD", outcome: "loss" }] },
-    journal: [{ status: "sent", outcome: "win" }],
+    tracker: {
+      open: [],
+      history: [
+        { id: "e1", symbol: "EURUSD", openedAt: "2026-12-01T10:00:00Z", outcome: "win" },
+        { id: "e2", symbol: "EURUSD", openedAt: "2026-12-01T11:00:00Z", outcome: "loss" },
+      ],
+    },
+    journal: [{ id: "e1", symbol: "EURUSD", side: "BUY", at: "2026-12-01T10:00:00Z", status: "sent", outcome: "win" }],
   });
   assert.strictEqual(out.consistent, false);
   assert.strictEqual(out.gaps.length, 1);

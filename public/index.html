@@ -2668,6 +2668,20 @@ async function loadJournal() {
           `· shadow ${b.shadow.open} open / <strong>${b.shadow.closed}</strong> closed</span>`
       );
     }
+    // Which closed rows still have a tracked signal behind them. Read next to
+    // the headline R on purpose: the totals are built from rows that were
+    // measured when they closed, and a row whose tracker record was trimmed is
+    // a retention fact, not a missing result.
+    const bc = d.ledger && d.ledger.bookCheck;
+    if (bc) {
+      const unmatched = bc.untrackedDelivered
+        ? ` <span style="color:#f5b942">${bc.untrackedDelivered} delivered close${bc.untrackedDelivered === 1 ? " has" : "s have"} no tracker record left; the result stays, the tracker keeps only its latest 200 signals.</span>`
+        : "";
+      parts.push(
+        `<br><span class="hint">book check: <strong>${bc.tracked}</strong> of ${bc.resolved} resolved rows tied to a tracked signal` +
+          ` · ${bc.untracked} without one (${bc.untrackedHeld} held back, priced in the shadow book)${unmatched}</span>`
+      );
+    }
     totals.innerHTML = parts.join(" · ");
 
     const exitEl = document.getElementById("exitAudit");
@@ -2763,10 +2777,25 @@ async function loadJournal() {
       d.news && d.news.events
         ? `<br>Near a high-impact release (${d.news.windowMinutes} min): <strong>${d.news.near.n}</strong> trades, ${d.news.near.avgR == null ? "no R yet" : `${d.news.near.avgR > 0 ? "+" : ""}${d.news.near.avgR}R`} each, against ${d.news.far.avgR == null ? "no R yet" : `${d.news.far.avgR > 0 ? "+" : ""}${d.news.far.avgR}R`} away from one.`
         : "";
+    // The rows behind a gap, named: which market, which side, and whether it
+    // was delivered or held back. A count alone cannot be checked.
+    const bc = d.ledger && d.ledger.bookCheck;
+    const untrackedRows =
+      bc && bc.untrackedRows && bc.untrackedRows.length
+        ? `<div style="margin-top:4px">Rows with no tracker record behind them:</div>` +
+          bc.untrackedRows
+            .slice(0, 12)
+            .map(
+              (r) =>
+                `<div class="hint">· ${botEsc(r.symbol || "?")} ${botEsc(r.side || "?")} ${r.at ? new Date(r.at).toISOString().slice(0, 16).replace("T", " ") : "—"} ` +
+                `— <strong>${botEsc(r.outcome || "open")}</strong>, ${r.status === "held" ? "held back" : "delivered"} — ${botEsc(r.reason || "")}</div>`
+            )
+            .join("")
+        : "";
     fails.innerHTML =
       ((d.failureReasons && d.failureReasons.length)
         ? `Why the losing ones failed: ${d.failureReasons.map((f) => `${f.reason.replace(/_/g, " ")} ×${f.n}`).join(", ")}.`
-        : "") + newsText + (gapText ? `<br><span style="color:#f5b942">Book check: ${gapText}</span>` : "");
+        : "") + newsText + (gapText ? `<br><span style="color:#f5b942">Book check: ${gapText}</span>` : "") + untrackedRows;
   } catch (err) {
     body.innerHTML = `<tr><td colspan="4" class="hint">Could not load: ${err.message}</td></tr>`;
   }
