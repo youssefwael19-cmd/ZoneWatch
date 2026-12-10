@@ -2677,9 +2677,7 @@ async function loadJournal() {
       const unmatched = bc.untrackedDelivered
         ? ` <span style="color:#f5b942">${bc.untrackedDelivered} delivered close${bc.untrackedDelivered === 1 ? " has" : "s have"} no tracker row and no archived record; the result stays.</span>`
         : "";
-      const how = bc.matchedByWindow
-        ? ` (${bc.matchedById} by id, ${bc.matchedByWindow} by the 15-minute window)`
-        : "";
+      const how = ` (${bc.matchedById} by id, ${bc.matchedByWindow} by the 15-minute window)`;
       parts.push(
         `<br><span class="hint">book check: <strong>${bc.tracked}</strong> of ${bc.resolved} resolved rows tied to a tracked signal${how}` +
           ` · ${bc.untracked} without one (${bc.untrackedHeld} held back, priced in the shadow book)` +
