@@ -37,6 +37,14 @@ function isObservedSpread(source) {
   return OBSERVED_SPREAD_SOURCES.has(String(source || ""));
 }
 const MAX_HISTORY = 200;
+// The closed record: the part of history that the 200-row cap pushes out.
+// Without it, a result measured before the cap came round has nothing left in
+// signals.json to tie it to, and the book check could only call it a missing
+// record. The archive keeps the fields a match needs (id, market, side, open
+// time) plus the result, so an old journal row can still name its signal. It is
+// longer than the journal's own retention on purpose; `archiveDropped` counts
+// any row that fell off the end of it, so a gap is never silent.
+const ARCHIVE_MAX = 4000;
 const EXPIRY_MS = 24 * 60 * 60 * 1000; // a day without resolution = expired
 
 /**
@@ -83,9 +91,11 @@ function load() {
         return {
           open: Array.isArray(parsed.open) ? parsed.open : [],
           history: Array.isArray(parsed.history) ? parsed.history : [],
+          archive: Array.isArray(parsed.archive) ? parsed.archive : [],
+          archiveDropped: Number.isFinite(Number(parsed.archiveDropped)) ? Number(parsed.archiveDropped) : 0,
         };
       } catch {
-        return { open: [], history: [] };
+        return { open: [], history: [], archive: [], archiveDropped: 0 };
       }
     },
     { ttl: SIGNALS_REFRESH_MS }
@@ -93,13 +103,50 @@ function load() {
   return {
     open: state.open.map((row) => ({ ...row })),
     history: state.history.map((row) => ({ ...stripExpiredR(row) })),
+    archive: (state.archive || []).map((row) => ({ ...row })),
+    archiveDropped: state.archiveDropped || 0,
   };
 }
 
+/** The fields an archive row keeps. Enough to match a journal row, no more. */
+function compactRow(row) {
+  return {
+    id: row.id,
+    symbol: row.symbol || null,
+    side: row.side || null,
+    openedAt: row.openedAt || null,
+    closedAt: row.closedAt || null,
+    outcome: row.outcome || null,
+  };
+}
+
+/**
+ * The closed record plus whatever the cap just pushed out of history. One row
+ * per id, oldest first, capped at ARCHIVE_MAX. Returns the rows and how many
+ * oldest rows this save drops off the front of the archive.
+ */
+function withArchive(existing, evicted) {
+  const seen = new Set();
+  const rows = [];
+  for (const row of [...existing, ...evicted]) {
+    if (!row || !row.id || seen.has(row.id)) continue;
+    seen.add(row.id);
+    rows.push(compactRow(row));
+  }
+  const dropped = Math.max(0, rows.length - ARCHIVE_MAX);
+  return { rows: dropped ? rows.slice(dropped) : rows, dropped };
+}
+
 function save(state) {
+  const history = Array.isArray(state.history) ? state.history : [];
+  const kept = history.slice(-MAX_HISTORY);
+  const evicted = history.slice(0, Math.max(0, history.length - MAX_HISTORY));
+  const archive = withArchive(Array.isArray(state.archive) ? state.archive : [], evicted);
   const trimmed = {
     open: state.open,
-    history: state.history.slice(-MAX_HISTORY),
+    history: kept,
+    archive: archive.rows,
+    archiveDropped: (Number(state.archiveDropped) || 0) + archive.dropped,
   };
   try {
     writeJson(FILE, trimmed, 2);

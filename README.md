@@ -1633,12 +1633,20 @@ on the screen said why.
 `bookCheck` ties the two lists together by identity: each resolved journal row
 is matched to the tracker row with the same id, or to the same market and
 direction inside the same 15-minute window the journal uses. It reports how many
-rows matched, how many did not, and names every unmatched row with its reason.
+rows matched (`matchedById` and `matchedByWindow`, counted apart), how many did
+not, and names every unmatched row with its reason.
+
+The tracker's live history keeps only its latest 200 signals. A row pushed out
+of it is not lost: `signals.json` also holds an `archive` list of closed rows
+outside that cap, and the match reads it too. `bookCheck.archiveRows` says how
+many rows the closed record holds; `archiveDropped` counts any oldest row it had
+to drop, so a missing record is always explained and never silent.
+
 A held row with no tracker partner is not a gap — refusals are priced in the
-journal and the shadow book. A delivered row with no tracker partner is: its
-result was measured when the trade closed, but `signals.json` keeps only the
-latest 200 signals, so the record behind an older result is trimmed while its
-journal row stays. The Journal tab prints that check next to the headline R.
+journal and the shadow book. A delivered row with no partner in the live history
+or the closed record is a gap: its result was measured when the trade closed,
+but nothing in the signals record carries it. The Journal tab prints the check
+next to the headline R, with the id/window split and the record size.
 
 ### What the live-rule lab actually found
 
