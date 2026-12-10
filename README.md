@@ -1648,6 +1648,50 @@ or the closed record is a gap: its result was measured when the trade closed,
 but nothing in the signals record carries it. The Journal tab prints the check
 next to the headline R, with the id/window split and the record size.
 
+### What the numbers on the Journal tab cannot say by themselves
+
+Every R figure is now printed with the three facts that decide how much it is
+worth: what it cost, how many trades it would take to believe it, and how many
+configurations were tried to find it. All three are plain labels, not a score.
+
+**Cost at close.** A closed trade stores the cost it actually paid: the spread
+in R, plus swap and slippage when something measured them. Old rows, or rows
+whose spread came from the model table rather than an observed quote, carry
+`cost not recorded` and are left out of the net figure. They are never charged
+today's spread, because that would describe a trade that was not taken. The
+headline, every split and the exit audit show gross R beside net R, and say how
+many closes carry a recorded cost (`costs.recordedN`, `costs.notRecordedN`).
+Until the app sees a live spread at entry, that net figure will be empty — an
+empty answer is the honest one.
+
+**Trades needed to trust the edge.** The page computes the spread of the closed
+R and the edge per trade, then applies the standard sample-size rule:
+
+    n = 7.85 × (standard deviation of R ÷ edge per trade)²
+
+7.85 is (1.96 + 0.84)², a two-sided 5% test at 80% power. With swings near 1.5R
+a +0.30R edge needs about 200 trades, +0.20R about 440, +0.10R about 1770 and
++0.08R about 2760. The line reads "this edge needs about N trades to be
+believable, you have M", and every split gets its own N from its own edge and
+its own spread of R. No gate threshold moves: a +0.08R gate stays, and the page
+only shows how far its proof is.
+
+**False discovery.** The app tests many markets, sessions, filters and splits at
+once. If 40 variations are tried at a 5% bar, about two look good by luck. The
+page counts the configurations the repository has actually measured and prints
+"configurations tested: X, passing after costs: Y", with the note that Y out of
+many is the number to trust. The count comes from `server/experiments.js`, where
+each family is listed with the source it is counted from.
+
+**Sealed hold-out and a frozen sample.** The period 2026-12-10 to 2027-01-09 is
+sealed in `server/proof.js` before its data arrived: no entry, stop, target or
+sizing change may be chosen from trades inside it. Every earlier trade has
+already been read, so it cannot be called a hold-out. A marker in
+`rulesample.json` folds the entry, stop, target and sizing settings into one
+fingerprint; when that fingerprint changes, the clean sample restarts at that
+moment. The page shows the sample start date, the closes since, and the date of
+the last rule change, so two rule sets in one sample cannot look like one.
+
 ### What the live-rule lab actually found
 
 The old walk-forward numbers came from a different strategy: hourly bars, a

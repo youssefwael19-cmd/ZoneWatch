@@ -23,6 +23,9 @@ const stateFiles = require("./stateFiles");
 const exposureMod = require("./exposure");
 const costsMod = require("./costs");
 const newsJoin = require("./newsjoin");
+const proof = require("./proof");
+const experimentsMod = require("./experiments");
+const rulesample = require("./rulesample");
 
 const FILE = require("./stateDir").file("journal.json");
 const MAX_ENTRIES = 3000;
@@ -66,6 +69,61 @@ function featuresOf(entry) {
 /** The R the market gave, before the broker took its share. */
 function grossOf(entry) {
   return Number(entry && entry.rMultiple) || 0;
+}
+
+/**
+ * The cost that was written down when this trade closed, in R, or null.
+ *
+ * A row carries `costs` only if the tracker recorded it at resolution. The
+ * spread must have been an observed quote taken at entry; the model table is an
+ * estimate, not a record, and an old row that only has one is marked "cost not
+ * recorded" rather than charged today's number. Swap and slippage are null
+ * until something actually measures them, so a total here never silently
+ * includes a guess.
+ */
+function recordedCostOf(entry) {
+  const c = entry && entry.costs;
+  if (!c || c.recorded !== true || c.spreadRecorded !== true) return null;
+  const parts = [c.spreadR, c.swapR, c.slippageR]
+    .map(Number)
+    .filter((v) => Number.isFinite(v));
+  return Number(parts.reduce((a, b) => a + b, 0).toFixed(4));
+}
+
+/** Gross R minus the recorded cost, or null when no cost was recorded. */
+function netRecordedOf(entry) {
+  const cost = recordedCostOf(entry);
+  return cost == null ? null : Number((grossOf(entry) - cost).toFixed(4));
+}
+
+/**
+ * What the closed book is worth after the costs that were actually written
+ * down. Rows with no record are counted, named and left out of the total —
+ * filling them with today's spread is the estimate this book refuses to make.
+ */
+function costBook(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  const recorded = list.filter((e) => netRecordedOf(e) != null);
+  const gross = recorded.reduce((a, e) => a + grossOf(e), 0);
+  const net = recorded.reduce((a, e) => a + netRecordedOf(e), 0);
+  const spread = recorded.reduce((a, e) => a + (Number(e.costs.spreadR) || 0), 0);
+  const swapRows = recorded.filter((e) => e.costs.swapRecorded === true).length;
+  const slippageRows = recorded.filter((e) => e.costs.slippageRecorded === true).length;
+  return {
+    closed: list.length,
+    recordedN: recorded.length,
+    notRecordedN: list.length - recorded.length,
+    grossR: Number(gross.toFixed(2)),
+    netR: Number(net.toFixed(2)),
+    costR: Number((gross - net).toFixed(2)),
+    spreadR: Number(spread.toFixed(2)),
+    avgNetR: recorded.length ? Number((net / recorded.length).toFixed(3)) : null,
+    parts: { spread: recorded.length, swap: swapRows, slippage: slippageRows },
+    note:
+      recorded.length
+        ? `${recorded.length} of ${list.length} closes carry a cost recorded at close; ${list.length - recorded.length} are marked cost not recorded and are left out of the net figure. Swap and slippage are reported only when a record has them.`
+        : `no close carries a recorded cost yet, so net after recorded costs cannot be calculated; all ${list.length} are marked cost not recorded`,
+  };
 }
 
 function readJournal() {
@@ -297,6 +355,10 @@ function resolve(resolvedSignals) {
     // or the model read at scoring time. Kept on the journal row so the totals
     // can be split by cost source without re-reading the tracker.
     entry.costR = r.costR != null ? r.costR : entry.costR ?? null;
+    // The cost record written at close: spread in R with its source, plus swap
+    // and slippage when they exist. Copied whole, so a later reader can tell a
+    // recorded cost from a model without re-reading the tracker.
+    entry.costs = r.costDetail || entry.costs || null;
     // Whether this expiry's R was actually measured at the market. Without the
     // flag copied across, every expiry looked like a legacy 0R row and the
     // expiry total was permanently zero.
@@ -324,26 +386,42 @@ function bucket(entries, keyFn) {
   for (const e of entries) {
     const key = keyFn(e);
     if (key == null) continue;
-    const row = map.get(key) || { label: key, n: 0, wins: 0, totalR: 0, grossR: 0 };
-    row.n++;
-    if (e.outcome === "win") row.wins++;
-    row.totalR += netOf(e);
-    row.grossR += grossOf(e);
+    const row = map.get(key) || { label: key, items: [] };
+    row.items.push(e);
     map.set(key, row);
   }
   return [...map.values()]
-    .filter((r) => r.n > 0)
-    .map((r) => ({
-      label: r.label,
-      n: r.n,
-      winrate: Number(((r.wins / r.n) * 100).toFixed(1)),
-      // Net, after the broker. The gross figure travels beside it so the two
-      // can never be confused for one another on the page.
-      totalR: Number(r.totalR.toFixed(2)),
-      expectancy: Number((r.totalR / r.n).toFixed(2)),
-      grossR: Number(r.grossR.toFixed(2)),
-      costR: Number((r.grossR - r.totalR).toFixed(2)),
-    }))
+    .filter((r) => r.items.length > 0)
+    .map((r) => {
+      const n = r.items.length;
+      const wins = r.items.filter((e) => e.outcome === "win").length;
+      const totalR = r.items.reduce((a, e) => a + netOf(e), 0);
+      const grossR = r.items.reduce((a, e) => a + grossOf(e), 0);
+      // The split's own sample-size check, from its own edge and dispersion.
+      // A split with +0.30R over 12 trades is not better evidence than the
+      // headline; it is a smaller sample of the same thing.
+      const p = proof.proofOf(r.items, netOf);
+      const recorded = r.items.filter((e) => netRecordedOf(e) != null);
+      return {
+        label: r.label,
+        n,
+        winrate: Number(((wins / n) * 100).toFixed(1)),
+        // Net, after the broker. The gross figure travels beside it so the two
+        // can never be confused for one another on the page.
+        totalR: Number(totalR.toFixed(2)),
+        expectancy: Number((totalR / n).toFixed(2)),
+        grossR: Number(grossR.toFixed(2)),
+        costR: Number((grossR - totalR).toFixed(2)),
+        // Same split, costed only from rows with a recorded cost.
+        netRecordedR: recorded.length
+          ? Number(recorded.reduce((a, e) => a + netRecordedOf(e), 0).toFixed(2))
+          : null,
+        recordedN: recorded.length,
+        notRecordedN: n - recorded.length,
+        sdR: p.sdR,
+        needed: p.needed,
+      };
+    })
     .sort((a, b) => b.n - a.n);
 }
 
@@ -475,7 +553,7 @@ function gatePower(rows) {
  * agrees, when the zone is fresh, in session, and so on. Every row carries its
  * own sample size so a two-trade "100% win rate" can be read as what it is.
  */
-function summary() {
+function summary(extra = {}) {
   const { entries } = readJournal();
   const sent = entries.filter((e) => e.status !== "held");
   // Break-even is a closed trade, not a win: it belongs in the sample (it is a
@@ -516,7 +594,7 @@ function summary() {
     failureCounts.set(key, (failureCounts.get(key) || 0) + 1);
   }
 
-  return {
+  const out = {
     logged: entries.length,
     // "approved" is a decision that no channel delivered; "sent" is one that
     // left the building. Both are signals the app meant to trade.
@@ -686,9 +764,31 @@ function summary() {
     // itself is untouched.
     gatePower: gatePower(closed),
     recent: [...entries].slice(-8).reverse(),
+    // How far this edge is from being believable, and what it paid after the
+    // costs that were actually written down.
+    proof: proof.proofOf(closed, netOf),
+    costs: costBook(closed),
     note:
       "Every count here is a live record of what the app actually sent. Nothing is simulated, and small samples say nothing — read the n column first.",
   };
+
+  // How many of these comparisons were looked at, and how many still pass. The
+  // count of splits comes from the object itself, so adding a split cannot
+  // leave the false-discovery line out of date.
+  const splits = Object.keys(out).filter((k) => k.startsWith("by")).length;
+  out.discovery =
+    extra.discovery !== undefined
+      ? extra.discovery
+      : experimentsMod.report({
+          splits,
+          labCells: extra.labCells || 0,
+          labPassing: extra.labPassing || 0,
+          promote: extra.promote || 0,
+        });
+  // The sample marker is read-only here; writing it is done on a request, so a
+  // page render never changes the ledger.
+  out.sample = extra.sample !== undefined ? extra.sample : rulesample.status({ closed: closed.length });
+  return out;
 }
 
 /** One closed book: the counts a win rate is made of, plus the R it earned. */
@@ -744,4 +844,15 @@ function deliverySplit(history = [], entries = readJournal().entries) {
   };
 }
 
-module.exports = { record, resolve, backfill, summary, classifyFailure, readJournal, deliverySplit };
+module.exports = {
+  record,
+  resolve,
+  backfill,
+  summary,
+  classifyFailure,
+  readJournal,
+  deliverySplit,
+  costBook,
+  recordedCostOf,
+  netRecordedOf,
+};

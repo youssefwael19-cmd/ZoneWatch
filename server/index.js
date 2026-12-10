@@ -43,6 +43,7 @@ const brainMod = require("./brain");
 const gateMod = require("./gate");
 const explorationMod = require("./exploration");
 const ledgerMod = require("./ledger");
+const rulesample = require("./rulesample");
 const buildInfo = require("./buildinfo");
 const auditMod = require("./audit");
 const journal = require("./journal");
@@ -2571,9 +2572,29 @@ app.post("/api/tv/webhook", async (req, res) => {
 app.get("/api/journal", (_req, res) => {
   const prices = priceMapNow();
   const audit = tracker.exitAudit();
+  const entries = journal.readJournal().entries;
+  const closedCount = entries.filter(
+    (e) => e.status !== "held" && ["win", "loss", "breakeven"].includes(e.outcome)
+  ).length;
+  // The sample marker moves only on a request, and only when a rule changed.
+  // Reading it must not write, so the write lives here rather than in summary().
+  const sample = rulesample.track({ closed: closedCount });
+  const experiments = shadowledger.report({
+    table: refusalsMod.table({
+      journal: entries,
+      shadow: (shadowMod.readState() || {}).closed || [],
+    }).rows,
+    audit,
+  });
+  const labResults = Object.values((labMod.summary() || {}).results || {});
   res.json({
     ok: true,
-    ...journal.summary(),
+    ...journal.summary({
+      sample,
+      labCells: labResults.length,
+      labPassing: labResults.filter((r) => r && r.tradable === true).length,
+      promote: experiments.promote,
+    }),
     // What the bots themselves posted: measurements, refusals, sends, results.
     notes: botNotes.list({ limit: 60 }),
     ledger: ledgerMod.reconcile({
@@ -2587,13 +2608,7 @@ app.get("/api/journal", (_req, res) => {
     exit: audit,
     // Every candidate rule change, with the sample and pass mark fixed before
     // its data. `pending` is not evidence either way.
-    experiments: shadowledger.report({
-      table: refusalsMod.table({
-        journal: journal.readJournal().entries,
-        shadow: (shadowMod.readState() || {}).closed || [],
-      }).rows,
-      audit,
-    }),
+    experiments,
     // Which execution policy produced these rows, separately from the rule list
     // (`LAB_RULES_VERSION`) that produced the measurements.
     policy: policyMod.describe(),
@@ -3040,11 +3055,29 @@ app.get("/api/audit", async (_req, res) => {
 
   let journalSummary = null;
   try {
+    // The sample marker travels with the audit too: a sample that mixed rule
+    // sets is not one clean sample, and the audit is where it gets read.
+    const entries = journal.readJournal().entries;
+    const closedCount = entries.filter(
+      (e) => e.status !== "held" && ["win", "loss", "breakeven"].includes(e.outcome)
+    ).length;
+    const sample = rulesample.track({ closed: closedCount });
+    const labMarkets = Array.isArray(lab && lab.markets) ? lab.markets : [];
     // The book check travels with the journal summary so a reader can see how
     // many closed rows still have a tracked signal behind them, not just how
     // many closed.
     journalSummary = {
-      ...journal.summary(),
+      ...journal.summary({
+        sample,
+        labCells: labMarkets.length,
+        labPassing: labMarkets.filter((m) => m && m.tradable === true).length,
+        promote: shadowledger.report({
+          table: refusalsMod.table({
+            journal: entries,
+            shadow: (shadowMod.readState() || {}).closed || [],
+          }).rows,
+        }).promote,
+      }),
       bookCheck,
       botNotes: botNotes.list({ limit: 1 }).length > 0,
     };

@@ -783,8 +783,8 @@
       <div id="journalTotals" class="hint" style="margin-bottom:12px">Loading…</div>
       <div style="overflow-x:auto">
         <table>
-          <thead><tr><th>Breakdown</th><th>Trades</th><th>Won</th><th>R each</th></tr></thead>
-          <tbody id="journalBody"><tr><td colspan="4" class="hint">Nothing logged yet.</td></tr></tbody>
+          <thead><tr><th>Breakdown</th><th>Trades</th><th>Won</th><th>Net R each</th><th>Gross R each</th><th>Net after recorded cost</th><th>Trades needed</th></tr></thead>
+          <tbody id="journalBody"><tr><td colspan="7" class="hint">Nothing logged yet.</td></tr></tbody>
         </table>
       </div>
       <div id="journalFailures" class="hint" style="margin-top:12px"></div>
@@ -2198,13 +2198,24 @@ function renderAlerts(alerts) {
 
 function journalSection(title, rows) {
   if (!rows || !rows.length) return "";
-  const body = rows.map((r) => `<tr>
+  const signed = (n) => `${Number(n) > 0 ? "+" : ""}${Number(n || 0).toFixed(2)}R`;
+  const body = rows.map((r) => {
+    const grossEach = r.n ? Number((r.grossR / r.n).toFixed(2)) : null;
+    const rec =
+      r.recordedN > 0
+        ? `${signed(r.netRecordedR)} <span class="hint">(${r.recordedN}/${r.n})</span>`
+        : `<span class="hint">not recorded</span>`;
+    return `<tr>
       <td class="hint">${r.label}</td>
       <td>${r.n}</td>
       <td class="hint">${r.winrate == null ? "—" : r.winrate + "%"}</td>
       <td style="color:${r.expectancy > 0 ? "#7ff0cf" : r.expectancy < 0 ? "#ff9a9a" : "#9fb3c8"}">${r.expectancy > 0 ? "+" : ""}${r.expectancy}R</td>
-    </tr>`).join("");
-  return `<tr><td colspan="4" style="padding-top:12px;font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:#5d728a">${title}</td></tr>` + body;
+      <td class="hint">${grossEach == null ? "—" : grossEach + "R"}</td>
+      <td class="hint">${rec}</td>
+      <td class="hint" title="trades needed for this split's own edge to be believable">${r.needed == null ? "—" : r.needed}</td>
+    </tr>`;
+  }).join("");
+  return `<tr><td colspan="7" style="padding-top:12px;font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:#5d728a">${title}</td></tr>` + body;
 }
 
 /**
@@ -2249,6 +2260,21 @@ function evidenceHtml(d) {
     out.push(
       `Sample power: σ <strong>${gp.sigmaR}R</strong> per trade, standard error <strong>${gp.seAt100}R</strong> at 100 trades — ` +
         `a +0.08R result needs about <strong>${gp.neededFor008}</strong> trades to reach t=2. The gate itself is unchanged.`
+    );
+  }
+  // Gross against net on the same rows, in the audit as on the headline.
+  if (d.costs && d.costs.closed) {
+    const c = d.costs;
+    out.push(
+      c.recordedN
+        ? `Costs at close: gross <strong>${r(c.grossR)}</strong> vs net <strong>${r(c.netR)}</strong> on the <strong>${c.recordedN}</strong> closes with a recorded cost; ` +
+            `<strong>${c.notRecordedN}</strong> marked cost not recorded.`
+        : `Costs at close: no close carries a recorded cost, so all <strong>${c.notRecordedN}</strong> are marked cost not recorded.`
+    );
+  }
+  if (d.proof && d.proof.needed != null) {
+    out.push(
+      `Trades to trust this edge: about <strong>${d.proof.needed}</strong>, and this sample has <strong>${d.proof.have}</strong>.`
     );
   }
   return out.length ? `<div style="margin-top:6px">${out.join("<br>")}</div>` : "";
@@ -2684,6 +2710,46 @@ async function loadJournal() {
           ` · closed record ${bc.archiveRows} row${bc.archiveRows === 1 ? "" : "s"}${unmatched}</span>`
       );
     }
+    // Costs, the sample-size check and the count of configurations tried. All
+    // three are plain labels next to the number they qualify, so a strong R
+    // cannot be read without the cost, the sample size and the number of tries.
+    const signed = (n) => `${Number(n) > 0 ? "+" : ""}${Number(n || 0).toFixed(2)}R`;
+    const day = (iso) => (iso ? new Date(iso).toISOString().slice(0, 10) : "—");
+    if (d.costs) {
+      const c = d.costs;
+      const rec = c.recordedN
+        ? `net <strong>${signed(c.netR)}</strong> after recorded costs on ${c.recordedN} closes (gross ${signed(c.grossR)})`
+        : `net after recorded costs: not calculated — no close carries a recorded cost`;
+      parts.push(
+        `<br><span class="hint">cost: ${rec} · ${c.notRecordedN} of ${c.closed} marked cost not recorded` +
+          `${c.parts.swap || c.parts.slippage ? "" : " · swap and slippage not recorded"}</span>`
+      );
+    }
+    if (d.proof && d.proof.n) {
+      const p = d.proof;
+      parts.push(
+        `<br><span class="hint">${p.needed == null
+          ? "sample size: no positive edge to size"
+          : `this edge needs about <strong>${p.needed}</strong> trades to be believable, you have <strong>${p.n}</strong>`}` +
+          ` · net ${signed(p.meanR)} each · spread of R ${p.sdR == null ? "—" : p.sdR}</span>`
+      );
+    }
+    if (d.sample) {
+      const s = d.sample;
+      const ho = s.holdout || {};
+      parts.push(
+        `<br><span class="hint">sample: ${
+          s.established ? `since ${day(s.sampleStartAt)} · <strong>${s.tradesSince}</strong> closes` : "not started yet"
+        } · last rule change ${s.lastRuleChangeAt ? day(s.lastRuleChangeAt) : "none since the marker"}` +
+          ` · sealed hold-out ${day(ho.from)} to ${day(ho.to)} (${ho.state || "—"})</span>`
+      );
+    }
+    if (d.discovery) {
+      parts.push(
+        `<br><span class="hint">configurations tested: <strong>${d.discovery.configurations}</strong>, passing after costs: <strong>${d.discovery.passing}</strong>` +
+          ` — ${d.discovery.passing} out of ${d.discovery.configurations} is the number to trust; about ${d.discovery.expectedByLuck} can look good from luck alone.</span>`
+      );
+    }
     totals.innerHTML = parts.join(" · ");
 
     const exitEl = document.getElementById("exitAudit");
@@ -2772,7 +2838,7 @@ async function loadJournal() {
       journalSection("Market condition", d.byCondition),
       journalSection("Market", d.byMarket),
     ].join("");
-    body.innerHTML = rows || `<tr><td colspan="4" class="hint">Nothing has closed yet, so there is nothing to score. Alerts are logged the moment they are sent — the scoring starts when the first one resolves.</td></tr>`;
+    body.innerHTML = rows || `<tr><td colspan="7" class="hint">Nothing has closed yet, so there is nothing to score. Alerts are logged the moment they are sent — the scoring starts when the first one resolves.</td></tr>`;
 
     const gapText = d.ledger && d.ledger.consistent === false ? d.ledger.gaps.join(" ") : "";
     const newsText =

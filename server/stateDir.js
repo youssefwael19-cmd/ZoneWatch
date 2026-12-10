@@ -42,6 +42,9 @@ const FILES = [
   "promotions.json",
   "journal.json",
   "botjournal.json",
+  // The sample marker: when the current rule set started, and when a rule last
+  // changed. It is small and it must survive a restart, so it lives here.
+  "rulesample.json",
   "executor.json",
   "shadow.json",
   "digest.json",

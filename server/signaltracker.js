@@ -618,6 +618,21 @@ function update(priceBySymbol, now = Date.now(), options = {}) {
         spreadUnits: Number.isFinite(Number(spread)) ? Number(spread) : null,
         spreadSource: s.spreadSource || (hasObserved ? "observed" : "model"),
         costSource,
+        // The cost record this close leaves behind, in R. Only an observed
+        // quote at entry counts as recorded; the model table is an estimate and
+        // says so here. Swap and slippage stay null until something measures
+        // them, so a later net figure can never quietly include a guess.
+        costDetail: {
+          spreadR: costR != null ? costR : null,
+          spreadSource: costSource,
+          spreadRecorded: hasObserved,
+          swapR: null,
+          slippageR: null,
+          swapRecorded: false,
+          slippageRecorded: false,
+          totalR: hasObserved && costR != null ? costR : null,
+          recorded: hasObserved,
+        },
         // Which partial rule this path was scored under, so the audit can price
         // an alternative fraction without re-walking bars it no longer has.
         partialFraction: withPartial ? partialRules.fraction : null,
