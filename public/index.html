@@ -783,7 +783,7 @@
       <div id="journalTotals" class="hint" style="margin-bottom:12px">Loading…</div>
       <div style="overflow-x:auto">
         <table>
-          <thead><tr><th>Breakdown</th><th>Trades</th><th>Won</th><th>Net R each</th><th>Gross R each</th><th>Net after recorded cost</th><th>Trades needed</th></tr></thead>
+          <thead><tr><th>Breakdown</th><th>Trades</th><th>Won</th><th>Net R each</th><th>Gross R each</th><th>Net after recorded cost</th><th>Net if modelled</th><th>Trades needed</th></tr></thead>
           <tbody id="journalBody"><tr><td colspan="7" class="hint">Nothing logged yet.</td></tr></tbody>
         </table>
       </div>
@@ -823,11 +823,34 @@
 
     <div id="settingsBody" style="display:none">
     <div class="panel">
+      <h2>Broker cost model</h2>
+      <p class="hint" style="margin:-6px 0 10px">
+        The trades here are simulated, so there is no broker account to read a live spread from. Instead, a new trade is
+        charged its broker's <strong>published average spread</strong> for that market. That is a model, and the app
+        labels it as a model. It is not a live quote.
+      </p>
+      <div class="fields">
+        <div><label>Broker cost model</label><select id="cmModel">
+          <option value="exness-standard">Exness Standard</option>
+          <option value="justmarkets-standard">JustMarkets Standard</option>
+          <option value="vcg-standard">VCG Markets Standard</option>
+          <option value="none">None (mark every trade cost not recorded)</option>
+        </select></div>
+        <div style="grid-column:1/-1"><label>In use now</label><div class="hint" id="cmLine">…</div></div>
+      </div>
+      <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
+        <button class="act" id="cmSave">Save</button>
+        <span class="hint" id="cmMsg"></span>
+      </div>
+      <div class="hint" id="cmEstimated" style="margin-top:8px"></div>
+    </div>
+
+    <div class="panel">
       <h2>Broker prices (OANDA)</h2>
       <p class="hint" style="margin:-6px 0 10px">
         This is how the app learns what a trade really costs. With a key saved, it asks your OANDA account for the
         live bid and ask at the moment a trade opens, and writes that spread on the trade as its recorded cost.
-        Without a key it keeps using the model spread, and every trade stays marked <strong>cost not recorded</strong>.
+        Without a key, a new trade uses the <strong>Broker cost model</strong> above instead, and says it is modelled.
         The key is only used to read prices. It does not place an order, and it does not switch auto-trading on.
       </p>
       <div class="fields">
@@ -2238,6 +2261,10 @@ function journalSection(title, rows) {
       r.recordedN > 0
         ? `${signed(r.netRecordedR)} <span class="hint">(${r.recordedN}/${r.n})</span>`
         : `<span class="hint">not recorded</span>`;
+    const mod =
+      r.modelledN > 0
+        ? `${signed(r.netModelledR)} <span class="hint">(${r.modelledN}/${r.n})</span>`
+        : `<span class="hint">not priced</span>`;
     return `<tr>
       <td class="hint">${r.label}</td>
       <td>${r.n}</td>
@@ -2245,10 +2272,11 @@ function journalSection(title, rows) {
       <td style="color:${r.expectancy > 0 ? "#7ff0cf" : r.expectancy < 0 ? "#ff9a9a" : "#9fb3c8"}">${r.expectancy > 0 ? "+" : ""}${r.expectancy}R</td>
       <td class="hint">${grossEach == null ? "—" : grossEach + "R"}</td>
       <td class="hint">${rec}</td>
+      <td class="hint">${mod}</td>
       <td class="hint" title="trades needed for this split's own edge to be believable">${r.needed == null ? "—" : r.needed}</td>
     </tr>`;
   }).join("");
-  return `<tr><td colspan="7" style="padding-top:12px;font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:#5d728a">${title}</td></tr>` + body;
+  return `<tr><td colspan="8" style="padding-top:12px;font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:#5d728a">${title}</td></tr>` + body;
 }
 
 /**
@@ -2307,6 +2335,14 @@ function evidenceHtml(d) {
         : `Costs at close: no close carries a recorded cost. The whole book is gross <strong>${r(c.grossAllR != null ? c.grossAllR : c.grossR)}</strong>, ` +
             `and all <strong>${c.notRecordedN}</strong> are marked cost not recorded.`
     );
+    const m = d.modelled;
+    if (m && m.n) {
+      out.push(
+        `Net if modelled at <strong>${m.label}</strong>'s published average: <strong>${r(m.netR)}</strong> ` +
+          `on <strong>${m.n} of ${m.closed}</strong> closes (gross ${r(m.grossR)}, cost ${r(-m.costR)}). ` +
+          `The stored rows are unchanged.`
+      );
+    }
   }
   if (d.proof && d.proof.needed != null) {
     out.push(
@@ -2753,15 +2789,26 @@ async function loadJournal() {
     const day = (iso) => (iso ? new Date(iso).toISOString().slice(0, 10) : "—");
     if (d.costs) {
       const c = d.costs;
-      const rec = c.recordedN
-        ? `gross <strong>${signed(c.grossR)}</strong> vs net after recorded cost <strong>${signed(c.netR)}</strong>` +
-          ` on <strong>${c.recordedN} of ${c.closed}</strong> closes with a recorded cost`
-        : `gross <strong>${signed(c.grossAllR != null ? c.grossAllR : c.grossR)}</strong> on all ${c.closed} closes; net after recorded cost cannot be calculated yet — no close carries a recorded cost`;
+      const m = d.modelled || {};
+      const grossAll = c.grossAllR != null ? c.grossAllR : c.grossR;
+      const recorded = c.recordedN
+        ? `<strong>${signed(c.netR)}</strong> (${c.recordedN} of ${c.closed} closes)`
+        : `<strong>not calculated</strong> (0 of ${c.closed} closes has one)`;
+      const modelled = m.n
+        ? `<strong>${signed(m.netR)}</strong> (${m.n} of ${m.closed} closes)`
+        : `<strong>not calculated</strong> (no close can be priced)`;
       parts.push(
-        `<br><span class="hint">cost: ${rec} · ${c.notRecordedN} of ${c.closed} marked cost not recorded` +
-          `${c.complete ? " · every close has one, so the net is the real after-cost number" : ""}` +
-          `${c.parts.swap || c.parts.slippage ? "" : " · swap and slippage not recorded"}</span>`
+        `<br><span class="hint">cost — gross <strong>${signed(grossAll)}</strong> · ` +
+          `net after recorded cost ${recorded} · ` +
+          `net if modelled at ${m.label || "the chosen broker"}'s spread ${modelled}</span>`
       );
+      parts.push(
+        `<br><span class="hint">Gross pays no broker. Recorded uses only costs saved at entry: a live quote, or the chosen broker's published average. ` +
+          `Modelled charges every close the chosen broker's published average and leaves the saved rows unchanged.` +
+          `${c.complete ? " Every close has a recorded cost, so that column is the real after-cost number." : ""}` +
+          `${c.parts.swap || c.parts.slippage ? "" : " Swap and slippage are not recorded."}</span>`
+      );
+      if (m.line) parts.push(`<br><span class="hint">${m.line}</span>`);
     }
     if (d.proof && d.proof.n) {
       const p = d.proof;
@@ -2876,7 +2923,7 @@ async function loadJournal() {
       journalSection("Market condition", d.byCondition),
       journalSection("Market", d.byMarket),
     ].join("");
-    body.innerHTML = rows || `<tr><td colspan="7" class="hint">Nothing has closed yet, so there is nothing to score. Alerts are logged the moment they are sent — the scoring starts when the first one resolves.</td></tr>`;
+    body.innerHTML = rows || `<tr><td colspan="8" class="hint">Nothing has closed yet, so there is nothing to score. Alerts are logged the moment they are sent — the scoring starts when the first one resolves.</td></tr>`;
 
     const gapText = d.ledger && d.ledger.consistent === false ? d.ledger.gaps.join(" ") : "";
     const newsText =
@@ -4417,6 +4464,7 @@ async function loadSettings() {
     const d = await api("/api/settings");
     paintProvider(d.provider);
     paintBrokerFeed(d.provider && d.provider.brokerFeed);
+    paintCostModel(d.provider && d.provider.costModel);
     document.getElementById("keyInput").value = "";
     const pingHint = document.getElementById("pingHint");
     if (pingHint) {
@@ -4456,6 +4504,42 @@ async function loadSettings() {
  * words: saved, works, does not work, and why. The token is never shown back —
  * only its last four characters, as a reminder that something is saved.
  */
+/**
+ * The broker cost model panel and the one line that names the model in use.
+ * Plain words, because the number it qualifies is a model, not a quote.
+ */
+function paintCostModel(model) {
+  const line = document.getElementById("cmLine");
+  if (!line) return;
+  const m = model || {};
+  const select = document.getElementById("cmModel");
+  if (select && m.key) select.value = m.key;
+  line.textContent = m.line || "Cost model: not set";
+  const est = document.getElementById("cmEstimated");
+  if (est) {
+    est.textContent =
+      m.key === "none"
+        ? "No broker cost is charged. New trades stay marked cost not recorded."
+        : Array.isArray(m.estimated) && m.estimated.length
+          ? `Estimated markets: ${m.estimated.join(", ")}. The broker publishes no average for these, so the worst published figure is used.`
+          : "Every market this model covers has a published average.";
+  }
+}
+
+document.getElementById("cmSave").addEventListener("click", async () => {
+  const msg = document.getElementById("cmMsg");
+  const model = document.getElementById("cmModel").value;
+  msg.textContent = "Saving…";
+  try {
+    const d = await api("/api/settings/cost-model", { method: "POST", body: JSON.stringify({ model }) });
+    if (!d.ok) { msg.textContent = d.error || "Could not save."; return; }
+    msg.textContent = "Saved. New trades use this model. Trades already saved keep their cost.";
+    paintCostModel(d.costModel);
+  } catch (err) {
+    msg.textContent = "Failed: " + err.message;
+  }
+});
+
 function paintBrokerFeed(feed) {
   const status = document.getElementById("bfStatus");
   if (!status) return;

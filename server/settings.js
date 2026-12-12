@@ -654,6 +654,11 @@ function mask(key) {
 const EXEC_DEFAULTS = {
   enabled: false,
   mode: "paper",
+  // Which broker's published average spread prices a simulated trade. The
+  // trades here are simulated, so there is no live quote to record; this table
+  // is the honest alternative, and the row says it is modelled, not observed.
+  // "none" leaves every trade marked cost not recorded.
+  costModel: "exness-standard",
   riskPct: 0.5,
   // The daily stop is a switch of its own, and off by default: the owner asked
   // for it to be removed for now, with a way to turn it back on in the paper
@@ -833,6 +838,12 @@ function setExecConfig(patch = {}) {
   if (patch.enabled !== undefined) next.enabled = Boolean(patch.enabled);
   if (patch.mode !== undefined) {
     next.mode = ["paper", "bridge", "direct"].includes(patch.mode) ? patch.mode : "paper";
+  }
+  if (patch.costModel !== undefined) {
+    const chosen = String(patch.costModel || "").trim().toLowerCase();
+    next.costModel = ["exness-standard", "justmarkets-standard", "vcg-standard", "none"].includes(chosen)
+      ? chosen
+      : current.costModel;
   }
   if (patch.riskPct !== undefined) next.riskPct = clampNumber(patch.riskPct, 0.01, 3, current.riskPct);
   if (patch.maxDailyLossPct !== undefined) {

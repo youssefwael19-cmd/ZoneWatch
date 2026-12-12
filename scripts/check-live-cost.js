@@ -95,6 +95,10 @@ function fakeFetch({ fail = null } = {}) {
   check("the test reports the live spread it saw", testOk.quote && testOk.quote.units, 0.32);
 
   // ---- a failed fetch leaves "cost not recorded" ------------------------
+  // With the broker cost model off, a live-quote failure has nothing to fall
+  // back to, so the close must say the cost was not recorded. The broker model
+  // has its own checks in check-broker-cost.js.
+  settings.setExecConfig({ costModel: "none" });
   const t0 = Date.UTC(2026, 11, 12, 9, 0, 0);
   const signalA = {
     symbol: "XAUUSD",

@@ -1693,6 +1693,33 @@ fingerprint; when that fingerprint changes, the clean sample restarts at that
 moment. The page shows the sample start date, the closes since, and the date of
 the last rule change, so two rule sets in one sample cannot look like one.
 
+### The broker cost model
+
+The trades here are simulated, so there is no broker account to read a live
+spread from. A new trade is charged its broker's **published average spread**
+for that market instead. The table is in `server/brokerprofiles.js`, with the
+source and the date (2026-12-12) beside every number.
+
+Settings → **Broker cost model** offers Exness Standard (the default),
+JustMarkets Standard, VCG Markets Standard, and None. The choice is saved on the
+server like every other setting. It changes which cost a new trade records; it
+does not change when the app trades, its stop, its target or its gate.
+
+A row priced this way is labelled **modelled from broker published average**. It
+is never called a live quote. A cost already saved on a trade is never replaced.
+With the model set to None, new trades stay **cost not recorded**, as before.
+
+Where a broker publishes no average for a market, the worst published figure of
+the brokers that do is used, marked **estimated**. VCG Markets publishes no
+average at all, so every VCG row is the highest of the other two and marked
+estimated.
+
+Because the closes that came before this change have no recorded cost, the page
+shows a separate column: **net if modelled at this broker's spread**. It is
+computed from the table for every close and never written onto the stored rows.
+The headline reads gross R, net after recorded cost, and net if modelled, each
+with the count of closes behind it.
+
 ### How to add your broker key
 
 The app can read the real bid and ask from an OANDA account. It uses them only

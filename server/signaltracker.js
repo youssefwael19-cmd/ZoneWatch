@@ -21,6 +21,7 @@ const stateFiles = require("./stateFiles");
 
 const stopsMod = require("./stops");
 const costsMod = require("./costs");
+const brokerProfiles = require("./brokerprofiles");
 const settings = require("./settings");
 
 const FILE = require("./stateDir").file("signals.json");
@@ -185,8 +186,24 @@ function add(signal, opts = {}) {
   // which is the difference between an observed cost and a modelled one. The
   // watcher passes the bridge's live readings here; when there is no bridge the
   // fallback is the table in costs.js, and the recorded source says so.
-  const spread = costsMod.spreadInfo(signal.symbol, settings.getExecConfig(), opts.live);
-  const spreadUnits = Number.isFinite(Number(spread.units)) ? Number(spread.units) : null;
+  const execConfig = settings.getExecConfig();
+  const spread = costsMod.spreadInfo(signal.symbol, execConfig, opts.live);
+  let spreadUnits = Number.isFinite(Number(spread.units)) ? Number(spread.units) : null;
+  let spreadSource = spreadUnits == null ? null : spread.source;
+  let costLabel = isObservedSpread(spreadSource) ? "recorded from a live quote" : null;
+
+  // No live quote, but a broker cost model is chosen: price the trade from that
+  // broker's published average. This is a model, not an observation, and the
+  // row says so. With the model set to none nothing is filled in, and the trade
+  // keeps the plain table so it can still be measured — marked not recorded.
+  if (!isObservedSpread(spreadSource)) {
+    const published = brokerProfiles.spreadFor(execConfig.costModel, signal.symbol);
+    if (published) {
+      spreadUnits = published.units;
+      spreadSource = "broker-published-average";
+      costLabel = "modelled from broker published average";
+    }
+  }
 
   state.open.push({
     id,
@@ -195,7 +212,12 @@ function add(signal, opts = {}) {
     confidence: signal.confidence,
     entry: signal.entry,
     spreadUnits,
-    spreadSource: spreadUnits == null ? null : spread.source,
+    spreadSource,
+    // Where that cost came from, in the words a reader needs: a live quote is
+    // an observation, a broker's published average is a model. The profile key
+    // is kept so the row can still name its broker after a later change.
+    costLabel,
+    costProfile: spreadSource === "broker-published-average" ? execConfig.costModel : null,
     stop: signal.stop,
     target: signal.target,
     riskReward: signal.riskReward,
@@ -566,9 +588,17 @@ function update(priceBySymbol, now = Date.now(), options = {}) {
       const observed = Number(s.spreadUnits);
       const hasObserved =
         isObservedSpread(s.spreadSource) && Number.isFinite(observed) && observed > 0;
+      // A spread copied from the broker's published average at entry is a
+      // recorded cost too, but it is a model: never called an observation.
+      const hasPublished =
+        s.spreadSource === "broker-published-average" && Number.isFinite(observed) && observed > 0;
       const modelSpread = costsMod.spreadInfo(s.symbol, costConfig).units;
-      const spread = hasObserved ? observed : modelSpread;
-      const costSource = hasObserved ? "observed-at-entry" : "model-at-close";
+      const spread = hasObserved || hasPublished ? observed : modelSpread;
+      const costSource = hasObserved
+        ? "observed-at-entry"
+        : hasPublished
+          ? "broker-published-average"
+          : "model-at-close";
       const costR =
         risk > 0 && Number.isFinite(Number(spread)) ? Number((Number(spread) / risk).toFixed(4)) : null;
       // An expiry is not a trade result: nothing was closed for a reason, and
@@ -625,13 +655,23 @@ function update(priceBySymbol, now = Date.now(), options = {}) {
         costDetail: {
           spreadR: costR != null ? costR : null,
           spreadSource: costSource,
-          spreadRecorded: hasObserved,
+          spreadRecorded: hasObserved || hasPublished,
+          // Was this an actual quote, or a broker's published average? The
+          // page and the book both read this, so a model can never be shown
+          // under the words "from a live quote".
+          observed: hasObserved,
+          costProfile: hasPublished ? s.costProfile || null : null,
+          label: hasObserved
+            ? "recorded from a live quote"
+            : hasPublished
+              ? "modelled from broker published average"
+              : "cost not recorded",
           swapR: null,
           slippageR: null,
           swapRecorded: false,
           slippageRecorded: false,
-          totalR: hasObserved && costR != null ? costR : null,
-          recorded: hasObserved,
+          totalR: (hasObserved || hasPublished) && costR != null ? costR : null,
+          recorded: hasObserved || hasPublished,
         },
         // Which partial rule this path was scored under, so the audit can price
         // an alternative fraction without re-walking bars it no longer has.

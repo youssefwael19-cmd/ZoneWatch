@@ -61,6 +61,7 @@ const shadowMod = require("./shadow");
 const tvMod = require("./tradingview");
 const costsMod = require("./costs");
 const liveprice = require("./liveprice");
+const brokerprofiles = require("./brokerprofiles");
 const pipsMod = require("./pips");
 const ctraderBroker = require("./brokers/ctrader");
 const { writeJson } = require("./atomicWrite");
@@ -349,6 +350,9 @@ function fullInfo() {
     // Is a live bid/ask feed saved, which account, and did it answer last time.
     // Never the token: only the masked tail the app already shows.
     brokerFeed: liveprice.status(),
+    // Which broker's published average prices a simulated trade, and the line
+    // that says where the numbers came from.
+    costModel: brokerprofiles.info(settings.getExecConfig().costModel),
     sessionAlerts: settings.getSessionAlerts(),
     approachAlerts: settings.getApproachAlerts(),
   };
@@ -2588,7 +2592,7 @@ app.post("/api/tv/webhook", async (req, res) => {
  * which says how many trades each book holds so three panels cannot quietly
  * disagree about the same week.
  */
-app.get("/api/journal", (_req, res) => {
+app.get("/api/journal", (req, res) => {
   const prices = priceMapNow();
   const audit = tracker.exitAudit();
   const entries = journal.readJournal().entries;
@@ -2613,6 +2617,9 @@ app.get("/api/journal", (_req, res) => {
       labCells: labResults.length,
       labPassing: labResults.filter((r) => r && r.tradable === true).length,
       promote: experiments.promote,
+      // A read-only way to see the same book at another broker's published
+      // average. It changes no stored row and no saved setting.
+      costModel: req.query && req.query.costModel ? String(req.query.costModel) : undefined,
     }),
     // What the bots themselves posted: measurements, refusals, sends, results.
     notes: botNotes.list({ limit: 60 }),
@@ -3757,6 +3764,25 @@ app.post("/api/settings/broker/test", async (_req, res) => {
     res.json(await liveprice.test());
   } catch (err) {
     res.json({ ok: false, plain: `Does not work: ${err.message}.`, error: err.message });
+  }
+});
+
+/**
+ * Which broker's published average spread prices a simulated trade.
+ *
+ * This is a setting, not a rule: it changes which cost a new trade records, not
+ * when the app trades, its stop, its target or its gate.
+ */
+app.post("/api/settings/cost-model", (req, res) => {
+  try {
+    const chosen = String((req.body && req.body.model) || "").trim().toLowerCase();
+    if (!brokerprofiles.KEYS.includes(chosen)) {
+      return res.status(400).json({ ok: false, error: `cost model must be one of ${brokerprofiles.KEYS.join(", ")}` });
+    }
+    settings.setExecConfig({ costModel: chosen });
+    res.json({ ok: true, costModel: brokerprofiles.info(chosen) });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
   }
 });
 

@@ -26,6 +26,8 @@ const newsJoin = require("./newsjoin");
 const proof = require("./proof");
 const experimentsMod = require("./experiments");
 const rulesample = require("./rulesample");
+const brokerProfiles = require("./brokerprofiles");
+const settings = require("./settings");
 
 const FILE = require("./stateDir").file("journal.json");
 const MAX_ENTRIES = 3000;
@@ -109,6 +111,11 @@ function costBook(rows) {
   const spread = recorded.reduce((a, e) => a + (Number(e.costs.spreadR) || 0), 0);
   const swapRows = recorded.filter((e) => e.costs.swapRecorded === true).length;
   const slippageRows = recorded.filter((e) => e.costs.slippageRecorded === true).length;
+  // A recorded cost has two possible origins, counted apart: a quote seen at
+  // entry, and a broker's published average copied at entry. The second is a
+  // model, and the page must never present it as the first.
+  const liveRows = recorded.filter((e) => e.costs.spreadSource === "observed-at-entry").length;
+  const modelledRows = recorded.filter((e) => e.costs.spreadSource === "broker-published-average").length;
   return {
     closed: list.length,
     recordedN: recorded.length,
@@ -122,6 +129,11 @@ function costBook(rows) {
     costR: Number((gross - net).toFixed(2)),
     spreadR: Number(spread.toFixed(2)),
     avgNetR: recorded.length ? Number((net / recorded.length).toFixed(3)) : null,
+    // How many recorded rows came from a live quote, and how many from a
+    // broker's published average. Old rows whose cost came from the plain table
+    // at close are in neither count: they are not recorded.
+    recordedLiveN: liveRows,
+    recordedModelledN: modelledRows,
     // Every close carries one, so the net after recorded cost is the real
     // after-cost figure rather than a figure on a part of the book.
     complete: recorded.length > 0 && recorded.length === list.length,
@@ -130,6 +142,68 @@ function costBook(rows) {
       recorded.length
         ? `${recorded.length} of ${list.length} closes carry a cost recorded at close; ${list.length - recorded.length} are marked cost not recorded and are left out of the net figure. Swap and slippage are reported only when a record has them.`
         : `no close carries a recorded cost yet, so net after recorded costs cannot be calculated; all ${list.length} are marked cost not recorded`,
+  };
+}
+
+/**
+ * What a closed row would net if its broker's published average spread were
+ * charged, in R. The stored row is not touched; this is a second reading of the
+ * same gross result under one named cost model.
+ */
+function modelledNetOf(entry, key) {
+  const cost = brokerProfiles.modelledCostR(key, {
+    symbol: entry && entry.symbol,
+    entry: entry && entry.entry,
+    stop: entry && entry.stop,
+  });
+  return cost == null ? null : Number((grossOf(entry) - cost).toFixed(4));
+}
+
+/** The model the page is reading right now. */
+function activeCostModel() {
+  try {
+    return brokerProfiles.normalise(settings.getExecConfig().costModel);
+  } catch {
+    return brokerProfiles.DEFAULT;
+  }
+}
+
+/**
+ * The same closed book, costed at one broker's published average.
+ *
+ * This is the column the 59 closes without a recorded cost can be read in: a
+ * clearly separate second answer, computed from the table, never written onto
+ * the rows. A row whose entry or stop is missing cannot be priced and is
+ * counted, not guessed.
+ */
+function modelledBook(rows, key = activeCostModel()) {
+  const list = Array.isArray(rows) ? rows : [];
+  const info = brokerProfiles.info(key);
+  const priced = list
+    .map((e) => ({ e, net: modelledNetOf(e, info.key) }))
+    .filter((p) => p.net != null);
+  const gross = priced.reduce((a, p) => a + grossOf(p.e), 0);
+  const net = priced.reduce((a, p) => a + p.net, 0);
+  const estimated = priced.filter((p) => {
+    const spread = brokerProfiles.spreadFor(info.key, p.e.symbol);
+    return spread && spread.estimated === true;
+  }).length;
+  return {
+    model: info.key,
+    label: info.label,
+    line: info.line,
+    checkedAt: info.checkedAt,
+    closed: list.length,
+    n: priced.length,
+    notPricedN: list.length - priced.length,
+    grossR: Number(gross.toFixed(2)),
+    netR: Number(net.toFixed(2)),
+    costR: Number((gross - net).toFixed(2)),
+    estimatedN: estimated,
+    note:
+      info.key === "none"
+        ? "no broker cost model is selected, so there is no modelled net"
+        : `${priced.length} of ${list.length} closes can be priced at ${info.label}'s published average; the stored rows are unchanged.`,
   };
 }
 
@@ -393,6 +467,11 @@ function resolve(resolvedSignals) {
   return changed;
 }
 
+// The model a split is costed at. Set for the length of one summary() call so
+// every split uses the same model as the headline; outside a summary it reads
+// the saved setting.
+let bucketCostModel = null;
+
 function bucket(entries, keyFn) {
   const map = new Map();
   for (const e of entries) {
@@ -414,6 +493,10 @@ function bucket(entries, keyFn) {
       // headline; it is a smaller sample of the same thing.
       const p = proof.proofOf(r.items, netOf);
       const recorded = r.items.filter((e) => netRecordedOf(e) != null);
+      // The same split costed at the selected broker's published average. A
+      // separate column, not a replacement for the stored result.
+      const modelKey = bucketCostModel || activeCostModel();
+      const modelled = r.items.map((e) => modelledNetOf(e, modelKey)).filter((v) => v != null);
       return {
         label: r.label,
         n,
@@ -430,6 +513,10 @@ function bucket(entries, keyFn) {
           : null,
         recordedN: recorded.length,
         notRecordedN: n - recorded.length,
+        netModelledR: modelled.length
+          ? Number(modelled.reduce((a, v) => a + v, 0).toFixed(2))
+          : null,
+        modelledN: modelled.length,
         sdR: p.sdR,
         needed: p.needed,
       };
@@ -566,6 +653,8 @@ function gatePower(rows) {
  * own sample size so a two-trade "100% win rate" can be read as what it is.
  */
 function summary(extra = {}) {
+  // One model for the headline and every split in this response.
+  bucketCostModel = extra.costModel || activeCostModel();
   const { entries } = readJournal();
   const sent = entries.filter((e) => e.status !== "held");
   // Break-even is a closed trade, not a win: it belongs in the sample (it is a
@@ -780,6 +869,9 @@ function summary(extra = {}) {
     // costs that were actually written down.
     proof: proof.proofOf(closed, netOf),
     costs: costBook(closed),
+    // The same book at the selected broker's published average, kept clearly
+    // apart from the recorded-cost figure above.
+    modelled: modelledBook(closed, extra.costModel || activeCostModel()),
     note:
       "Every count here is a live record of what the app actually sent. Nothing is simulated, and small samples say nothing — read the n column first.",
   };
@@ -800,6 +892,7 @@ function summary(extra = {}) {
   // The sample marker is read-only here; writing it is done on a request, so a
   // page render never changes the ledger.
   out.sample = extra.sample !== undefined ? extra.sample : rulesample.status({ closed: closed.length });
+  bucketCostModel = null;
   return out;
 }
 
@@ -867,4 +960,7 @@ module.exports = {
   costBook,
   recordedCostOf,
   netRecordedOf,
+  modelledBook,
+  modelledNetOf,
+  activeCostModel,
 };
