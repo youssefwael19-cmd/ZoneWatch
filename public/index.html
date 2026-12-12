@@ -2304,7 +2304,8 @@ function evidenceHtml(d) {
             `<strong>${c.recordedN} of ${c.closed}</strong> closes that carry one; ` +
             `<strong>${c.notRecordedN}</strong> marked cost not recorded.` +
             (c.complete ? " Every close has one, so this net is the real after-cost figure." : "")
-        : `Costs at close: no close carries a recorded cost, so all <strong>${c.notRecordedN}</strong> are marked cost not recorded.`
+        : `Costs at close: no close carries a recorded cost. The whole book is gross <strong>${r(c.grossAllR != null ? c.grossAllR : c.grossR)}</strong>, ` +
+            `and all <strong>${c.notRecordedN}</strong> are marked cost not recorded.`
     );
   }
   if (d.proof && d.proof.needed != null) {
@@ -2755,7 +2756,7 @@ async function loadJournal() {
       const rec = c.recordedN
         ? `gross <strong>${signed(c.grossR)}</strong> vs net after recorded cost <strong>${signed(c.netR)}</strong>` +
           ` on <strong>${c.recordedN} of ${c.closed}</strong> closes with a recorded cost`
-        : `gross <strong>${signed(c.grossR)}</strong>; net after recorded cost cannot be calculated yet — no close carries a recorded cost`;
+        : `gross <strong>${signed(c.grossAllR != null ? c.grossAllR : c.grossR)}</strong> on all ${c.closed} closes; net after recorded cost cannot be calculated yet — no close carries a recorded cost`;
       parts.push(
         `<br><span class="hint">cost: ${rec} · ${c.notRecordedN} of ${c.closed} marked cost not recorded` +
           `${c.complete ? " · every close has one, so the net is the real after-cost number" : ""}` +

@@ -114,6 +114,10 @@ function costBook(rows) {
     recordedN: recorded.length,
     notRecordedN: list.length - recorded.length,
     grossR: Number(gross.toFixed(2)),
+    // The whole book's gross, recorded or not. Shown when no row carries a
+    // recorded cost, so an empty net figure sits beside the gross it belongs
+    // to instead of beside a zero that looks like a result.
+    grossAllR: Number(list.reduce((a, e) => a + grossOf(e), 0).toFixed(2)),
     netR: Number(net.toFixed(2)),
     costR: Number((gross - net).toFixed(2)),
     spreadR: Number(spread.toFixed(2)),
