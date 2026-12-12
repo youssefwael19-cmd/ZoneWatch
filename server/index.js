@@ -60,6 +60,7 @@ const executor = require("./executor");
 const shadowMod = require("./shadow");
 const tvMod = require("./tradingview");
 const costsMod = require("./costs");
+const liveprice = require("./liveprice");
 const pipsMod = require("./pips");
 const ctraderBroker = require("./brokers/ctrader");
 const { writeJson } = require("./atomicWrite");
@@ -345,6 +346,9 @@ function fullInfo() {
     entryTimeframe: timeframes.entry(),
     lab: { ...labMod.summary(), results: undefined },
     ai: { ...aiMod.status() },
+    // Is a live bid/ask feed saved, which account, and did it answer last time.
+    // Never the token: only the masked tail the app already shows.
+    brokerFeed: liveprice.status(),
     sessionAlerts: settings.getSessionAlerts(),
     approachAlerts: settings.getApproachAlerts(),
   };
@@ -1040,6 +1044,21 @@ async function buildSnapshot() {
   // prices with, so a price really observed at entry is recorded as observed
   // instead of always falling back to the cost table.
   const liveSpreads = executor.liveSpreads();
+  // No bridge? Ask the broker API for the bid and ask at the moment the trade
+  // is opened. A quote read here is an observation, and the tracker records it
+  // as the trade's cost. A failure adds nothing, so the trade keeps its honest
+  // "cost not recorded" mark instead of a made-up number. A fresh bridge
+  // reading still wins, because that is the account actually being traded.
+  if (newSignals.length && liveprice.configured()) {
+    try {
+      const quotes = await liveprice.liveMap(newSignals.map((s) => s.symbol));
+      for (const [symbol, reading] of Object.entries(quotes)) {
+        const existing = liveSpreads[symbol];
+        const at = existing ? new Date(existing.at).getTime() : NaN;
+        if (!Number.isFinite(at) || Date.now() - at > liveprice.FRESH_MS) liveSpreads[symbol] = reading;
+      }
+    } catch {}
+  }
   for (const signal of newSignals) tracker.add(signal, { live: liveSpreads });
 
   // Judge open signals on the bars they lived through, not on the price that
@@ -3704,6 +3723,40 @@ app.post("/api/settings/test", async (_req, res) => {
     res.json({ ok: true, provider: fullInfo(), results: await market.testAll() });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+/**
+ * The broker price feed: save an OANDA token and account number.
+ *
+ * The token goes into settings.json on the server (owner-only) and is never
+ * sent back. Saving here does not switch auto-trading on or change its mode:
+ * the credentials only let the app read a spread, which is a cost record, not
+ * an order.
+ */
+app.post("/api/settings/broker", (req, res) => {
+  const body = req.body || {};
+  try {
+    const patch = { direct: { provider: "oanda" } };
+    if (body.environment !== undefined) {
+      patch.direct.environment = body.environment === "live" ? "live" : "practice";
+    }
+    if (typeof body.accountId === "string") patch.direct.accountId = body.accountId.trim();
+    if (typeof body.token === "string" && body.token.trim()) patch.direct.token = body.token.trim();
+    if (body.clear === true) patch.direct.clearToken = true;
+    settings.setExecConfig(patch);
+    res.json({ ok: true, brokerFeed: liveprice.status() });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+/** Does the saved key work, in plain English, without placing anything? */
+app.post("/api/settings/broker/test", async (_req, res) => {
+  try {
+    res.json(await liveprice.test());
+  } catch (err) {
+    res.json({ ok: false, plain: `Does not work: ${err.message}.`, error: err.message });
   }
 });
 

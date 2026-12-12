@@ -118,6 +118,9 @@ function costBook(rows) {
     costR: Number((gross - net).toFixed(2)),
     spreadR: Number(spread.toFixed(2)),
     avgNetR: recorded.length ? Number((net / recorded.length).toFixed(3)) : null,
+    // Every close carries one, so the net after recorded cost is the real
+    // after-cost figure rather than a figure on a part of the book.
+    complete: recorded.length > 0 && recorded.length === list.length,
     parts: { spread: recorded.length, swap: swapRows, slippage: slippageRows },
     note:
       recorded.length
@@ -358,7 +361,12 @@ function resolve(resolvedSignals) {
     // The cost record written at close: spread in R with its source, plus swap
     // and slippage when they exist. Copied whole, so a later reader can tell a
     // recorded cost from a model without re-reading the tracker.
-    entry.costs = r.costDetail || entry.costs || null;
+    // A recorded cost is never replaced. A later resolution cannot rewrite what
+    // the trade already paid; only a row with no record takes the new one.
+    entry.costs =
+      entry.costs && entry.costs.recorded === true
+        ? entry.costs
+        : r.costDetail || entry.costs || null;
     // Whether this expiry's R was actually measured at the market. Without the
     // flag copied across, every expiry looked like a legacy 0R row and the
     // expiry total was permanently zero.

@@ -823,6 +823,39 @@
 
     <div id="settingsBody" style="display:none">
     <div class="panel">
+      <h2>Broker prices (OANDA)</h2>
+      <p class="hint" style="margin:-6px 0 10px">
+        This is how the app learns what a trade really costs. With a key saved, it asks your OANDA account for the
+        live bid and ask at the moment a trade opens, and writes that spread on the trade as its recorded cost.
+        Without a key it keeps using the model spread, and every trade stays marked <strong>cost not recorded</strong>.
+        The key is only used to read prices. It does not place an order, and it does not switch auto-trading on.
+      </p>
+      <div class="fields">
+        <div><label>Account type</label><select id="bfEnv">
+          <option value="practice">Practice (demo)</option>
+          <option value="live">Live</option>
+        </select></div>
+        <div><label>OANDA account number</label><input id="bfAccount" placeholder="for example 101-001-1234567-001" autocomplete="off" /></div>
+        <div style="grid-column:1/-1"><label>OANDA API token</label>
+          <input id="bfToken" type="password" autocomplete="off" placeholder="paste your token here — it is stored on the server and never shown again" />
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px">
+        <button class="act" id="bfSave">Save</button>
+        <button class="ghost" id="bfTest">Test connection</button>
+        <button class="ghost" id="bfClear">Remove key</button>
+        <span class="hint" id="bfMsg"></span>
+      </div>
+      <div class="hint" id="bfStatus" style="margin-top:8px">Checking…</div>
+      <div class="hint" style="margin-top:6px">
+        How to get the token: sign in to OANDA, open <strong>Manage API access</strong> (or <strong>My Account → Manage API
+        access</strong> on a live account), create a personal token, and copy it once. Practice and live use different
+        tokens and different account numbers, so pick the same account type here as the account you copied from.
+        The token is kept on the server in a private settings file, never in the page and never in git.
+      </div>
+    </div>
+
+    <div class="panel">
       <h2>Session</h2>
       <div class="row" style="margin-bottom:10px">
         <span class="pill" id="authState">…</span>
@@ -2267,8 +2300,10 @@ function evidenceHtml(d) {
     const c = d.costs;
     out.push(
       c.recordedN
-        ? `Costs at close: gross <strong>${r(c.grossR)}</strong> vs net <strong>${r(c.netR)}</strong> on the <strong>${c.recordedN}</strong> closes with a recorded cost; ` +
-            `<strong>${c.notRecordedN}</strong> marked cost not recorded.`
+        ? `Costs at close: gross <strong>${r(c.grossR)}</strong> vs net after recorded cost <strong>${r(c.netR)}</strong> on the ` +
+            `<strong>${c.recordedN} of ${c.closed}</strong> closes that carry one; ` +
+            `<strong>${c.notRecordedN}</strong> marked cost not recorded.` +
+            (c.complete ? " Every close has one, so this net is the real after-cost figure." : "")
         : `Costs at close: no close carries a recorded cost, so all <strong>${c.notRecordedN}</strong> are marked cost not recorded.`
     );
   }
@@ -2718,10 +2753,12 @@ async function loadJournal() {
     if (d.costs) {
       const c = d.costs;
       const rec = c.recordedN
-        ? `net <strong>${signed(c.netR)}</strong> after recorded costs on ${c.recordedN} closes (gross ${signed(c.grossR)})`
-        : `net after recorded costs: not calculated — no close carries a recorded cost`;
+        ? `gross <strong>${signed(c.grossR)}</strong> vs net after recorded cost <strong>${signed(c.netR)}</strong>` +
+          ` on <strong>${c.recordedN} of ${c.closed}</strong> closes with a recorded cost`
+        : `gross <strong>${signed(c.grossR)}</strong>; net after recorded cost cannot be calculated yet — no close carries a recorded cost`;
       parts.push(
         `<br><span class="hint">cost: ${rec} · ${c.notRecordedN} of ${c.closed} marked cost not recorded` +
+          `${c.complete ? " · every close has one, so the net is the real after-cost number" : ""}` +
           `${c.parts.swap || c.parts.slippage ? "" : " · swap and slippage not recorded"}</span>`
       );
     }
@@ -4378,6 +4415,7 @@ async function loadSettings() {
   try {
     const d = await api("/api/settings");
     paintProvider(d.provider);
+    paintBrokerFeed(d.provider && d.provider.brokerFeed);
     document.getElementById("keyInput").value = "";
     const pingHint = document.getElementById("pingHint");
     if (pingHint) {
@@ -4411,6 +4449,86 @@ async function loadSettings() {
     document.getElementById("keyMsg").textContent = err.message;
   }
 }
+
+/**
+ * The broker price feed panel. Every sentence says what happened in plain
+ * words: saved, works, does not work, and why. The token is never shown back —
+ * only its last four characters, as a reminder that something is saved.
+ */
+function paintBrokerFeed(feed) {
+  const status = document.getElementById("bfStatus");
+  if (!status) return;
+  const f = feed || {};
+  const env = document.getElementById("bfEnv");
+  const account = document.getElementById("bfAccount");
+  const token = document.getElementById("bfToken");
+  if (env) env.value = f.environment === "live" ? "live" : "practice";
+  if (account && document.activeElement !== account) account.value = f.accountId || "";
+  if (token) {
+    token.value = "";
+    token.placeholder = f.configured
+      ? `saved (ends ${f.keyHint || "••••"}) — paste a new token to replace it`
+      : "paste your token here — it is stored on the server and never shown again";
+  }
+  if (f.configured) {
+    const when = f.lastOkAt ? new Date(f.lastOkAt).toLocaleString() : null;
+    status.innerHTML = f.lastError
+      ? `Saved for <strong>${f.environment === "live" ? "live" : "practice"}</strong>, but the last price request failed: ${botEsc(f.lastError)}. Trades opened now are marked cost not recorded.`
+      : `Saved for <strong>${f.environment === "live" ? "live" : "practice"}</strong>${when ? ` · last quote ${when}` : ""}. Trades opened now record the spread your account is quoting.`;
+    status.style.color = f.lastError ? "#ffcf8a" : "#7ff0cf";
+  } else {
+    status.textContent =
+      "No key saved. The app uses the model spread, and every trade is marked cost not recorded. Add your OANDA token and account number above to start recording real spreads.";
+    status.style.color = "#9fb3c8";
+  }
+}
+
+document.getElementById("bfSave").addEventListener("click", async () => {
+  const msg = document.getElementById("bfMsg");
+  const payload = {
+    environment: document.getElementById("bfEnv").value,
+    accountId: document.getElementById("bfAccount").value.trim(),
+  };
+  const token = document.getElementById("bfToken").value.trim();
+  if (token) payload.token = token;
+  msg.textContent = "Saving…";
+  try {
+    const d = await api("/api/settings/broker", { method: "POST", body: JSON.stringify(payload) });
+    if (!d.ok) { msg.textContent = d.error || "Could not save."; return; }
+    msg.textContent = "Saved on the server. Press Test connection to check it.";
+    document.getElementById("bfToken").value = "";
+    paintBrokerFeed(d.brokerFeed);
+  } catch (err) {
+    msg.textContent = "Failed: " + err.message;
+  }
+});
+
+document.getElementById("bfTest").addEventListener("click", async () => {
+  const msg = document.getElementById("bfMsg");
+  msg.textContent = "Asking OANDA…";
+  msg.style.color = "#9fb3c8";
+  try {
+    const d = await api("/api/settings/broker/test", { method: "POST", body: "{}" });
+    msg.textContent = d.plain || (d.ok ? "Works." : d.error || "Does not work.");
+    msg.style.color = d.ok ? "#7ff0cf" : "#ff9a9a";
+  } catch (err) {
+    msg.textContent = "Failed: " + err.message;
+    msg.style.color = "#ff9a9a";
+  }
+});
+
+document.getElementById("bfClear").addEventListener("click", async () => {
+  const msg = document.getElementById("bfMsg");
+  msg.textContent = "Removing…";
+  try {
+    const d = await api("/api/settings/broker", { method: "POST", body: JSON.stringify({ clear: true }) });
+    if (!d.ok) { msg.textContent = d.error || "Could not remove the key."; return; }
+    msg.textContent = "Key removed. New trades are marked cost not recorded again.";
+    paintBrokerFeed(d.brokerFeed);
+  } catch (err) {
+    msg.textContent = "Failed: " + err.message;
+  }
+});
 
 document.getElementById("corrGroups").addEventListener("input", (e) => {
   e.target.dataset.dirty = "1";

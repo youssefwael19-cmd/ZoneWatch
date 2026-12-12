@@ -1662,7 +1662,8 @@ today's spread, because that would describe a trade that was not taken. The
 headline, every split and the exit audit show gross R beside net R, and say how
 many closes carry a recorded cost (`costs.recordedN`, `costs.notRecordedN`).
 Until the app sees a live spread at entry, that net figure will be empty — an
-empty answer is the honest one.
+empty answer is the honest one. To give it one, add your broker key (see *How to
+add your broker key* below).
 
 **Trades needed to trust the edge.** The page computes the spread of the closed
 R and the edge per trade, then applies the standard sample-size rule:
@@ -1691,6 +1692,40 @@ already been read, so it cannot be called a hold-out. A marker in
 fingerprint; when that fingerprint changes, the clean sample restarts at that
 moment. The page shows the sample start date, the closes since, and the date of
 the last rule change, so two rule sets in one sample cannot look like one.
+
+### How to add your broker key
+
+The app can read the real bid and ask from an OANDA account. It uses them only
+as a cost: the spread at the moment a trade opens is written on that trade. It
+does not place an order, and it does not switch auto-trading on.
+
+1. Sign in to OANDA. Open **Manage API access** (on a live account: **My
+   Account → Manage API access**). Create a personal token and copy it once.
+2. In this app, open the **Settings** tab and unlock it with the dashboard
+   password.
+3. In the **Broker prices (OANDA)** panel, choose **Practice** or **Live** to
+   match the account you copied the token from, type the account number, paste
+   the token, and press **Save**.
+4. Press **Test connection**. The app answers in plain words: it either shows a
+   live bid, ask and spread for a market, or it says what is wrong — a wrong
+   token, a wrong account number, or the other account type.
+
+Practice and live are separate: a practice token does not work on a live
+account, and the token from one cannot read the other. Use practice first.
+
+What the app does before a key is added: it keeps using the model spread table
+in `server/costs.js`, and every trade is marked **cost not recorded**. It never
+fills that gap with today's spread, because that would describe a trade nobody
+took.
+
+Where the key lives: in `settings.json` in the app's state folder, readable by
+the owner only. It is never sent to the page, never printed back, and never in
+git. The panel shows only its last four characters. **Remove key** deletes it,
+and the book goes back to marking costs as not recorded.
+
+If a quote fails at the moment a trade opens — no key, a timeout, a refused
+request — that trade is marked **cost not recorded** and no number is invented.
+A cost already written on a trade is never replaced by a later quote.
 
 ### What the live-rule lab actually found
 
