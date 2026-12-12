@@ -56,12 +56,12 @@ check("and that fallback is marked estimated", aud.estimated, true);
 checkThat("and says why it is an estimate", /no average/.test(aud.note || ""), aud);
 const jpy = broker.spreadFor("justmarkets-standard", "GBPJPY");
 check("JustMarkets GBPJPY fallback", [jpy.units, jpy.estimated], [0.02, true]);
-const vcgGold = broker.spreadFor("vcg-standard", "XAUUSD");
-check("VCG takes the highest of the two", vcgGold.units, 0.3);
-check("and every VCG row is estimated", vcgGold.estimated, true);
-check("VCG silver takes JustMarkets' wider figure", broker.spreadFor("vcg-standard", "XAGUSD").units, 0.031);
-const vcg = broker.info("vcg-standard");
-check("VCG marks all thirteen markets estimated", vcg.estimated.length, 13);
+// The removed broker must be gone, and an old saved choice must read as Exness.
+check("only the two brokers and None are offered", broker.KEYS, ["exness-standard", "justmarkets-standard", "none"]);
+check("a removed broker has no table", broker.spreadFor("vcg-standard", "XAUUSD").profile, "exness-standard");
+check("a removed broker reads as the default", broker.normalise("vcg-standard"), "exness-standard");
+const removed = broker.info("vcg-standard");
+check("and is shown as Exness, not by name", [removed.key, removed.label], ["exness-standard", "Exness Standard"]);
 const jmInfo = broker.info("justmarkets-standard");
 check("JustMarkets marks exactly the six unpublished markets", jmInfo.estimated, [
   "AUDUSD",

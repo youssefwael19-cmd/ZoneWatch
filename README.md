@@ -1701,18 +1701,18 @@ for that market instead. The table is in `server/brokerprofiles.js`, with the
 source and the date (2026-12-12) beside every number.
 
 Settings → **Broker cost model** offers Exness Standard (the default),
-JustMarkets Standard, VCG Markets Standard, and None. The choice is saved on the
-server like every other setting. It changes which cost a new trade records; it
-does not change when the app trades, its stop, its target or its gate.
+JustMarkets Standard, and None. The choice is saved on the server like every
+other setting. A saved value that is not one of these (for example a broker no
+longer used) reads as Exness Standard, so an old choice cannot break the page or
+the book. The choice changes which cost a new trade records; it does not change
+when the app trades, its stop, its target or its gate.
 
 A row priced this way is labelled **modelled from broker published average**. It
 is never called a live quote. A cost already saved on a trade is never replaced.
 With the model set to None, new trades stay **cost not recorded**, as before.
 
 Where a broker publishes no average for a market, the worst published figure of
-the brokers that do is used, marked **estimated**. VCG Markets publishes no
-average at all, so every VCG row is the highest of the other two and marked
-estimated.
+the brokers that do is used, marked **estimated**.
 
 Because the closes that came before this change have no recorded cost, the page
 shows a separate column: **net if modelled at this broker's spread**. It is

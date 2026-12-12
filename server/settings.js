@@ -651,6 +651,11 @@ function mask(key) {
  * something survivable. The executor refuses anything outside these.
  * ------------------------------------------------------------------ */
 
+// The brokers a simulated trade can be priced at. A stored value that is not in
+// this list (a broker the owner stopped using) reads as the default, so an old
+// saved choice can never break the page or the cost book.
+const COST_MODELS = ["exness-standard", "justmarkets-standard", "none"];
+
 const EXEC_DEFAULTS = {
   enabled: false,
   mode: "paper",
@@ -800,6 +805,9 @@ function getExecConfig() {
   return {
     ...EXEC_DEFAULTS,
     ...exec,
+    costModel: COST_MODELS.includes(String(exec.costModel || "").trim().toLowerCase())
+      ? String(exec.costModel).trim().toLowerCase()
+      : EXEC_DEFAULTS.costModel,
     // Stored values are not trusted to be booleans: an old string "false"
     // must never switch the daily stop on.
     dailyStop: exec.dailyStop === true,
@@ -841,9 +849,7 @@ function setExecConfig(patch = {}) {
   }
   if (patch.costModel !== undefined) {
     const chosen = String(patch.costModel || "").trim().toLowerCase();
-    next.costModel = ["exness-standard", "justmarkets-standard", "vcg-standard", "none"].includes(chosen)
-      ? chosen
-      : current.costModel;
+    next.costModel = COST_MODELS.includes(chosen) ? chosen : current.costModel;
   }
   if (patch.riskPct !== undefined) next.riskPct = clampNumber(patch.riskPct, 0.01, 3, current.riskPct);
   if (patch.maxDailyLossPct !== undefined) {

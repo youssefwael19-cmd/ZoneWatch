@@ -12,9 +12,7 @@
  * book says which one every row is, and never calls the second the first.
  *
  * A broker with no published average for a market gets the worst published
- * figure of the brokers that do have one, marked "estimated". VCG Markets
- * publishes no average at all, so its whole column is the highest of the other
- * two and every row is marked estimated.
+ * figure of the brokers that do have one, marked "estimated".
  */
 
 // Every average below was read on this date. A published average is a snapshot,
@@ -85,7 +83,6 @@ const JUSTMARKETS_PUBLISHED = {
 const SOURCE = {
   exness: "Exness Standard account, average spread published by Exness",
   justmarkets: "JustMarkets Standard account, average spread published by JustMarkets",
-  vcg: "VCG Markets publishes no average spread; this is the highest published figure of Exness Standard and JustMarkets Standard",
 };
 
 function unitsOf(symbol, published) {
@@ -169,26 +166,6 @@ const TABLES = {
     }
     return rows;
   },
-  "vcg-standard": () => {
-    const rows = {};
-    for (const symbol of MARKETS) {
-      const exness = EXNESS_UNITS[symbol];
-      const just = JUSTMARKETS_UNITS[symbol];
-      const worst = Math.max(
-        Number.isFinite(exness) ? exness : 0,
-        Number.isFinite(just) ? just : 0
-      );
-      if (!(worst > 0)) continue;
-      const from = Number.isFinite(just) && just > exness ? "JustMarkets" : "Exness";
-      rows[symbol] = row(symbol, worst, {
-        source: SOURCE.vcg,
-        published: `${worst} price units (highest of the two, from ${from})`,
-        estimated: true,
-        note: "VCG Markets publishes no average; every row here is the highest of the other two",
-      });
-    }
-    return rows;
-  },
   none: () => ({}),
 };
 
@@ -204,12 +181,6 @@ const PROFILES = {
     label: "JustMarkets Standard",
     checkedAt: CHECKED_AT,
     description: "published average spread, standard account, no commission",
-  },
-  "vcg-standard": {
-    key: "vcg-standard",
-    label: "VCG Markets Standard",
-    checkedAt: CHECKED_AT,
-    description: "no published average: highest of the other two, every row estimated",
   },
   none: {
     key: "none",
