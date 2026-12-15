@@ -208,3 +208,201 @@ Pooled over the 11 markets:
 | USDCHF | 94 | 24.5% | -0.279R | -2.73 | 0/3 (-0.37/-0.00/-0.51) | fail |
 | AUDJPY | 68 | 36.8% | -0.037R | -0.27 | 0/3 (-0.01/-0.01/-0.10) | fail |
 | NZDJPY | 76 | 28.9% | -0.235R | -1.83 | 0/3 (-0.34/-0.20/-0.14) | fail |
+
+
+---
+
+# Round 2 — entry tests (15 December 2026, later)
+
+The pause from commit `514dee3` stays live. The gate was not moved: above
++0.08R net, t-stat 2 or more, 2 of 3 blocks positive, 100 or more trades. The
+sealed hold-out was not read or changed; no closed trade or signal-log row was
+touched. Data is the same as round 1: a year of 15m bars from Deriv for XAUUSD
+and the eight FX pairs, and the 60-day Yahoo series for NASDAQ and BTCUSD.
+
+## What changed (one entry change at a time)
+
+| Test | What changed from the live rule |
+|---|---|
+| e1 | sweep / failed-break: the zone must have been pierced on the stop side in the last **1 bar** and price closes back inside it |
+| e2 | same sweep, allowed within the last **2 bars** |
+| e3 | entries from the **4h** zone and 4h bars instead of 15m (same live rule, other timeframe, still 24h expiry) |
+| e4 | 15m entry only when the entry price sits inside a closed **4h zone of the same kind** (demand for BUY, supply for SELL) |
+| e5 | resting **limit at the zone's far edge** (zone.low for a demand buy, zone.high for a supply sell) instead of a market entry; fill must come on a later bar; stop unchanged, target 2R from the fill; entry pays no half spread and no slippage, exit pays the same cost tables |
+| f | e5 (the best entry variant by net R/trade) **plus** the London/New York session filter |
+
+The research-only switches are in `server/lab.js` and `server/strategies.js`,
+off by default. `runFor` never passes them, so the stored live verdict still
+describes the live rule.
+
+## Result: 0 of 7 tests passed. 0 of 11 markets passed any test.
+
+Pooled over the 11 markets:
+
+| Test | Trades | Win rate | Net R/trade | Gross R/trade | t-stat range | Markets passing |
+|---|---:|---:|---:|---:|---|---:|
+| Round 3 baseline (live rule) | 1079 | 29.6% | -0.177R | -0.022R | -3.35 to 0.6 | 0 |
+| e1: sweep and close back inside, 1-bar | 314 | 30.2% | -0.233R | -0.056R | -2.38 to 0.61 | 0 |
+| e2: sweep and close back inside, 2-bar | 407 | 31.7% | -0.191R | -0.011R | -3.16 to 0.59 | 0 |
+| e3: 4h entry timeframe | 315 | 5.4% | -0.118R | -0.104R | -3.43 to 0.87 | 0 |
+| e4: 15m entry inside a 4h zone of the same kind | 89 | 32.6% | -0.155R | +0.005R | -45.6 to 0.9 | 0 |
+| e5: limit at the zone edge | 843 | 35.1% | -0.071R | +0.144R | -1.77 to 0.45 | 0 |
+| f: limit at the zone edge + London/New York only | 593 | 35.7% | -0.049R | +0.149R | -1.6 to 0.62 | 0 |
+
+### What this says
+
+- **Sweep confirmation (e1, e2) made things worse.** It removed 60-70% of the
+  trades and the remaining trades lost more per trade than baseline
+  (-0.233R and -0.191R vs -0.177R). Gross expectancy stayed negative.
+- **4h entry (e3) does not work on the 24h expiry.** Only 315 trades in two
+  years, a 5.4% win rate, and -0.118R net. The 2R target is rarely reached on
+  4h bars inside 24 hours. Gross is negative (-0.104R).
+- **15m entries inside a 4h zone (e4)** cut the sample to 89 trades and still
+  lost after costs (-0.155R net), although gross was about flat (+0.005R).
+  Too few trades to judge and no market passed.
+- **e5 limit at the zone edge is the best entry result so far.** Pooled net
+  moved from -0.177R to **-0.071R**, and gross expectancy turned **positive
+  (+0.144R)** — the first variant here with a positive gross edge. Win rate
+  rose to 35.1%. No market passed the gate: the best were XAUUSD +0.014R
+  (t=0.10), GBPUSD +0.005R (t=0.04), USDCHF 0.000R, BTCUSD +0.126R on 21
+  trades. The catch: the far-edge limit shrinks the stop distance, so costs in
+  R rose from 0.156R to **0.215R** per trade even though the entry itself pays
+  less spread and no slippage.
+- **Session filter on top of e5 (f)** moved pooled net to -0.049R (gross
+  +0.149R, cost 0.198R) but still failed every market. Best: XAUUSD +0.046R
+  (t=0.25), NZDJPY +0.059R (t=0.37) on 61 trades. Adding the session filter
+  does not rescue the entry.
+
+### Costs or gross edge?
+
+**Costs are still the main problem, but the entry now has a small positive
+gross edge.** On the round 2 baseline (-0.174R net per trade) costs are about
+**0.155R** and the gross edge is **-0.019R**. With the e5 limit entry, costs
+are 0.215R and gross is +0.144R: the entry now adds a little before costs, but
+the broker's cost is about three times the gross edge and still drags the net
+below the gate.
+
+### Best single next idea
+
+**Test a limit at the zone midpoint (or near edge) instead of the far edge.**
+Reason: the far-edge limit is the only entry that made gross positive, but it
+also cut the stop distance and pushed cost from 0.156R to 0.215R per trade.
+A midpoint limit should keep most of the better fill (no entry spread or
+slippage) while keeping the risk unit and target larger, so cost as a share of
+R falls back toward 0.15R. That is the one change with a clear path from
+-0.071R to above +0.08R. Test it on the same gate, then re-test the session
+filter on it only if it passes.
+
+## Detail: every market, every test
+
+### Round 3 baseline (live rule)
+
+| Market | n | Win rate | Net R/trade | Gross R/trade | t-stat | Blocks positive | Result |
+|---|---:|---:|---:|---:|---:|---|---|
+| XAUUSD | 125 | 34.4% | +0.064R | +0.090R | 0.6 | 2/3 (+0.27/-0.05/+0.06) | fail |
+| NASDAQ | 2 | 50.0% | +0.078R | +0.088R | 0.07 | 1/3 (n/a/n/a/+0.08) | fail |
+| BTCUSD | 28 | 35.7% | +0.034R | +0.121R | 0.15 | 2/3 (-0.40/+0.66/+0.19) | fail |
+| EURUSD | 111 | 32.4% | -0.123R | +0.028R | -1.1 | 1/3 (+0.00/-0.17/-0.21) | fail |
+| GBPUSD | 123 | 26.8% | -0.231R | -0.090R | -2.29 | 0/3 (-0.41/-0.07/-0.18) | fail |
+| USDJPY | 118 | 28.8% | -0.111R | +0.005R | -1.05 | 0/3 (-0.19/-0.04/-0.07) | fail |
+| AUDUSD | 117 | 23.9% | -0.328R | -0.125R | -3.35 | 0/3 (-0.15/-0.61/-0.13) | fail |
+| USDCAD | 98 | 29.6% | -0.250R | -0.053R | -2.31 | 0/3 (-0.02/-0.67/-0.22) | fail |
+| USDCHF | 107 | 26.2% | -0.254R | -0.042R | -2.6 | 0/3 (-0.35/-0.04/-0.38) | fail |
+| AUDJPY | 105 | 32.4% | -0.245R | -0.047R | -2.17 | 0/3 (-0.11/-0.20/-0.44) | fail |
+| NZDJPY | 145 | 29.7% | -0.204R | -0.011R | -2.25 | 0/3 (-0.22/-0.38/-0.01) | fail |
+
+### e1: sweep and close back inside, 1-bar
+
+| Market | n | Win rate | Net R/trade | Gross R/trade | t-stat | Blocks positive | Result |
+|---|---:|---:|---:|---:|---:|---|---|
+| XAUUSD | 37 | 29.7% | -0.055R | -0.027R | -0.27 | 1/3 (+0.33/-0.20/-0.09) | fail |
+| NASDAQ | 0 | n/a | n/a | n/a | n/a | 0/3 (n/a/n/a/n/a) | fail |
+| BTCUSD | 14 | 42.9% | +0.194R | +0.293R | 0.61 | 2/3 (-0.23/+0.59/+0.63) | fail |
+| EURUSD | 40 | 32.5% | -0.237R | -0.028R | -1.19 | 1/3 (+0.09/-0.56/-0.29) | fail |
+| GBPUSD | 43 | 25.6% | -0.317R | -0.164R | -1.86 | 0/3 (-0.38/-0.33/-0.05) | fail |
+| USDJPY | 25 | 28.0% | -0.253R | -0.102R | -1.05 | 1/3 (-0.90/+0.30/-0.04) | fail |
+| AUDUSD | 28 | 32.1% | -0.270R | -0.051R | -1.21 | 1/3 (+0.23/-0.82/-0.20) | fail |
+| USDCAD | 28 | 32.1% | -0.249R | -0.038R | -1.24 | 1/3 (+0.26/-0.88/-0.56) | fail |
+| USDCHF | 28 | 35.7% | -0.283R | -0.058R | -1.38 | 0/3 (-0.34/-0.11/-0.40) | fail |
+| AUDJPY | 33 | 24.2% | -0.459R | -0.228R | -2.38 | 0/3 (-0.09/-0.94/-0.60) | fail |
+| NZDJPY | 38 | 28.9% | -0.176R | +0.041R | -0.97 | 1/3 (-0.16/-0.31/+0.01) | fail |
+
+### e2: sweep and close back inside, 2-bar
+
+| Market | n | Win rate | Net R/trade | Gross R/trade | t-stat | Blocks positive | Result |
+|---|---:|---:|---:|---:|---:|---|---|
+| XAUUSD | 46 | 32.6% | +0.037R | +0.066R | 0.2 | 1/3 (+0.38/-0.12/-0.02) | fail |
+| NASDAQ | 1 | 100.0% | +1.171R | +1.176R | n/a | 1/3 (n/a/n/a/+1.17) | fail |
+| BTCUSD | 15 | 40.0% | +0.177R | +0.273R | 0.59 | 2/3 (-0.20/+0.59/+0.63) | fail |
+| EURUSD | 48 | 35.4% | -0.144R | +0.061R | -0.77 | 1/3 (+0.18/-0.46/-0.14) | fail |
+| GBPUSD | 48 | 27.1% | -0.304R | -0.145R | -1.84 | 1/3 (-0.40/-0.33/+0.05) | fail |
+| USDJPY | 39 | 33.3% | -0.189R | -0.040R | -1.04 | 1/3 (-0.47/+0.05/-0.07) | fail |
+| AUDUSD | 41 | 29.3% | -0.316R | -0.085R | -1.82 | 0/3 (-0.01/-0.70/-0.02) | fail |
+| USDCAD | 35 | 34.3% | -0.168R | +0.036R | -0.92 | 1/3 (+0.18/-0.57/-0.39) | fail |
+| USDCHF | 40 | 35.0% | -0.140R | +0.097R | -0.78 | 1/3 (-0.21/+0.13/-0.50) | fail |
+| AUDJPY | 44 | 20.5% | -0.506R | -0.283R | -3.16 | 0/3 (-0.04/-0.86/-0.86) | fail |
+| NZDJPY | 50 | 34.0% | -0.150R | +0.074R | -0.95 | 1/3 (-0.26/-0.17/+0.11) | fail |
+
+### e3: 4h entry timeframe
+
+| Market | n | Win rate | Net R/trade | Gross R/trade | t-stat | Blocks positive | Result |
+|---|---:|---:|---:|---:|---:|---|---|
+| XAUUSD | 23 | 0.0% | -0.351R | -0.348R | -3.43 | 0/3 (-0.39/-0.20/-0.40) | fail |
+| NASDAQ | 19 | 0.0% | -0.218R | -0.214R | -2.27 | 0/3 (-0.24/-0.23/+0.00) | fail |
+| BTCUSD | 70 | 4.3% | -0.145R | -0.138R | -2.26 | 0/3 (-0.16/-0.10/-0.22) | fail |
+| EURUSD | 26 | 3.8% | -0.085R | -0.075R | -1.07 | 0/3 (-0.35/-0.01/-0.00) | fail |
+| GBPUSD | 22 | 13.6% | +0.064R | +0.091R | 0.35 | 2/3 (+0.24/-0.14/+0.11) | fail |
+| USDJPY | 32 | 15.6% | +0.084R | +0.102R | 0.87 | 3/3 (+0.06/+0.07/+0.12) | fail |
+| AUDUSD | 20 | 5.0% | -0.134R | -0.108R | -1.15 | 0/3 (-0.03/-0.14/-0.17) | fail |
+| USDCAD | 19 | 10.5% | -0.203R | -0.167R | -1.15 | 1/3 (-0.40/+0.32/-0.37) | fail |
+| USDCHF | 15 | 0.0% | -0.366R | -0.333R | -2.64 | 0/3 (-0.27/-0.45/-0.36) | fail |
+| AUDJPY | 48 | 2.1% | -0.048R | -0.042R | -0.81 | 1/3 (+0.02/-0.14/-0.41) | fail |
+| NZDJPY | 21 | 4.8% | -0.110R | -0.097R | -1.14 | 1/3 (-0.27/+0.09/-0.35) | fail |
+
+### e4: 15m entry inside a 4h zone of the same kind
+
+| Market | n | Win rate | Net R/trade | Gross R/trade | t-stat | Blocks positive | Result |
+|---|---:|---:|---:|---:|---:|---|---|
+| XAUUSD | 4 | 25.0% | -0.274R | -0.249R | -0.57 | 0/3 (n/a/n/a/-0.27) | fail |
+| NASDAQ | 0 | n/a | n/a | n/a | n/a | 0/3 (n/a/n/a/n/a) | fail |
+| BTCUSD | 3 | 0.0% | -1.084R | -1.003R | -45.6 | 0/3 (-1.08/n/a/n/a) | fail |
+| EURUSD | 10 | 50.0% | +0.265R | +0.374R | 0.9 | 2/3 (+0.40/-0.10/+0.23) | fail |
+| GBPUSD | 4 | 50.0% | +0.144R | +0.341R | 0.27 | 1/3 (n/a/+0.23/-0.10) | fail |
+| USDJPY | 9 | 22.2% | -0.188R | -0.111R | -0.44 | 1/3 (-0.08/+0.28/-1.09) | fail |
+| AUDUSD | 10 | 40.0% | +0.157R | +0.310R | 0.45 | 2/3 (+0.18/-0.31/+0.32) | fail |
+| USDCAD | 8 | 25.0% | -0.430R | -0.248R | -1.02 | 0/3 (-0.32/-1.19/n/a) | fail |
+| USDCHF | 6 | 16.7% | -0.369R | -0.167R | -0.79 | 0/3 (-0.19/-1.27/-0.17) | fail |
+| AUDJPY | 18 | 38.9% | -0.192R | +0.032R | -0.67 | 1/3 (-0.33/-0.31/+1.90) | fail |
+| NZDJPY | 17 | 29.4% | -0.203R | -0.018R | -0.8 | 0/3 (-0.05/-1.29/-0.52) | fail |
+
+### e5: limit at the zone edge
+
+| Market | n | Win rate | Net R/trade | Gross R/trade | t-stat | Blocks positive | Result |
+|---|---:|---:|---:|---:|---:|---|---|
+| XAUUSD | 97 | 36.1% | +0.014R | +0.050R | 0.1 | 2/3 (-0.24/+0.04/+0.10) | fail |
+| NASDAQ | 1 | 0.0% | -1.023R | -1.000R | n/a | 0/3 (n/a/n/a/-1.02) | fail |
+| BTCUSD | 21 | 42.9% | +0.126R | +0.210R | 0.45 | 2/3 (-0.24/+0.42/+0.48) | fail |
+| EURUSD | 87 | 37.9% | -0.009R | +0.211R | -0.06 | 1/3 (-0.00/-0.04/+0.02) | fail |
+| GBPUSD | 104 | 38.5% | +0.005R | +0.176R | 0.04 | 2/3 (-0.12/+0.07/+0.13) | fail |
+| USDJPY | 88 | 30.7% | -0.145R | +0.040R | -1.12 | 0/3 (-0.10/-0.15/-0.20) | fail |
+| AUDUSD | 90 | 35.6% | -0.061R | +0.234R | -0.44 | 1/3 (-0.07/+0.05/-0.28) | fail |
+| USDCAD | 82 | 35.4% | -0.119R | +0.164R | -0.87 | 1/3 (+0.20/-0.60/-0.15) | fail |
+| USDCHF | 79 | 38.0% | +0.000R | +0.290R | 0 | 1/3 (-0.04/-0.02/+0.06) | fail |
+| AUDJPY | 86 | 27.9% | -0.245R | -0.001R | -1.77 | 0/3 (-0.25/-0.02/-0.44) | fail |
+| NZDJPY | 108 | 34.3% | -0.127R | +0.144R | -1.09 | 1/3 (-0.18/+0.03/-0.25) | fail |
+
+### f: limit at the zone edge + London/New York only
+
+| Market | n | Win rate | Net R/trade | Gross R/trade | t-stat | Blocks positive | Result |
+|---|---:|---:|---:|---:|---:|---|---|
+| XAUUSD | 69 | 39.1% | +0.046R | +0.080R | 0.25 | 2/3 (-0.31/+0.20/+0.06) | fail |
+| NASDAQ | 1 | 0.0% | -1.023R | -1.000R | n/a | 0/3 (n/a/n/a/-1.02) | fail |
+| BTCUSD | 14 | 42.9% | +0.225R | +0.319R | 0.62 | 1/3 (-0.06/-0.09/+0.75) | fail |
+| EURUSD | 63 | 31.7% | -0.165R | +0.023R | -0.89 | 0/3 (-0.24/-0.08/-0.21) | fail |
+| GBPUSD | 85 | 37.6% | -0.014R | +0.136R | -0.11 | 2/3 (-0.13/+0.14/+0.02) | fail |
+| USDJPY | 53 | 34.0% | -0.023R | +0.134R | -0.13 | 2/3 (+0.02/-0.14/+0.01) | fail |
+| AUDUSD | 66 | 36.4% | -0.009R | +0.263R | -0.06 | 1/3 (+0.04/-0.00/-0.10) | fail |
+| USDCAD | 63 | 33.3% | -0.171R | +0.104R | -1.1 | 1/3 (+0.11/-0.66/-0.10) | fail |
+| USDCHF | 66 | 37.9% | +0.019R | +0.283R | 0.13 | 2/3 (+0.01/-0.12/+0.15) | fail |
+| AUDJPY | 52 | 28.8% | -0.285R | -0.052R | -1.6 | 0/3 (-0.06/-0.56/-0.30) | fail |
+| NZDJPY | 61 | 39.3% | +0.059R | +0.321R | 0.37 | 1/3 (-0.05/+0.51/-0.20) | fail |

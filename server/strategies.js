@@ -661,8 +661,14 @@ function resolve(bars, i, trade, to, costs = null, opts = {}) {
     commission > 0 && perUnit > 0 ? commission / (risk * perUnit) : 0;
 
   const buy = trade.side === "BUY";
+  // Research-only limit entry: a resting limit fills at its price with no
+  // entry spread and no entry slippage. Exit costs are unchanged. `entryBar`
+  // is the bar the limit filled on; the resolution checks that bar too.
+  const entryBarRaw = Number(opts.entryBar);
+  const entryBar = Number.isFinite(entryBarRaw) && entryBarRaw > i ? entryBarRaw : i + 1;
+  const limitEntry = opts.limitEntry === true;
   // Against the trade, always: a buyer pays up, a seller gets less.
-  const entryFill = buy ? entry + half + slippage : entry - half - slippage;
+  const entryFill = limitEntry ? entry : buy ? entry + half + slippage : entry - half - slippage;
 
   // Research-only partial exit: bank a fraction at +R and run the rest. The
   // limit fills at the level (no stop slippage), paying its half spread. Off
@@ -697,7 +703,7 @@ function resolve(bars, i, trade, to, costs = null, opts = {}) {
       outcome,
       r: Number(net.toFixed(3)),
       grossR: Number((bankedGross + w * priceR).toFixed(3)),
-      bars: j - i,
+      bars: limitEntry ? j - entryBar : j - i,
       costs: {
         spread,
         slippage: Number(slippage.toFixed(8)),
@@ -712,7 +718,7 @@ function resolve(bars, i, trade, to, costs = null, opts = {}) {
   // the stop to entry at +1R, keeping the trail above 1.5R.
   const breakeven = opts.breakeven !== false;
 
-  for (let j = i + 1; j < limit; j++) {
+  for (let j = entryBar; j < limit; j++) {
     const b = bars[j];
     if (buy) {
       if (b.l <= stop) {

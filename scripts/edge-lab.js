@@ -41,6 +41,11 @@ const TESTS = [
   { id: "b2-no-breakeven", label: "b2: counterfactual, no break-even step", opts: { breakeven: false } },
   { id: "b3-partial-1r", label: "b3: bank half at +1R", opts: { partialAtR: 1 } },
   { id: "c-session", label: "c: London and New York only", opts: { session: "london-ny" } },
+  { id: "e1-sweep-1bar", label: "e1: sweep and close back, 1 bar", opts: { sweepBars: 1 } },
+  { id: "e2-sweep-2bar", label: "e2: sweep and close back, 2 bars", opts: { sweepBars: 2 } },
+  { id: "e3-4h-entry", label: "e3: 4h entry timeframe", opts: {}, timeframe: "4h" },
+  { id: "e4-15m-in-4h-zone", label: "e4: 15m entry inside a 4h zone", opts: { require4hZone: true } },
+  { id: "e5-limit-edge", label: "e5: limit at the zone edge", opts: { limitEntry: true } },
 ];
 
 function parseArgs(argv) {
@@ -105,7 +110,18 @@ async function main() {
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  const tests = testIds.length ? TESTS.filter((t) => testIds.includes(t.id)) : TESTS;
+  let tests = testIds.length ? TESTS.filter((t) => testIds.includes(t.id)) : TESTS;
+  if (args["variant-opts"]) {
+    tests = [
+      ...tests,
+      {
+        id: args["variant-id"] || "custom",
+        label: args["variant-label"] || "custom variant",
+        opts: JSON.parse(args["variant-opts"]),
+        timeframe: args.timeframe || "15m",
+      },
+    ];
+  }
   const rows = [];
   const out = args.out || path.join(os.tmpdir(), "edge-lab.json");
 
@@ -123,7 +139,7 @@ async function main() {
     for (const test of tests) {
       const started = Date.now();
       try {
-        const result = await lab.evaluateMarket(symbol, inst.candleSymbol, "15m", test.opts);
+        const result = await lab.evaluateMarket(symbol, inst.candleSymbol, test.timeframe || "15m", test.opts);
         const r = row(result, test);
         rows.push(r);
         console.log(`${line(r)}  [${Math.round((Date.now() - started) / 1000)}s]`);

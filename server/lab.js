@@ -818,6 +818,7 @@ function inLondonOrNy(ms) {
  */
 function simulateBlock({ symbol, bars, from, to, plan, decimals, trading, exec, costModel, htfTrendAt, dayBiasAt, entryFromMs, entryToMs }) {
   const trades = [];
+  const fourHourZones = new Map();
   let i = from;
 
   while (i < to) {
@@ -901,6 +902,61 @@ function simulateBlock({ symbol, bars, from, to, plan, decimals, trading, exec, 
       }
     }
 
+    // Research-only sweep / failed-break confirmation: the zone must have
+    // been pierced on the stop side within the last N bars (1 or 2), and price
+    // must close back inside it on this bar. The signal already requires the
+    // close to sit inside the zone and finish with the trade.
+    if (plan.sweepBars) {
+      const buySide = signal.side === "BUY";
+      const edge = buySide ? Number(signal.zone.low) : Number(signal.zone.high);
+      let swept = false;
+      const firstSweep = Math.max(0, i - plan.sweepBars + 1);
+      for (let k = firstSweep; k <= i; k++) {
+        const bb = bars[k];
+        if (buySide ? Number(bb.l) < edge : Number(bb.h) > edge) {
+          swept = true;
+          break;
+        }
+      }
+      if (!swept) {
+        i += 1;
+        continue;
+      }
+    }
+
+    // Research-only: a 15m setup must sit inside a closed 4h zone of the same
+    // kind (demand for BUY, supply for SELL). Zones are detected on the last
+    // 450 four-hour bars up to the last 4h bar closed by entry time, and each
+    // 4h bar is computed once so the walk stays one pass.
+    if (plan.require4hZone) {
+      const fh = plan.fourHourBars;
+      const fhSpan = 240 * 60 * 1000;
+      if (!Array.isArray(fh) || fh.length < 60) {
+        i += 1;
+        continue;
+      }
+      const k = latestClosedIndex(fh, at, fhSpan);
+      if (k < 0) {
+        i += 1;
+        continue;
+      }
+      if (!fourHourZones.has(k)) {
+        fourHourZones.set(
+          k,
+          autozones.detectZones(fh.slice(Math.max(0, k - 449), k + 1), { maxPerSide: 3 })
+        );
+      }
+      const wantType = signal.side === "BUY" ? "demand" : "supply";
+      const price = Number(signal.price);
+      const fits = (fourHourZones.get(k) || []).some(
+        (z) => z.type === wantType && price >= z.low && price <= z.high
+      );
+      if (!fits) {
+        i += 1;
+        continue;
+      }
+    }
+
     // Thin stops are refused by the watcher before an order exists. A research
     // floor can raise the refusal multiple — the stop is not moved, a setup
     // whose stop is too close to the spread is simply not taken — which lowers
@@ -917,7 +973,62 @@ function simulateBlock({ symbol, bars, from, to, plan, decimals, trading, exec, 
       continue;
     }
 
-    const risk = Math.abs(Number(signal.entry) - Number(signal.stop));
+    let entryForTrade = signal.entry;
+    let stopForTrade = signal.stop;
+    let targetForTrade = signal.target;
+    let risk = Math.abs(Number(entryForTrade) - Number(stopForTrade));
+    let fillIndex = i;
+    const resolveOpts = {
+      maxHoldBars: plan.maxHoldBars,
+      ...(plan.partialAtR ? { partialAtR: plan.partialAtR } : {}),
+      ...(plan.breakeven === false ? { breakeven: false } : {}),
+    };
+
+    // Research-only limit entry: a resting limit at the zone's far edge
+    // (zone.low for a demand buy, zone.high for a supply sell). The trade is
+    // taken only if a later bar trades at that price. The stop stays where
+    // the live rule put it, the target is 2R from the actual fill, and the
+    // resolver charges no entry spread and no entry slippage — the exit
+    // still pays the same cost table.
+    if (plan.limitEntry) {
+      const limitPrice =
+        signal.side === "BUY" ? Number(signal.zone.low) : Number(signal.zone.high);
+      const fillStop = Number(signal.stop);
+      const fillRisk = Math.abs(limitPrice - fillStop);
+      if (!(limitPrice > 0) || !(fillRisk > 0)) {
+        i += 1;
+        continue;
+      }
+      const targetR = Number(plan.targetR) > 0 ? Number(plan.targetR) : 2;
+      const fillTarget =
+        signal.side === "BUY"
+          ? limitPrice + fillRisk * targetR
+          : limitPrice - fillRisk * targetR;
+      const horizon = Math.min(i + plan.maxHoldBars, to - 1);
+      let fill = -1;
+      for (let j = i + 1; j <= horizon; j++) {
+        const bb = bars[j];
+        if (!bb) break;
+        const touched =
+          signal.side === "BUY" ? Number(bb.l) <= limitPrice : Number(bb.h) >= limitPrice;
+        if (touched) {
+          fill = j;
+          break;
+        }
+      }
+      if (fill < 0) {
+        i = Math.max(i + plan.cooldownBars, i + 1);
+        continue;
+      }
+      fillIndex = fill;
+      entryForTrade = limitPrice;
+      stopForTrade = fillStop;
+      targetForTrade = fillTarget;
+      risk = fillRisk;
+      resolveOpts.limitEntry = true;
+      resolveOpts.entryBar = fill;
+    }
+
     if (!(risk > 0)) {
       i += 1;
       continue;
@@ -929,26 +1040,22 @@ function simulateBlock({ symbol, bars, from, to, plan, decimals, trading, exec, 
     const result = strategies.resolve(
       bars,
       i,
-      { side: signal.side, entry: signal.entry, stop: signal.stop, target: signal.target },
+      { side: signal.side, entry: entryForTrade, stop: stopForTrade, target: targetForTrade },
       to,
       costModel,
-      {
-        maxHoldBars: plan.maxHoldBars,
-        ...(plan.partialAtR ? { partialAtR: plan.partialAtR } : {}),
-        ...(plan.breakeven === false ? { breakeven: false } : {}),
-      }
+      resolveOpts
     );
 
     const expired = result.outcome === "open";
     const spreadR = Number((Number(result.costs && result.costs.spread) / risk).toFixed(4));
     const commissionR = Number(result.costs && result.costs.commissionR) || 0;
     trades.push({
-      entryIndex: i,
+      entryIndex: fillIndex,
       outcome: expired ? "expired" : result.outcome,
       r: expired ? 0 : result.r,
       grossR: expired ? 0 : result.grossR,
       bars: result.bars,
-      at: new Date(bar.t).toISOString(),
+      at: new Date((bars[fillIndex] || bar).t).toISOString(),
       side: signal.side,
       risk: Number(risk.toFixed(8)),
       spreadR,
@@ -960,7 +1067,7 @@ function simulateBlock({ symbol, bars, from, to, plan, decimals, trading, exec, 
     // A closed trade frees the market on the next bar. An expiry frees it at
     // the end of the 24-hour window. The live 30-minute cooldown applies to
     // both, so the lab cannot enter more often than the watcher could.
-    const after = expired ? i + held : i + held + 1;
+    const after = expired ? fillIndex + held : fillIndex + held + 1;
     i = Math.max(after, i + plan.cooldownBars);
   }
 
@@ -1051,6 +1158,12 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
   const partialWanted = Number(opts.partialAtR);
   const partialAtR = Number.isFinite(partialWanted) && partialWanted > 0 ? partialWanted : null;
   const breakevenOff = opts.breakeven === false;
+  // Research-only entry variants. Each changes the entry, not the gate, and
+  // none is written to the live results: `runFor` never passes them.
+  const sweepWanted = Number(opts.sweepBars);
+  const sweepBars = sweepWanted === 1 || sweepWanted === 2 ? sweepWanted : null;
+  const require4hZone = opts.require4hZone === true;
+  const limitEntry = opts.limitEntry === true;
   const trendMinutes = requireTrend === "4h" ? 240 : requireTrend === "1h" ? 60 : plan.htfMinutes;
   const htfBars =
     plan.htf === "1d" && !requireTrend
@@ -1093,6 +1206,12 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
   plan.session = session;
   plan.partialAtR = partialAtR;
   plan.breakeven = !breakevenOff;
+  plan.sweepBars = sweepBars;
+  plan.require4hZone = require4hZone;
+  plan.limitEntry = limitEntry;
+  plan.fourHourBars = require4hZone
+    ? candlesMod.aggregateBars(bars, 240 * 60 * 1000)
+    : null;
   const variant = {};
   if (plan.holdHours !== 24) variant.maxHoldHours = plan.holdHours;
   if (researchTarget !== 2) variant.targetR = researchTarget;
@@ -1105,6 +1224,9 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
   if (session) variant.session = session;
   if (partialAtR) variant.partialAtR = partialAtR;
   if (breakevenOff) variant.breakeven = false;
+  if (sweepBars) variant.sweepBars = sweepBars;
+  if (require4hZone) variant.require4hZone = true;
+  if (limitEntry) variant.limitEntry = true;
   if (window) {
     variant.entryFrom = window.fromMs == null ? null : new Date(window.fromMs).toISOString();
     variant.entryTo = window.toMs == null ? null : new Date(window.toMs).toISOString();
@@ -1230,6 +1352,9 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
     session,
     partialAtR,
     breakeven: !breakevenOff,
+    sweepBars,
+    require4hZone,
+    limitEntry,
     // Entries counted, by date, or null for the whole history.
     window: window
       ? {
