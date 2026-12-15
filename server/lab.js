@@ -803,6 +803,14 @@ function orbBlocks(trades) {
   return blocks;
 }
 
+/** London or New York session open at this UTC time (research filter only). */
+function inLondonOrNy(ms) {
+  const date = new Date(ms);
+  return sessions
+    .sessionDefs(date)
+    .some((def) => (def.name === "London" || def.name === "New York") && sessions.isOpen(def, date));
+}
+
 /**
  * Walk one block with the live entry rule. One position at a time, because that
  * is what the watcher and the executor do; overlapping trades would make the
@@ -846,6 +854,12 @@ function simulateBlock({ symbol, bars, from, to, plan, decimals, trading, exec, 
     }
 
     const at = Number(bar.t) + plan.minutes * 60 * 1000;
+    // Research-only session filter: trade only while London or New York is
+    // open at the moment the bar closes and the entry is taken.
+    if (plan.session === "london-ny" && !inLondonOrNy(at)) {
+      i += 1;
+      continue;
+    }
     const candles = bars.slice(Math.max(0, i - 119), i + 1);
     const signal = signalsMod.evaluateSignal({
       symbol,
@@ -873,6 +887,18 @@ function simulateBlock({ symbol, bars, from, to, plan, decimals, trading, exec, 
     if (!signal || !signal.confirmation || signal.confirmation.ok !== true) {
       i += 1;
       continue;
+    }
+
+    // Research-only strict trend agreement: the higher-timeframe trend must
+    // point the same way as the signal side. Flat, missing or against is no
+    // trade. The live rule only blocks a trend that points against.
+    if (plan.requireTrend) {
+      const agrees =
+        signal.side === "BUY" ? signal.htfTrend === "up" : signal.htfTrend === "down";
+      if (!agrees) {
+        i += 1;
+        continue;
+      }
     }
 
     // Thin stops are refused by the watcher before an order exists. A research
@@ -906,7 +932,11 @@ function simulateBlock({ symbol, bars, from, to, plan, decimals, trading, exec, 
       { side: signal.side, entry: signal.entry, stop: signal.stop, target: signal.target },
       to,
       costModel,
-      { maxHoldBars: plan.maxHoldBars }
+      {
+        maxHoldBars: plan.maxHoldBars,
+        ...(plan.partialAtR ? { partialAtR: plan.partialAtR } : {}),
+        ...(plan.breakeven === false ? { breakeven: false } : {}),
+      }
     );
 
     const expired = result.outcome === "open";
@@ -1013,10 +1043,19 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
       };
     }
   }
+  // Research-only rule variants. None of these is written to the live
+  // results: the watcher and `runFor` call this without them, so the stored
+  // verdict always describes the live rule.
+  const requireTrend = opts.requireTrend === "1h" || opts.requireTrend === "4h" ? opts.requireTrend : null;
+  const session = String(opts.session || "").toLowerCase() === "london-ny" ? "london-ny" : null;
+  const partialWanted = Number(opts.partialAtR);
+  const partialAtR = Number.isFinite(partialWanted) && partialWanted > 0 ? partialWanted : null;
+  const breakevenOff = opts.breakeven === false;
+  const trendMinutes = requireTrend === "4h" ? 240 : requireTrend === "1h" ? 60 : plan.htfMinutes;
   const htfBars =
-    plan.htf === "1d"
+    plan.htf === "1d" && !requireTrend
       ? dailyBars
-      : candlesMod.aggregateBars(bars, plan.htfMinutes * 60 * 1000);
+      : candlesMod.aggregateBars(bars, trendMinutes * 60 * 1000);
 
   const cfg = market.DEFAULTS[symbol] || {};
   const decimals = Number.isFinite(Number(cfg.decimals)) ? Number(cfg.decimals) : 2;
@@ -1050,6 +1089,10 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
   plan.minConfluence = rules.minConfluence;
   plan.hours = hours;
   plan.minStopSpreads = minStopSpreads;
+  plan.requireTrend = requireTrend;
+  plan.session = session;
+  plan.partialAtR = partialAtR;
+  plan.breakeven = !breakevenOff;
   const variant = {};
   if (plan.holdHours !== 24) variant.maxHoldHours = plan.holdHours;
   if (researchTarget !== 2) variant.targetR = researchTarget;
@@ -1058,6 +1101,10 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
   if (minStopSpreads !== costsMod.MIN_STOP_SPREAD_MULTIPLE) {
     variant.minStopSpreads = minStopSpreads;
   }
+  if (requireTrend) variant.requireTrend = requireTrend;
+  if (session) variant.session = session;
+  if (partialAtR) variant.partialAtR = partialAtR;
+  if (breakevenOff) variant.breakeven = false;
   if (window) {
     variant.entryFrom = window.fromMs == null ? null : new Date(window.fromMs).toISOString();
     variant.entryTo = window.toMs == null ? null : new Date(window.toMs).toISOString();
@@ -1082,7 +1129,7 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
     };
   }
 
-  const htfTrendAt = trendLookup(htfBars, plan.htfMinutes * 60 * 1000);
+  const htfTrendAt = trendLookup(htfBars, trendMinutes * 60 * 1000);
   const dayBiasAt = biasLookup(dailyBars);
 
   // Leave enough bars for the zone window and the 120-bar volatility/confirmation
@@ -1178,6 +1225,11 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
     // Minimum stop distance in spreads. 4 is the live refusal; anything higher
     // is a research filter and must not be written to the live results bucket.
     minStopSpreads,
+    // Research-only rule variants, or null/false for the live rule.
+    requireTrend,
+    session,
+    partialAtR,
+    breakeven: !breakevenOff,
     // Entries counted, by date, or null for the whole history.
     window: window
       ? {

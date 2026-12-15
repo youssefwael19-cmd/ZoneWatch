@@ -1,0 +1,165 @@
+#!/usr/bin/env node
+/**
+ * Edge lab: test a few declared rule changes with the app's own walk and the
+ * unchanged gate. Nothing is written to lab.json and no setting moves.
+ *
+ *   node scripts/edge-lab.js --symbols XAUUSD,EURUSD --out /tmp/edge-lab.json
+ *
+ * Each cell is judged by the same gate as the live verdict: 100 or more trades,
+ * more than 0.08R net per trade, t-stat 2 or more, and at least 2 of 3 blocks
+ * positive. A variant that clears it is still research until it is promoted on
+ * purpose; the stored live verdict always describes the live rule.
+ *
+ * Tests (one change each, against the live rule):
+ *   baseline       live rule as the lab measures it (break-even at +1R, trail
+ *                  above 1.5R, 1h trend must not point against, 2R target)
+ *   a1-1h-agree    1h EMA 20/50 trend must point the same way as the signal
+ *   a2-4h-agree    4h EMA 20/50 trend must point the same way as the signal
+ *   b1-breakeven   stop moves to break-even at +1R (already in the live ladder;
+ *                  this row is the baseline reading, kept for the record)
+ *   b2-no-breakeven counterfactual: same ladder with the break-even step off
+ *   b3-partial-1r  bank half at +1R, run the rest to target with the ladder
+ *   c-session      entries only while London or New York is open
+ */
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zw-edge-lab-"));
+process.env.STATE_DIR = dir;
+process.env.CANDLE_PROVIDER = process.env.CANDLE_PROVIDER || "deriv";
+require("../server/stateDir").prepare({ dir, root: dir });
+
+const lab = require("../server/lab");
+const market = require("../server/market");
+
+const TESTS = [
+  { id: "baseline", label: "Live rule (baseline)", opts: {} },
+  { id: "a1-1h-agree", label: "a1: 1h trend must agree", opts: { requireTrend: "1h" } },
+  { id: "a2-4h-agree", label: "a2: 4h trend must agree", opts: { requireTrend: "4h" } },
+  { id: "b1-breakeven", label: "b1: break-even at +1R (live ladder)", opts: {} },
+  { id: "b2-no-breakeven", label: "b2: counterfactual, no break-even step", opts: { breakeven: false } },
+  { id: "b3-partial-1r", label: "b3: bank half at +1R", opts: { partialAtR: 1 } },
+  { id: "c-session", label: "c: London and New York only", opts: { session: "london-ny" } },
+];
+
+function parseArgs(argv) {
+  const out = {};
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (!arg.startsWith("--")) continue;
+    const key = arg.slice(2);
+    const value = argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[++i] : "true";
+    out[key] = value;
+  }
+  return out;
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function row(result, test) {
+  const oos = result.oos || {};
+  return {
+    test: test.id,
+    testLabel: test.label,
+    symbol: result.symbol,
+    timeframe: result.timeframe,
+    n: oos.n,
+    winrate: oos.winrate,
+    expectancy: oos.expectancy,
+    grossExpectancy: result.gross ? result.gross.expectancy : null,
+    totalR: oos.totalR,
+    tStat: result.tStat,
+    positiveFolds: result.positiveFolds,
+    folds: (result.blocks || []).map((b) => b.expectancy),
+    tradable: result.tradable === true,
+    pass: result.tradable === true,
+    verdict: result.verdict,
+    covered: result.covered || null,
+    avgCostR: result.cost ? result.cost.avgSpreadCommissionR : null,
+  };
+}
+
+function line(r) {
+  const folds = (r.folds || []).map((f) => (f == null ? "n/a" : f.toFixed(2))).join("/");
+  return (
+    `${r.symbol.padEnd(8)} ${r.test.padEnd(18)} ` +
+    `n=${String(r.n).padStart(3)} win=${r.winrate == null ? "n/a" : r.winrate.toFixed(1)}% ` +
+    `net=${r.expectancy == null ? "n/a" : r.expectancy.toFixed(3)}R ` +
+    `t=${r.tStat == null ? "n/a" : r.tStat} folds=${r.positiveFolds}/3 (${folds}) ` +
+    (r.pass ? "PASS" : "fail")
+  );
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  const instruments = market.instrumentList();
+  const wanted = String(args.symbols || "")
+    .split(",")
+    .map((s) => s.trim().toUpperCase())
+    .filter(Boolean);
+  const symbols = wanted.length ? wanted : instruments.map((i) => i.symbol);
+  const testIds = String(args.tests || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const tests = testIds.length ? TESTS.filter((t) => testIds.includes(t.id)) : TESTS;
+  const rows = [];
+  const out = args.out || path.join(os.tmpdir(), "edge-lab.json");
+
+  console.log(
+    `Edge lab: ${symbols.length} markets × ${tests.length} tests. Gate: ${lab.MIN_TEST_TRADES} trades, ` +
+      `>${lab.MIN_EXPECTANCY}R net, t>=${lab.MIN_TSTAT}, ${lab.MIN_POSITIVE_FOLDS}/3 blocks.`
+  );
+
+  for (const symbol of symbols) {
+    const inst = instruments.find((item) => item.symbol === symbol);
+    if (!inst) {
+      console.log(`${symbol}: unknown symbol`);
+      continue;
+    }
+    for (const test of tests) {
+      const started = Date.now();
+      try {
+        const result = await lab.evaluateMarket(symbol, inst.candleSymbol, "15m", test.opts);
+        const r = row(result, test);
+        rows.push(r);
+        console.log(`${line(r)}  [${Math.round((Date.now() - started) / 1000)}s]`);
+      } catch (err) {
+        console.log(`${symbol} ${test.id}: not measured — ${err.message} [${Math.round((Date.now() - started) / 1000)}s]`);
+      }
+      fs.writeFileSync(
+        path.resolve(out),
+        JSON.stringify({ at: new Date().toISOString(), gate: lab.gateBar(), rows }, null, 2)
+      );
+      await sleep(1200);
+    }
+  }
+
+  const passing = rows.filter((r) => r.pass);
+  const byTest = tests.map((t) => {
+    const mine = rows.filter((r) => r.test === t.id);
+    const total = mine.length;
+    const wins = mine.filter((r) => r.pass).length;
+    const avg = mine.length
+      ? Number((mine.reduce((a, r) => a + (Number(r.expectancy) || 0), 0) / mine.length).toFixed(3))
+      : null;
+    return { test: t.id, label: t.label, measured: total, passed: wins, avgExpectancy: avg };
+  });
+  console.log(`\n${rows.length} cells measured, ${passing.length} passed the gate.`);
+  for (const t of byTest) {
+    console.log(`  ${t.test.padEnd(18)} measured ${t.measured}/${symbols.length}, passed ${t.passed}, mean net ${t.avgExpectancy}R`);
+  }
+  fs.writeFileSync(
+    path.resolve(out),
+    JSON.stringify({ at: new Date().toISOString(), gate: lab.gateBar(), rows, summary: byTest }, null, 2)
+  );
+  console.log(`wrote ${path.resolve(out)}`);
+}
+
+main().catch((err) => {
+  console.error(err.stack || err.message);
+  process.exitCode = 1;
+});

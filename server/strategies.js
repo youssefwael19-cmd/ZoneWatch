@@ -664,12 +664,39 @@ function resolve(bars, i, trade, to, costs = null, opts = {}) {
   // Against the trade, always: a buyer pays up, a seller gets less.
   const entryFill = buy ? entry + half + slippage : entry - half - slippage;
 
+  // Research-only partial exit: bank a fraction at +R and run the rest. The
+  // limit fills at the level (no stop slippage), paying its half spread. Off
+  // unless the caller asks, so every live measurement keeps the full-size rule.
+  const partialAtR = Number(opts.partialAtR);
+  const partialFractionRaw = Number(opts.partialFraction);
+  const partialFraction =
+    Number.isFinite(partialFractionRaw) && partialFractionRaw > 0 && partialFractionRaw < 1
+      ? partialFractionRaw
+      : 0.5;
+  const partialLevelRaw = buy ? entry + risk * partialAtR : entry - risk * partialAtR;
+  const partialUsable =
+    Number.isFinite(partialAtR) &&
+    partialAtR > 0 &&
+    (buy ? partialLevelRaw < Number(trade.target) : partialLevelRaw > Number(trade.target));
+  let partialTaken = false;
+  let bankedNet = 0;
+  let bankedGross = 0;
+  const bankPartial = () => {
+    if (!partialUsable || partialTaken) return;
+    partialTaken = true;
+    const exitFill = buy ? partialLevelRaw - half : partialLevelRaw + half;
+    bankedNet = partialFraction * ((buy ? exitFill - entryFill : entryFill - exitFill) / risk);
+    bankedGross = partialFraction * ((buy ? partialLevelRaw - entry : entry - partialLevelRaw) / risk);
+  };
+  const weight = () => (partialTaken ? 1 - partialFraction : 1);
+
   function settled(outcome, exit, priceR, j) {
-    const net = ((buy ? exit - entryFill : entryFill - exit) / risk) - commissionR;
+    const w = weight();
+    const net = bankedNet + w * ((buy ? exit - entryFill : entryFill - exit) / risk) - commissionR;
     return {
       outcome,
       r: Number(net.toFixed(3)),
-      grossR: Number(priceR.toFixed(3)),
+      grossR: Number((bankedGross + w * priceR).toFixed(3)),
       bars: j - i,
       costs: {
         spread,
@@ -681,6 +708,9 @@ function resolve(bars, i, trade, to, costs = null, opts = {}) {
 
   let stop = Number(trade.stop);
   let peakR = 0;
+  // Research-only counterfactual: `breakeven: false` drops the step that moves
+  // the stop to entry at +1R, keeping the trail above 1.5R.
+  const breakeven = opts.breakeven !== false;
 
   for (let j = i + 1; j < limit; j++) {
     const b = bars[j];
@@ -692,6 +722,7 @@ function resolve(bars, i, trade, to, costs = null, opts = {}) {
         const exit = gapped ? base - half : base - half - slippage;
         return settled("loss", exit, (base - entry) / risk, j);
       }
+      if (partialUsable && !partialTaken && b.h >= partialLevelRaw) bankPartial();
       if (b.h >= trade.target) {
         return settled("win", Number(trade.target) - half, (Number(trade.target) - entry) / risk, j);
       }
@@ -703,6 +734,7 @@ function resolve(bars, i, trade, to, costs = null, opts = {}) {
         const exit = gapped ? base + half : base + half + slippage;
         return settled("loss", exit, (entry - base) / risk, j);
       }
+      if (partialUsable && !partialTaken && b.l <= partialLevelRaw) bankPartial();
       if (b.l <= trade.target) {
         return settled("win", Number(trade.target) + half, (entry - Number(trade.target)) / risk, j);
       }
@@ -716,6 +748,7 @@ function resolve(bars, i, trade, to, costs = null, opts = {}) {
       // The risk unit is the entry stop; measuring it from the stop held now
       // collapses it to zero once the stop reaches entry.
       initialStop: Number(trade.stop),
+      breakeven,
     });
   }
   if (closeAtEnd && limit > i + 1) {
