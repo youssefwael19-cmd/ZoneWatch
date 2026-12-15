@@ -813,6 +813,14 @@ async function buildSnapshot() {
   // Overrides and lab verdicts, read once per cycle
   const unprovenMarkets = new Set(settings.getUnprovenMarkets());
   const labSummary = labMod.summary();
+  // One edge-pause reading per market for this cycle. A market the lab measured
+  // as "no edge" with negative net expectancy sends no new signal at all — no
+  // alert, no tracker entry, no exploration trade, no order — until a fresh
+  // verdict clears the unchanged gate and lifts the pause by itself.
+  const edgePauses = new Map(
+    instruments.map((inst) => [inst.symbol, labMod.edgePauseOf(labSummary.results[inst.symbol])])
+  );
+  const edgePaused = (symbol) => Boolean((edgePauses.get(symbol) || {}).paused);
 
   // One read of the execution settings per cycle. The signal funnel needs the
   // exploration budget before anything is sized, and the gate reuses the same
@@ -915,6 +923,9 @@ async function buildSnapshot() {
       barMs: entryPlan.minutes * 60 * 1000,
     });
     if (!signal) continue;
+
+    // Paused by the edge test: no new signal in this market.
+    if (edgePaused(inst.symbol)) continue;
 
     // The entry timeframe and the evidence behind it travel with the signal,
     // so the card cannot show a 1h setup under a 15m study's verdict.
@@ -1036,6 +1047,7 @@ async function buildSnapshot() {
     if (hasSignal) continue;
 
     if (blockSignals) continue;
+    if (edgePaused(warning.symbol)) continue;
 
     const key = `${warning.symbol}|${warning.zone.low}|${warning.zone.high}`;
     if (Date.now() - (lastApproachAt.get(key) || 0) < APPROACH_COOLDOWN_MS) continue;
@@ -1553,6 +1565,7 @@ async function buildSnapshot() {
     for (const alert of alertsReady ? fired : []) {
       if (sent >= 3) break;
       if (hoursBlocked(alert.symbol)) continue;
+      if (edgePaused(alert.symbol)) continue;
       if ((await brainVerdict(alert.symbol, "zone touch", alert.side)).blocked) continue;
       if (correlatedRecently(alert.symbol)) continue;
       try {
@@ -1567,6 +1580,7 @@ async function buildSnapshot() {
     if (alertsReady && settings.getApproachAlerts()) {
       for (const warning of approachWarnings.slice(0, 2)) {
         if (hoursBlocked(warning.symbol)) continue;
+        if (edgePaused(warning.symbol)) continue;
         if ((await brainVerdict(warning.symbol, "approach", warning.side)).blocked) continue;
         try {
           await discord.sendSignalApproach({ ...warning, linked: linkedMarketsFor(warning.symbol) });
@@ -1581,6 +1595,7 @@ async function buildSnapshot() {
       for (const [symbol, result] of Object.entries(ivbState)) {
         if (!result || !result.side) continue;
         if (hoursBlocked(symbol)) continue;
+        if (edgePaused(symbol)) continue;
         const key = `${symbol}|${result.day}|${result.side}`;
         if (ivbSent.has(key)) continue;
         try {
@@ -1897,6 +1912,7 @@ async function buildSnapshot() {
       guardReason: (guard && guard.reason) || "daily loss limit",
       labTradable: labRow ? labRow.tradable === true : null,
       labVerdict: labRow ? labRow.verdict : "not tested yet",
+      edgePause: edgePauses.get(inst.symbol) || null,
       unproven: unprovenMarkets.has(inst.symbol),
       // Neither a lab "no edge" nor a missing champion is silence while the
       // exploration budget is open: the card and the digest both need to say
@@ -2570,6 +2586,17 @@ app.post("/api/tv/webhook", async (req, res) => {
   try {
     const alert = tvMod.parseAlert(req.body);
     if (alert.error) return res.status(400).json({ ok: false, error: alert.error });
+
+    // A market paused by the edge test takes no new signal from any path,
+    // including a TradingView webhook.
+    const pause = labMod.edgePause(alert.symbol);
+    if (pause.paused) {
+      return res.status(422).json({
+        ok: false,
+        reason: pause.reason || "paused by the edge test",
+        alert: { symbol: alert.symbol, side: alert.side },
+      });
+    }
 
     const snap =
       snapshot && Date.now() - snapshotAt < 60000 ? snapshot : await getSnapshot();

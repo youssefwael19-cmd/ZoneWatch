@@ -423,7 +423,17 @@ readings as **Held back** in the dashboard, so the two can never disagree:
 Only gates that are actually in the way are listed, so the first bullet is the
 one that stopped the market. A market whose lab verdict is "no edge" still
 shows the lab as partly open while the exploration budget has room, because it
-is not silent — it is reduced to one small evidence trade. Long days are split
+is not silent — it is reduced to one small evidence trade.
+
+The one exception is the edge pause. A market is paused when its fresh Lab
+verdict says "no edge" and the net expectancy is negative. The lab lock is then
+held with the figure that paused it (for example `paused by the edge test:
+-0.317R per trade net over 118 trades, t=-3.25`), and the market sends no new
+signal at all — no alert, no exploration trade, no order. The rule is read from
+the verdict, never from a list: a fresh test that clears the unchanged gate
+(above 0.08R net, t-stat 2 or more, 2 of 3 blocks positive and 100 trades)
+reopens the market by itself. The Lab tab lists every paused market with its
+figure at the top, and marks the row `PAUSED BY EDGE TEST`. Long days are split
 across messages rather than trimmed, and the day it last sent lives in
 `gatedigest.json` so a restart cannot double-send.
 

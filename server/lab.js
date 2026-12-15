@@ -1634,8 +1634,71 @@ function tradable(symbol) {
   return Boolean(r && r.tradable === true);
 }
 
+/**
+ * Is this market paused by its own edge test?
+ *
+ * One rule, read from the fresh verdict, never from a list: a market is paused
+ * when the lab says "no edge" and its net expectancy is negative. The same
+ * verdict reopens it by itself: `tradable` is true only when a fresh test
+ * clears the unchanged gate — more than 0.08R per trade net, t-stat 2 or more,
+ * and at least 2 of 3 blocks positive (and the 100-trade sample). No stored
+ * value and no hand-written list can hold a market open or shut.
+ *
+ * A verdict that is not usable (old rules, cost model or feed changed) is not a
+ * verdict, so it does not pause; the existing fail-closed gates hold it.
+ */
+function edgePauseOf(r) {
+  const quiet = {
+    paused: false,
+    expectancy: null,
+    n: null,
+    winrate: null,
+    tStat: null,
+    positiveFolds: null,
+    verdict: null,
+    at: null,
+    reason: null,
+  };
+  if (!r) return quiet;
+  const oos = r.oos || {};
+  const expectancy = oos.expectancy == null ? null : Number(oos.expectancy);
+  const n = oos.n == null ? null : Number(oos.n);
+  const noEdge =
+    r.tradable !== true && /^no edge\b/i.test(String(r.verdict || ""));
+  const negative = Number.isFinite(expectancy) && expectancy < 0;
+  const base = {
+    ...quiet,
+    expectancy: Number.isFinite(expectancy) ? expectancy : null,
+    n: Number.isFinite(n) ? n : null,
+    winrate: oos.winrate == null ? null : oos.winrate,
+    tStat: r.tStat == null ? null : r.tStat,
+    positiveFolds: r.positiveFolds == null ? null : r.positiveFolds,
+    verdict: r.verdict || null,
+    at: r.at || null,
+  };
+  if (!noEdge || !negative) return base;
+  const reason =
+    `paused by the edge test: ${expectancy}R per trade net over ${Number.isFinite(n) ? n : "?"} trades` +
+    (r.tStat != null ? `, t=${r.tStat}` : "") +
+    ` — reopens by itself when a fresh test clears the gate (above ${MIN_EXPECTANCY}R, ` +
+    `t-stat ${MIN_TSTAT} or more, ${MIN_POSITIVE_FOLDS} of ${BLOCKS} blocks positive)`;
+  return { ...base, paused: true, reason };
+}
+
+/** The pause reading for one market from the verdict the app can stand behind now. */
+function edgePause(symbol) {
+  return edgePauseOf(readLab().results[symbol]);
+}
+
 function summary() {
   const lab = readLab();
+  const results = {};
+  const paused = [];
+  for (const [symbol, r] of Object.entries(lab.results)) {
+    const pause = edgePauseOf(r);
+    results[symbol] = { ...r, edgePaused: pause.paused, edgePause: pause };
+    if (pause.paused) paused.push({ symbol, ...pause });
+  }
   return {
     updatedAt: lab.updatedAt,
     timeframe: timeframes.entry(),
@@ -1646,8 +1709,11 @@ function summary() {
     error: state.error,
     researchError: state.researchError,
     bursting: state.burst,
-    results: lab.results,
+    results,
     research: lab.research,
+    // Markets paused by the edge test: "no edge" with negative net expectancy.
+    // A fresh verdict that clears the gate removes the row on its own.
+    paused,
     // Markets with no verdict this build will use, each with the reason. An
     // empty list means every market is measured; `open:false` says a closure,
     // not a broken feed, is in play.
@@ -1665,6 +1731,8 @@ module.exports = {
   families,
   standingPromotions,
   tradable,
+  edgePause,
+  edgePauseOf,
   summary,
   evaluateMarket,
   runOrbFor,

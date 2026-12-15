@@ -75,7 +75,17 @@ function diagnoseMarket(facts = {}) {
   // it has measured as having no edge is silenced before any setup is looked
   // at. An explicit override posts them anyway, clearly labelled — that is a
   // delivery promise, so it is reported as partial rather than open.
-  if (facts.labTradable === true) {
+  if (facts.edgePause && facts.edgePause.paused) {
+    // Paused by the market's own edge test: "no edge" with negative net
+    // expectancy. Hard stop, with the figure that caused it. A fresh test
+    // that clears the gate lifts it without anyone editing a list.
+    put(
+      "lab",
+      HELD,
+      facts.edgePause.reason ||
+        `paused by the edge test: ${facts.edgePause.expectancy}R per trade net`
+    );
+  } else if (facts.labTradable === true) {
     put("lab", OPEN, facts.labVerdict ? `edge: ${facts.labVerdict}` : "edge measured");
   } else if (facts.unproven) {
     // The explicit override is a delivery promise, even when the lab has no

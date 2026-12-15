@@ -3758,8 +3758,8 @@ async function loadLab() {
     const liveHtml = entries
       .sort((a, b) => String(a.symbol).localeCompare(String(b.symbol)))
       .map((x) => {
-        const colour = x.tradable ? "#3ba55d" : "#d83c3e";
-        const label = x.tradable ? "EDGE" : "NO EDGE";
+        const colour = x.tradable ? "#3ba55d" : x.edgePaused ? "#f5b942" : "#d83c3e";
+        const label = x.tradable ? "EDGE" : x.edgePaused ? "PAUSED BY EDGE TEST" : "NO EDGE";
         const oos = x.oos || {};
         const gross = x.gross || {};
         const meta = [
@@ -3777,7 +3777,11 @@ async function loadLab() {
           `<div style="margin-top:10px;font-size:13px">` +
           `<strong>${x.symbol}</strong> — <span style="color:${colour};font-weight:600">${label}</span>` +
           `<div class="hint">${meta}</div>` +
-          `<div class="hint">${x.verdict}</div></div>`
+          `<div class="hint">${x.verdict}</div>` +
+          (x.edgePaused
+            ? `<div class="hint" style="color:#f5b942">Paused: no new signals here. ${x.edgePause && x.edgePause.expectancy != null ? `${x.edgePause.expectancy}R per trade net over ${x.edgePause.n} trades` : "negative net expectancy"} — the edge test pauses it. A fresh test that clears the gate reopens it by itself.</div>`
+            : "") +
+          `</div>`
         );
       })
       .join("");
@@ -3846,7 +3850,24 @@ async function loadLab() {
           .join("") +
         "</div>"
       : "";
-    host.innerHTML = liveHtml + pendingHtml + researchHtml + researchError + emptyResearch;
+    // The pause rule, said plainly: which markets are paused, and the figure
+    // that paused them. Read from the fresh Lab verdict, so a passing test
+    // removes a row without anyone editing a list.
+    const paused = data.paused || [];
+    const pausedHtml = paused.length
+      ? '<div style="margin-bottom:14px;padding:10px 12px;border-radius:10px;background:rgba(245,185,66,.08);border:1px solid rgba(245,185,66,.25)">' +
+        '<strong style="font-size:13px;color:#f5b942">Paused by the edge test</strong>' +
+        '<div class="hint">No new signals in these markets. The Lab verdict is "no edge" and net expectancy is negative. A fresh test that clears the gate reopens a market by itself.</div>' +
+        paused
+          .map(
+            (p) =>
+              `<div class="hint" style="margin-top:5px"><strong>${p.symbol}</strong> — ${p.expectancy}R per trade net over ${p.n} trades` +
+              `${p.tStat != null ? ` (t=${p.tStat})` : ""}</div>`
+          )
+          .join("") +
+        "</div>"
+      : "";
+    host.innerHTML = pausedHtml + liveHtml + pendingHtml + researchHtml + researchError + emptyResearch;
   } catch {
     /* leave whatever is on screen */
   }
