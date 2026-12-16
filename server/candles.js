@@ -31,6 +31,7 @@ const PAGE_SIZE = 5000;
 // A broker missing from a row keeps that ticker on Yahoo.
 const INSTRUMENTS = {
   "GC=F": { oanda: "XAU_USD", deriv: "frxXAUUSD" },
+  "SI=F": { oanda: "XAG_USD", deriv: "frxXAGUSD" },
   "^NDX": { oanda: "NAS100_USD", deriv: "OTC_NDX" },
   "EURUSD=X": { oanda: "EUR_USD", deriv: "frxEURUSD" },
   "GBPUSD=X": { oanda: "GBP_USD", deriv: "frxGBPUSD" },
@@ -40,6 +41,8 @@ const INSTRUMENTS = {
   "USDCHF=X": { oanda: "USD_CHF", deriv: "frxUSDCHF" },
   "AUDJPY=X": { oanda: "AUD_JPY", deriv: "frxAUDJPY" },
   "NZDJPY=X": { oanda: "NZD_JPY", deriv: "frxNZDJPY" },
+  "EURJPY=X": { oanda: "EUR_JPY", deriv: "frxEURJPY" },
+  "GBPJPY=X": { oanda: "GBP_JPY", deriv: "frxGBPJPY" },
   // OANDA no longer lists crypto; Deriv does.
   "BTC-USD": { deriv: "cryBTCUSD" },
 };

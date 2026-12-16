@@ -707,3 +707,114 @@ These were the last two tests of this family. The gate was unchanged: at least 1
 TEST 2 cleared the gate on GBPUSD only: 100 trades, 68.0% win, +0.360R gross, 0.055R cost, +0.305R net on Exness Standard (t=3.21, 3/3 blocks), and 0.061R cost, +0.299R net on JustMarkets (t=3.15). Every other market failed the gate.
 
 The cleared variant (limit entry at the far edge, 1.5×ATR stop beyond the far side, 1R target, 7-day hold) is promoted as the live rule in `server/liverule.js`; the lab gate is unchanged. After deploy, the live lab re-measured all 11 markets under this rule with its rolling 15m series. GBPUSD is the only market with an edge: 101 trades, 67.3% win, +0.347R gross, 0.079R cost, +0.268R net, t=2.80, 3/3 blocks positive (live lab cost model; the 100-trade test figures on Exness Standard and JustMarkets are above). All other markets fail the gate; NASDAQ, EURUSD and USDJPY are negative and stay paused by the edge test, and the rest are held by the lab gate and send no signals.
+
+---
+
+## Round 5 (16 December 2026) — a new strategy family: higher-timeframe trend continuation
+
+**Pre-registered before the tests ran.** This list is fixed and does not change after results are seen. The gate is unchanged: at least 100 trades, more than +0.08R net per trade, t-stat at least 2, and at least 2 of 3 chronological blocks positive. No live rule, live trade, signal-log row or sealed hold-out (2026-12-10 to 2027-01-09) is touched. Paper money only.
+
+### Hypothesis
+
+Fewer, larger moves can survive real broker costs. On the 4h and daily charts, enter with the higher-timeframe trend after a pullback to the fast EMA or a range breakout, and use a stop of 2.5× to 3× ATR(14). With that stop distance, spread plus slippage should cost well under 0.05R per trade, leaving a trend edge (if one exists) room to be positive after costs on Exness Standard and JustMarkets Standard. The 15m zone family failed after costs on these accounts, so this round tests a different family, not another zone filter.
+
+### Markets and data
+
+The 13 markets with a broker cost row: XAUUSD, XAGUSD, EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, USDCHF, NZDJPY, AUDJPY, EURJPY, GBPJPY and BTCUSD. (The app's lab set has 11 markets; this round adds XAGUSD, EURJPY and GBPJPY from the broker table and leaves NASDAQ out because the standard-account broker table has no NASDAQ row.)
+
+- 4h: two years of bars from Deriv for XAUUSD, XAGUSD and the nine FX pairs; two years of Yahoo bars for BTCUSD.
+- Daily: ten years of bars from Deriv for XAUUSD, XAGUSD and the nine FX pairs; ten years of Yahoo bars for BTCUSD.
+- All bars after 2026-12-09 23:59 UTC are excluded, so the sealed hold-out is never read.
+- Entry at the close of the signal bar, with the resolver's normal market-entry costs. Same broker cost profiles as the live table: published average spread for Exness Standard and JustMarkets Standard, slippage 0.25× spread, no commission (standard accounts). Cost per trade in R includes entry and exit spread, slippage and gap fills.
+- One position at a time; the next entry is checked on the bar after an exit. If neither stop nor target is hit within 60 bars, the trade closes at the 60th bar's close.
+- Trend is EMA(20) versus EMA(50) on the entry timeframe. ATR is Wilder's ATR(14). Exit management is the existing resolver ladder used by every other test in this lab: stop to break-even at +1R, then trail 0.5R behind the best price above +1.5R.
+
+### Variants (8, all declared before the run)
+
+Common to all: trend EMA(20/50); stop and target measured from the signal-bar close; target is a fixed R multiple; max hold 60 bars; live stop ladder above.
+
+- **Pullback entry:** in an uptrend, the bar's low touches or goes below EMA(20) and the close is back above EMA(20) and above the previous close. Mirror for a downtrend: the high touches or goes above EMA(20), the close is below EMA(20) and below the previous close.
+- **Breakout entry:** in an uptrend, the close is above the highest high of the previous 20 bars (not counting the signal bar). Mirror for a downtrend: the close is below the lowest low of the previous 20 bars.
+
+| Variant | Timeframe | Entry | Stop | Target | Notes |
+|---|---|---|---|---|---|
+| p1 | 4h | Pullback | 2.5×ATR(14) | 2R | |
+| p2 | 4h | Pullback | 3.0×ATR(14) | 3R | |
+| p3 | 4h | Pullback | 2.5×ATR(14) | 5R (trailing) | trailing ladder exits before the 5R target in practice |
+| b1 | 4h | Breakout | 2.5×ATR(14) | 2R | |
+| d1 | Daily | Pullback | 2.5×ATR(14) | 2R | |
+| d2 | Daily | Pullback | 3.0×ATR(14) | 3R | |
+| d3 | Daily | Breakout | 2.5×ATR(14) | 2R | |
+| d4 | Daily | Pullback | 2.5×ATR(14) | 5R (trailing) | trailing ladder exits before the 5R target in practice |
+
+### False-discovery count
+
+This round adds **8 pre-declared variants** (each measured on 13 markets and both broker cost profiles, 208 cells). With the earlier edge-lab rounds (Round 1: 7 tests; Round 2: 7; Round 3: 8; Round 4: 2 variants × 2 cost profiles = 4 rows), the edge lab has now recorded **34 declared variant/rule rows** in total. Every row is counted, passing or failing; no failed row is removed from the count.
+
+### Results
+
+**1 of 8 variants passed the gate, on 1 of 13 markets.** Variant **d3** (daily breakout, stop 2.5×ATR(14), target 2R) passed on **BTCUSD** on both broker cost profiles:
+
+| Profile | Trades | Win rate | Gross R/trade | Cost R/trade | Net R/trade | t-stat | Blocks positive | Result |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| Exness Standard | 119 | 44.5% | +0.249R | 0.0095R | +0.240R | 2.10 | 3/3 (+0.428/+0.218/+0.048) | **pass** |
+| JustMarkets Standard | 119 | 44.5% | +0.249R | 0.0095R | +0.240R | 2.10 | 3/3 (+0.428/+0.218/+0.048) | **pass** |
+
+No live rule was changed. d3 is research only; it was not promoted and the live watcher still uses the Round 4 GBPUSD-only limit-edge rule. The gate was not moved and the sealed hold-out was not read (all bars stop at 2026-12-09 23:59 UTC).
+
+### Pooled result, all 8 variants × both profiles
+
+Pooled across the 13 markets. "Markets passing" counts markets where that variant cleared all four gate bars on that profile.
+
+| Variant | Timeframe / entry / stop / target | Profile | Trades | Win rate | Gross R/trade | Cost R/trade | Net R/trade | Markets passing |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| p1 | 4h pullback, 2.5×ATR, 2R | Exness | 725 | 34.2% | -0.023R | 0.020R | -0.043R | 0/13 |
+| p1 | 4h pullback, 2.5×ATR, 2R | JustMarkets | 725 | 34.2% | -0.023R | 0.021R | -0.044R | 0/13 |
+| p2 | 4h pullback, 3.0×ATR, 3R | Exness | 602 | 35.7% | -0.024R | 0.017R | -0.041R | 0/13 |
+| p2 | 4h pullback, 3.0×ATR, 3R | JustMarkets | 602 | 35.7% | -0.024R | 0.018R | -0.041R | 0/13 |
+| p3 | 4h pullback, 2.5×ATR, 5R trailing | Exness | 725 | 34.2% | -0.021R | 0.020R | -0.041R | 0/13 |
+| p3 | 4h pullback, 2.5×ATR, 5R trailing | JustMarkets | 725 | 34.2% | -0.021R | 0.021R | -0.042R | 0/13 |
+| b1 | 4h breakout, 2.5×ATR, 2R | Exness | 629 | 38.2% | +0.065R | 0.020R | +0.046R | 0/13 |
+| b1 | 4h breakout, 2.5×ATR, 2R | JustMarkets | 629 | 38.2% | +0.065R | 0.021R | +0.045R | 0/13 |
+| d1 | Daily pullback, 2.5×ATR, 2R | Exness | 152 | 32.2% | +0.024R | 0.009R | +0.015R | 0/13 |
+| d1 | Daily pullback, 2.5×ATR, 2R | JustMarkets | 152 | 32.2% | +0.024R | 0.009R | +0.015R | 0/13 |
+| d2 | Daily pullback, 3.0×ATR, 3R | Exness | 131 | 36.6% | +0.120R | 0.008R | +0.112R | 0/13 |
+| d2 | Daily pullback, 3.0×ATR, 3R | JustMarkets | 131 | 36.6% | +0.120R | 0.008R | +0.112R | 0/13 |
+| d3 | Daily breakout, 2.5×ATR, 2R | Exness | 189 | 37.6% | +0.055R | 0.010R | +0.045R | 1/13 |
+| d3 | Daily breakout, 2.5×ATR, 2R | JustMarkets | 189 | 37.6% | +0.055R | 0.010R | +0.045R | 1/13 |
+| d4 | Daily pullback, 2.5×ATR, 5R trailing | Exness | 152 | 32.2% | +0.046R | 0.009R | +0.037R | 0/13 |
+| d4 | Daily pullback, 2.5×ATR, 5R trailing | JustMarkets | 152 | 32.2% | +0.046R | 0.009R | +0.036R | 0/13 |
+
+Cost per trade was well under the 0.05R target on every variant: 0.003-0.050R on 4h and 0.007-0.019R on daily (the highest 4h row was p1 NZDJPY at 0.050R). That part of the hypothesis held. The 4h pullback variants still had negative gross expectancy pooled (-0.02R); 4h breakout was slightly positive gross (+0.065R) and net (+0.046R), and daily variants were positive gross but had far too few trades per market to reach 100.
+
+### Detail: d3 (daily breakout, 2.5×ATR, 2R) on Exness Standard
+
+The JustMarkets row is the same or within 0.001R on every market.
+
+| Market | Trades | Win rate | Gross R/trade | Cost R/trade | Net R/trade | t-stat | Blocks positive | Result |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| BTCUSD | 119 | 44.5% | +0.249R | 0.0095R | +0.240R | 2.10 | 3/3 (0.43/0.22/0.05) | **pass** |
+| AUDUSD | 5 | 40.0% | +0.208R | 0.0098R | +0.198R | 0.34 | 1/3 | fail (too few trades) |
+| EURUSD | 6 | 33.3% | +0.105R | 0.0080R | +0.097R | 0.22 | 1/3 | fail (too few trades) |
+| USDCHF | 6 | 50.0% | +0.105R | 0.0142R | +0.091R | 0.18 | 1/3 | fail (too few trades) |
+| USDCAD | 7 | 28.6% | -0.103R | 0.0164R | -0.120R | -0.44 | 1/3 | fail (too few trades) |
+| XAUUSD | 5 | 20.0% | -0.169R | 0.0014R | -0.171R | -0.43 | 1/3 | fail (too few trades) |
+| GBPJPY | 4 | 25.0% | -0.171R | 0.0085R | -0.180R | -0.51 | 1/3 | fail (too few trades) |
+| XAGUSD | 5 | 20.0% | -0.200R | 0.0036R | -0.204R | -0.35 | 1/3 | fail (too few trades) |
+| USDJPY | 5 | 40.0% | -0.262R | 0.0074R | -0.270R | -0.58 | 1/3 | fail (too few trades) |
+| NZDJPY | 5 | 20.0% | -0.521R | 0.0190R | -0.540R | -1.13 | 1/3 | fail (too few trades) |
+| AUDJPY | 8 | 12.5% | -0.575R | 0.0071R | -0.582R | -1.57 | 0/3 | fail (too few trades) |
+| GBPUSD | 7 | 14.3% | -0.703R | 0.0073R | -0.710R | -2.39 | 1/3 | fail (too few trades) |
+| EURJPY | 7 | 14.3% | -0.703R | 0.0097R | -0.713R | -3.71 | 1/3 | fail (too few trades) |
+
+### Data coverage and what it limits
+
+- **BTCUSD** (Yahoo) had the full pre-registered series: 4,336 4h bars (2024-12-16 to 2026-12-09) and 3,646 daily bars (2016-12-16 to 2026-12-09). It is the only market that reached 100+ daily trades, so it is the only market where a daily variant could pass.
+- **The 12 FX, gold and silver markets** got only about one year of 4h bars from Deriv (1,524-1,539 bars, 2025-12-16 to 2026-12-09) and only about one year of daily bars (254-256 bars) instead of the requested two years and ten years. A trade lasts up to 60 bars, so those markets produced only 2-10 daily trades each (4-15 for daily variants), far below the 100-trade gate. Their daily results cannot pass and should not be read as evidence of no edge.
+- USDCAD and AUDJPY 4h series fell back to Yahoo after a Deriv rate limit; they had 3,158 and 3,151 bars. This was the only rate-limit fallback in the run and did not produce a pass.
+
+### False-discovery count and what happened next
+
+The 8 pre-declared variants were all tested and counted: 208 cells (8 × 13 markets × 2 profiles) and 34 cumulative edge-lab variant/rule rows with earlier rounds. One variant passed on one market (two profile rows). The pass is research only: **no live rule was changed, nothing was switched live, and no second family was tested in this round.** The live site still runs the Round 4 rule and the GBPUSD-only edge verdict.
+
+What this needs before any live decision: a proper test of the daily variants on the 12 FX/gold/silver markets with deep daily history (the one-year feed is not enough to judge them), and an out-of-sample confirmation of d3 on BTCUSD beyond this pre-registered run. That is a next-round decision for Youssef; this round stops here as declared.
