@@ -1114,4 +1114,37 @@ This round tests one lead only: **XAUUSD with the t2 12-month momentum rule**, r
 
 ### Results
 
-(pending — this section is filled after the run)
+Run with `scripts/trend-lab-r9.js` on the same Yahoo XAUUSD daily data as Round 8 (2,510 bars, 2016-12-16 → 2026-12-09; hold-out cut 2026-12-10). **6 cells measured (2 full-sample + 4 split), full-sample gate PASS on both profiles, 0 live changes.**
+
+#### Full-sample gate (XAUUSD t2)
+
+| Profile | Trades | Win rate | Gross R/trade | Cost R/trade | Net R/trade | t-stat | Blocks positive | Result |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| Exness Standard | 123 | 48.8% | +0.264R | 0.0057R | +0.258R | 2.45 | 2/3 (+0.293/-0.008/+0.490) | **PASS** |
+| JustMarkets Standard | 123 | 48.8% | +0.264R | 0.0077R | +0.256R | 2.43 | 2/3 (+0.289/-0.009/+0.489) | **PASS** |
+
+Both profiles clear all four gate items: 123 trades (needs 100+), net above +0.08R, t above 2.0, and 2 of 3 blocks positive. The middle block is slightly negative (-0.008R / -0.009R) and the first and third blocks carry the result. Block counts: 41/41/41 trades.
+
+#### Out-of-sample split by time
+
+Midpoint by time between the first and last bar: **2021-12-12T17:00Z**. Early = 2016-12-16 → 2021-12-10 (1,254 bars); Late = 2021-12-13 → 2026-12-09 (1,256 bars). Each half has its own 252-bar warm-up and the same t2 rule, resolver, costs and gate.
+
+| Part | Profile | Dates | Trades | Win rate | Gross R/trade | Cost R/trade | Net R/trade | t-stat | Blocks positive | Result |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|---|
+| Early | Exness Standard | 2016-12-16 → 2021-12-10 | 58 | 44.8% | +0.199R | 0.0084R | +0.191R | 1.23 | 3/3 (+0.023/+0.395/+0.155) | fail: 58 trades, t-stat |
+| Early | JustMarkets Standard | 2016-12-16 → 2021-12-10 | 58 | 44.8% | +0.199R | 0.0115R | +0.188R | 1.21 | 3/3 (+0.019/+0.392/+0.154) | fail: 58 trades, t-stat |
+| Late | Exness Standard | 2021-12-13 → 2026-12-09 | 52 | 53.8% | +0.343R | 0.0029R | +0.340R | 2.10 | 3/3 (+0.244/+0.301/+0.468) | fail: 52 trades |
+| Late | JustMarkets Standard | 2021-12-13 → 2026-12-09 | 52 | 53.8% | +0.343R | 0.0041R | +0.339R | 2.10 | 3/3 (+0.243/+0.300/+0.467) | fail: 52 trades |
+
+**The late half does show a positive edge** (+0.340R Exness, +0.339R JustMarkets, t 2.10, 3/3 blocks). It fails the split gate only on sample size (52 trades, needs 100). So the late half does **not** contradict the full-sample pass, but it also cannot confirm it on its own. The early half is positive but weak (t 1.23) with 58 trades. Both halves are below the 100-trade bar.
+
+### False-discovery count
+
+Round 9 adds **6 measured cells**: 2 full-sample gate cells (1 variant × 1 market × 2 profiles) plus 4 split cells (2 halves × 2 profiles). In rows that is **3 new rows** (full sample + 2 split parts); the cumulative edge-lab total rises from 48 to **51 rows** and from 480 to **486 measured cells**.
+
+### What this says
+
+- **XAUUSD t2 passed the full-sample gate on both broker profiles** (123 trades, +0.258R / +0.256R net, t 2.45 / 2.43, 2/3 blocks). The late half is also positive (52 trades, +0.340R / +0.339R, t 2.10, 3/3 blocks), though below 100 trades and not a standalone pass.
+- **Selection bias is real.** XAUUSD t2 was picked as the best single-market row among 52 per-market cells after 480 cells were already tested. This pass is weak evidence on its own. It is a research result only.
+- **No live change.** The GBPUSD live rule stays as it is. BTCUSD d3 stays unpromoted. The sealed hold-out is untouched. No new variant was started.
+- For Youssef to decide: whether to test XAUUSD t2 on fresh out-of-sample data (for example after the sealed hold-out ends, or on a longer independent XAUUSD history), or stop the daily momentum family here. No product code was changed in this round.
