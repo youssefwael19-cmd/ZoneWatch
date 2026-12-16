@@ -950,4 +950,26 @@ This round tests the two Round 6 near misses, and nothing else: **d3 on XAUUSD d
 
 ### Results
 
-(pending — this section is filled after the run)
+Run with `scripts/trend-lab-r7.js` on the same Yahoo data as Round 6 (XAUUSD daily 2,510 bars, 2016-12-16 → 2026-12-09; XAUUSD 4h 3,073 bars, 2024-12-16 → 2026-12-09; hold-out cut at 2026-12-10). 4 cells measured, **0 passed the gate**. Both variants fail **only** the 100-trade bar.
+
+| Variant | Profile | Trades | Win rate | Gross R/trade | Cost R/trade | Net R/trade | t-stat | Blocks positive | Result |
+|---|---|---:|---:|---:|---:|---:|---:|---|---|
+| d3 XAUUSD daily | Exness Standard | 70 | 47.1% | +0.313R | 0.006R | +0.306R | 2.01 | 3/3 (+0.145/+0.129/+0.651) | fail: 70 trades (needs 100) |
+| d3 XAUUSD daily | JustMarkets Standard | 70 | 47.1% | +0.313R | 0.009R | +0.304R | 2.00 | 3/3 (+0.141/+0.127/+0.650) | fail: 70 trades (needs 100) |
+| p1 XAUUSD 4h | Exness Standard | 86 | 46.5% | +0.345R | 0.004R | +0.340R | 2.52 | 3/3 (+0.186/+0.546/+0.328) | fail: 86 trades (needs 100) |
+| p1 XAUUSD 4h | JustMarkets Standard | 86 | 46.5% | +0.345R | 0.006R | +0.339R | 2.50 | 3/3 (+0.184/+0.545/+0.327) | fail: 86 trades (needs 100) |
+
+Block splits by entry bar after warm-up: d3 = 26/21/23 trades; p1 = 31/25/30 trades.
+
+These numbers match Round 6 exactly, as expected: the variants, rules, costs and data are the same. No rule was tuned and no extra market or split was tested.
+
+### False-discovery count
+
+Round 7 adds **4 measured cells** (2 variants × 1 market × 2 profiles). In variant/rule rows that is **2 new rows**; the cumulative edge-lab total rises from 44 to **46 rows**. Every row is counted, pass or fail. The 212 cells already tested in Rounds 5-6 are not removed from the count.
+
+### What this says
+
+- **Nothing passes.** Both XAUUSD near misses still clear net, t-stat and all 3 blocks on both broker profiles, but neither reaches 100 trades (70 and 86). The gate stays unchanged.
+- **No live change.** The GBPUSD live rule stays as it is. BTCUSD d3 stays unpromoted. The sealed hold-out is untouched.
+- **False-discovery risk:** these two rows were already seen in Round 6 and re-tested on the same data. Even if they had reached 100 trades, a pass here would be much weaker than the Round 4 GBPUSD pass.
+- The next decision is Youssef's: stop this trend/XAUUSD family, or pre-register a different family or a new data set (for example a longer intraday history) without touching the gate or the hold-out.
