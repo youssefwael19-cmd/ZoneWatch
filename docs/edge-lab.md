@@ -818,3 +818,111 @@ The JustMarkets row is the same or within 0.001R on every market.
 The 8 pre-declared variants were all tested and counted: 208 cells (8 × 13 markets × 2 profiles) and 34 cumulative edge-lab variant/rule rows with earlier rounds. One variant passed on one market (two profile rows). The pass is research only: **no live rule was changed, nothing was switched live, and no second family was tested in this round.** The live site still runs the Round 4 rule and the GBPUSD-only edge verdict.
 
 What this needs before any live decision: a proper test of the daily variants on the 12 FX/gold/silver markets with deep daily history (the one-year feed is not enough to judge them), and an out-of-sample confirmation of d3 on BTCUSD beyond this pre-registered run. That is a next-round decision for Youssef; this round stops here as declared.
+
+---
+
+## Round 6 (16 December 2026) — deeper daily history and the BTCUSD split check
+
+This round does two things: it gets about 10 years of daily bars for the 12 FX/gold/silver markets, and it re-runs the exact 8 Round 5 variants on all 13 markets with that deeper data. It also splits BTCUSD by time and tests d3 on each half. The gate is unchanged: at least 100 trades, more than +0.08R net per trade, t-stat at least 2, and at least 2 of 3 chronological blocks positive. Both Exness Standard and JustMarkets Standard costs. No live rule was changed, nothing was switched live, and the sealed hold-out (from 2026-12-10 00:00 UTC) was cut before any bar was read.
+
+### 1. Data source and quality
+
+Source: **Yahoo Finance free chart API** for all 13 markets. Before the run, Stooq was tried and returned a JavaScript browser-verification page instead of CSV data, so it was not usable. Yahoo gives about 10 years of daily bars for every market and 2 years of 1h bars that build 4h bars. The 4h variants use 2 years of Yahoo 4h bars (3,076-4,336 bars per market, 2024-12-16 to 2026-12-09); the daily variants use 10 years of Yahoo daily bars.
+
+Daily data cleaning and checks:
+
+- Yahoo's FX daily bars stamped 23:00 UTC are the next trading day's bar (a timezone/DST stamp). Those were moved to 00:00 UTC the next day before any check or test. After that move, the FX and metals series have **0 weekend bars** and **0 duplicates**. BTCUSD trades on weekends, so its 1,042 weekend bars are real and kept.
+- **OHLC glitches:** 61-162 daily bars per FX market had the close slightly outside the high/low range (for example a close 0.00001 below the low). High and low were widened to include open/close; no bar was removed. Metals and BTCUSD had 0 such bars.
+- **Gaps:** FX max gap is 5 days and metals 4 days (weekends and holidays); BTCUSD max gap is 1 day. Missing weekdays after the timezone fix are mostly holidays: 6-8 for FX (plus holiday calendars), 125-126 for metals futures, 0 for BTCUSD.
+- **Large moves:** flagged as daily close-to-close moves above max(5%, 12× median). Counts: XAUUSD 1, XAGUSD 3, AUDUSD 1, AUDJPY 1, BTCUSD 7; all other markets 0. They are sustained multi-bar moves (for example XAGUSD 31.3% on 2026-01-30, BTCUSD 37.2% on 2020-03-12), not isolated wrong prints, so they were kept.
+
+| Market | Source | Daily bars | From | To | Years | Dup | Weekend | OHLC fixed | Missing weekdays | Max gap | Max daily move | Spikes |
+|---|---|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| XAUUSD | Yahoo (GC=F) | 2510 | 2016-12-16 | 2026-12-09 | 9.98 | 0 | 0 | 0 | 125 | 4d | 10.8% (2026-01-30) | 1 |
+| XAGUSD | Yahoo (SI=F) | 2509 | 2016-12-16 | 2026-12-09 | 9.98 | 0 | 0 | 0 | 126 | 4d | 31.3% (2026-01-30) | 3 |
+| EURUSD | Yahoo (EURUSD=X) | 2596 | 2016-12-16 | 2026-12-09 | 9.98 | 0 | 0 | 69 | 8 | 5d | 2.8% (2025-04-11) | 0 |
+| GBPUSD | Yahoo (GBPUSD=X) | 2596 | 2016-12-16 | 2026-12-09 | 9.98 | 0 | 0 | 61 | 8 | 5d | 4.1% (2022-09-26) | 0 |
+| USDJPY | Yahoo (USDJPY=X) | 2596 | 2016-12-16 | 2026-12-09 | 9.98 | 0 | 0 | 162 | 8 | 5d | 3.7% (2022-12-21) | 0 |
+| AUDUSD | Yahoo (AUDUSD=X) | 2596 | 2016-12-16 | 2026-12-09 | 9.98 | 0 | 0 | 96 | 8 | 5d | 5.3% (2025-04-07) | 1 |
+| USDCAD | Yahoo (USDCAD=X) | 2596 | 2016-12-16 | 2026-12-09 | 9.98 | 0 | 0 | 78 | 8 | 5d | 3.1% (2021-01-01) | 0 |
+| USDCHF | Yahoo (USDCHF=X) | 2596 | 2016-12-16 | 2026-12-09 | 9.98 | 0 | 0 | 67 | 8 | 5d | 4.1% (2025-04-11) | 0 |
+| NZDJPY | Yahoo (NZDJPY=X) | 2596 | 2016-12-16 | 2026-12-09 | 9.98 | 0 | 0 | 144 | 8 | 5d | 4.0% (2022-12-21) | 0 |
+| AUDJPY | Yahoo (AUDJPY=X) | 2598 | 2016-12-16 | 2026-12-09 | 9.98 | 0 | 0 | 153 | 6 | 5d | 5.8% (2025-04-07) | 1 |
+| EURJPY | Yahoo (EURJPY=X) | 2597 | 2016-12-16 | 2026-12-09 | 9.98 | 0 | 0 | 141 | 7 | 5d | 3.6% (2022-12-21) | 0 |
+| GBPJPY | Yahoo (GBPJPY=X) | 2597 | 2016-12-16 | 2026-12-09 | 9.98 | 0 | 0 | 118 | 7 | 5d | 3.8% (2019-01-03) | 0 |
+| BTCUSD | Yahoo (BTC-USD) | 3646 | 2016-12-16 | 2026-12-09 | 9.98 | 0 | 1042 (real crypto weekend) | 0 | 0 | 1d | 37.2% (2020-03-12) | 7 |
+
+### 2. Re-run of the same 8 variants on the deeper data
+
+The variant list is exactly the Round 5 pre-registered list (p1, p2, p3, b1 on 4h; d1, d2, d3, d4 on daily). Nothing was added or changed. Results are below (pooled across 13 markets; "markets passing" counts markets that cleared all four gate bars).
+
+| Variant | Timeframe / entry / stop / target | Profile | Trades | Win rate | Gross R/trade | Cost R/trade | Net R/trade | Markets passing |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| p1 | 4h pullback, 2.5×ATR, 2R | Exness | 1171 | 33.8% | -0.022R | 0.021R | -0.043R | 0/13 |
+| p1 | 4h pullback, 2.5×ATR, 2R | JustMarkets | 1171 | 33.8% | -0.022R | 0.022R | -0.044R | 0/13 |
+| p2 | 4h pullback, 3.0×ATR, 3R | Exness | 981 | 34.9% | -0.033R | 0.017R | -0.050R | 0/13 |
+| p2 | 4h pullback, 3.0×ATR, 3R | JustMarkets | 981 | 34.9% | -0.033R | 0.019R | -0.052R | 0/13 |
+| p3 | 4h pullback, 2.5×ATR, 5R trailing | Exness | 1171 | 33.8% | -0.020R | 0.021R | -0.041R | 0/13 |
+| p3 | 4h pullback, 2.5×ATR, 5R trailing | JustMarkets | 1171 | 33.8% | -0.020R | 0.023R | -0.043R | 0/13 |
+| b1 | 4h breakout, 2.5×ATR, 2R | Exness | 1037 | 36.0% | +0.015R | 0.021R | -0.005R | 0/13 |
+| b1 | 4h breakout, 2.5×ATR, 2R | JustMarkets | 1037 | 36.0% | +0.015R | 0.022R | -0.007R | 0/13 |
+| d1 | Daily pullback, 2.5×ATR, 2R | Exness | 809 | 32.5% | -0.083R | 0.010R | -0.093R | 0/13 |
+| d1 | Daily pullback, 2.5×ATR, 2R | JustMarkets | 809 | 32.5% | -0.083R | 0.012R | -0.094R | 0/13 |
+| d2 | Daily pullback, 3.0×ATR, 3R | Exness | 702 | 35.0% | -0.062R | 0.008R | -0.070R | 0/13 |
+| d2 | Daily pullback, 3.0×ATR, 3R | JustMarkets | 702 | 35.0% | -0.062R | 0.010R | -0.072R | 0/13 |
+| d3 | Daily breakout, 2.5×ATR, 2R | Exness | 745 | 38.8% | +0.057R | 0.011R | +0.046R | **1/13** |
+| d3 | Daily breakout, 2.5×ATR, 2R | JustMarkets | 745 | 38.8% | +0.057R | 0.014R | +0.043R | **1/13** |
+| d4 | Daily pullback, 2.5×ATR, 5R trailing | Exness | 808 | 32.7% | -0.081R | 0.010R | -0.091R | 0/13 |
+| d4 | Daily pullback, 2.5×ATR, 5R trailing | JustMarkets | 808 | 32.7% | -0.081R | 0.012R | -0.093R | 0/13 |
+
+**Only d3 on BTCUSD passed, on both cost profiles** (same result as Round 5 because BTCUSD already had the same Yahoo 10-year daily series): 119 trades, 44.5% win, +0.249R gross, 0.0095R cost, +0.240R net, t=2.10, 3/3 blocks. No FX/gold/silver market passed the gate on any daily variant.
+
+Best near misses on the deeper data:
+
+- **d3 XAUUSD:** 70 trades, 47.1% win, +0.313R gross, 0.0065R cost, +0.306R net, t=2.01, 3/3 blocks. Fails only sample size (70 < 100).
+- **p1 XAUUSD (4h):** 86 trades, 46.5% win, +0.345R gross, 0.004R cost, +0.340R net, t=2.52, 3/3 blocks. Fails only sample size (86 < 100).
+- **d2 BTCUSD:** 77 trades, 41.6% win, +0.295R gross, 0.0074R cost, +0.287R net, t=1.81, 3/3 blocks. Fails sample size and t-stat.
+- **d1 XAUUSD:** 61 trades, +0.207R net, t=1.27. Fails sample size and t-stat.
+
+### Detail: d3 (daily breakout, 2.5×ATR, 2R) on Exness Standard
+
+The JustMarkets row passes with the same BTCUSD numbers (BTCUSD has no JustMarkets published row, so it uses the Exness worst figure); other markets differ only by small spread changes.
+
+| Market | Trades | Win rate | Gross R/trade | Cost R/trade | Net R/trade | t-stat | Blocks positive | Result |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| BTCUSD | 119 | 44.5% | +0.249R | 0.0095R | +0.240R | 2.10 | 3/3 (0.43/0.22/0.05) | **pass** |
+| XAUUSD | 70 | 47.1% | +0.313R | 0.0065R | +0.306R | 2.01 | 3/3 (0.15/0.13/0.65) | fail (70 trades) |
+| XAGUSD | 96 | 36.5% | -0.033R | 0.0272R | -0.061R | -0.47 | 1/3 | fail |
+| EURUSD | 47 | 42.6% | +0.127R | 0.0057R | +0.121R | 0.72 | 2/3 | fail (47 trades) |
+| GBPUSD | 48 | 41.7% | +0.039R | 0.0053R | +0.034R | 0.20 | 2/3 | fail (48 trades) |
+| USDJPY | 42 | 40.5% | +0.145R | 0.0067R | +0.138R | 0.81 | 2/3 | fail (42 trades) |
+| AUDUSD | 48 | 35.4% | -0.064R | 0.0075R | -0.071R | -0.46 | 2/3 | fail |
+| USDCAD | 46 | 34.8% | +0.023R | 0.0107R | +0.012R | 0.07 | 2/3 | fail (46 trades) |
+| USDCHF | 46 | 41.3% | +0.060R | 0.0108R | +0.049R | 0.29 | 1/3 | fail (46 trades) |
+| NZDJPY | 47 | 23.4% | -0.224R | 0.0159R | -0.240R | -1.58 | 0/3 | fail |
+| AUDJPY | 45 | 42.2% | +0.040R | 0.0066R | +0.033R | 0.19 | 2/3 | fail (45 trades) |
+| EURJPY | 48 | 37.5% | -0.047R | 0.0079R | -0.055R | -0.35 | 1/3 | fail |
+| GBPJPY | 43 | 25.6% | -0.219R | 0.0071R | -0.226R | -1.45 | 0/3 | fail |
+
+### 3. BTCUSD d3 split check
+
+The daily BTCUSD history (2016-12-16 to 2026-12-09) was split in half by time at 2021-12-12/13. Each part was tested as its own walk with the same d3 rule, warm-up and gate. The two broker profiles give the same numbers for BTCUSD (JustMarkets falls back to the Exness BTCUSD spread). The sealed hold-out is not used.
+
+| Part | Dates | Trades | Win rate | Gross R/trade | Cost R/trade | Net R/trade | t-stat | Blocks positive | Result |
+|---|---|---:|---:|---:|---:|---:|---:|---|---|
+| Early | 2016-12-16 → 2021-12-12 | 65 | 50.8% | +0.445R | 0.0154R | +0.430R | 2.70 | 3/3 (+0.579/+0.349/+0.367) | fail (65 trades, needs 100) |
+| Late | 2021-12-13 → 2026-12-09 | 54 | 35.2% | -0.013R | 0.0025R | -0.015R | -0.10 | 1/3 (-0.179/-0.045/+0.196) | fail (54 trades, net, t, blocks) |
+
+**The edge is in the earlier half, not the later half.** The early part has +0.430R net and t=2.70 but only 65 trades; the late part is flat to slightly negative (-0.015R net, t=-0.10, 1/3 blocks) with 54 trades. So the full-sample d3 BTCUSD pass is not confirmed out of sample by the later half.
+
+### False-discovery count
+
+Round 6 adds **212 new measured cells**: 8 re-tested variants × 13 markets × 2 profiles = 208 cells, plus the d3 BTCUSD split (2 parts × 2 profiles) = 4 cells. In variant/rule rows that is 8 re-tested variants plus 2 split rows = 10 new rows; the edge-lab total rises from 34 to **44 rows**. Every row is counted, pass or fail. One cell (d3 BTCUSD on two profiles) passed the unchanged gate; no live rule changed and no second family was tested.
+
+### What this says
+
+- With about 10 years of daily data, **the daily pullback variants (d1, d2, d4) have no edge after costs**: pooled net is -0.093R, -0.070R and -0.091R. Costs are low (0.008-0.012R), so the problem is the gross edge, not the broker cost.
+- **Daily breakout d3 is the only variant with a positive pooled net** (+0.046R), and only BTCUSD passes the gate. XAUUSD has a strong point estimate (+0.306R net, t=2.01, 3/3 blocks) but only 70 trades, below the 100-trade bar.
+- **The 4h variants still have no edge after costs** (pooled net -0.005R to -0.050R), even with 2 years of Yahoo 4h data; p1 on XAUUSD is close on every measure except sample size (86 trades).
+- **BTCUSD d3 is not confirmed out of sample:** the later half has no edge. That is a reason not to promote it.
+- **No live change.** The GBPUSD live rule stays as it is. The next decision is Youssef's: whether to stop this family or design a new pre-registered test for the few near misses (for example d3 on XAUUSD), without weakening the gate or touching the hold-out.
