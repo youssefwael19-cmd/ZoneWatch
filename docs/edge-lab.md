@@ -926,3 +926,28 @@ Round 6 adds **212 new measured cells**: 8 re-tested variants × 13 markets × 2
 - **The 4h variants still have no edge after costs** (pooled net -0.005R to -0.050R), even with 2 years of Yahoo 4h data; p1 on XAUUSD is close on every measure except sample size (86 trades).
 - **BTCUSD d3 is not confirmed out of sample:** the later half has no edge. That is a reason not to promote it.
 - **No live change.** The GBPUSD live rule stays as it is. The next decision is Youssef's: whether to stop this family or design a new pre-registered test for the few near misses (for example d3 on XAUUSD), without weakening the gate or touching the hold-out.
+
+---
+
+## Round 7 (16 December 2026) — pre-registered XAUUSD near-miss test
+
+### Pre-registration (written before the run)
+
+This round tests the two Round 6 near misses, and nothing else: **d3 on XAUUSD daily** and **p1 on XAUUSD 4h**. The gate, both broker cost profiles, the data source and the sealed hold-out stay exactly as in Round 6. No live rule changes, nothing is switched live, and BTCUSD d3 stays unpromoted.
+
+**False-discovery warning.** Round 5 and Round 6 already measured 212 cells across 8 variants and 13 markets, and 44 variant/rule rows are cumulative. These two XAUUSD rows were already seen and are being re-tested with the same rules on the same data. A pass here would be much weaker evidence than the Round 4 GBPUSD pass. It could not justify a live change on its own.
+
+**Data.** Same Yahoo Finance data as Round 6, no new data source: XAUUSD daily (`GC=F`, 10 years) and XAUUSD 4h (2 years of Yahoo 1h bars built to 4h). The sealed hold-out cut is 2026-12-10 00:00 UTC; no bar at or after that time is read. Daily cleaning is the same as Round 6: 23:00 UTC bars moved to 00:00 UTC the next day, high/low widened for tiny OHLC glitches, no bar removed.
+
+**Fixed variants.**
+
+- **d3 XAUUSD (daily breakout):** Daily bars. EMA(20) and EMA(50) on close. Buy setup when EMA20 > EMA50 and the close is above the highest high of the previous 20 bars. Sell setup when EMA20 < EMA50 and the close is below the lowest low of the previous 20 bars. Enter at the close of the setup bar. Stop = entry ∓ 2.5 × ATR(14, Wilder). Target = 2R (2 × stop distance). Maximum hold = 60 daily bars; if neither stop nor target hits, exit at the close of bar 60. Existing resolver stop ladder applies. Warm-up = 60 bars.
+- **p1 XAUUSD (4h pullback):** 4h bars. EMA(20) and EMA(50) on close. Buy setup when EMA20 > EMA50, the bar low is ≤ EMA20, the close is > EMA20, and the close is > the previous close. Sell setup when EMA20 < EMA50, the bar high is ≥ EMA20, the close is < EMA20, and the close is < the previous close. Enter at the close of the setup bar. Stop = entry ∓ 2.5 × ATR(14, Wilder). Target = 2R. Maximum hold = 60 4h bars; if neither stop nor target hits, exit at the close of bar 60. Existing resolver stop ladder applies. Warm-up = 60 bars.
+
+**Costs and gate.** Costs: Exness Standard and JustMarkets Standard only; no VCG. Gate unchanged: at least 100 trades, net > +0.08R per trade, t-stat ≥ 2.0, and at least 2 of 3 equal chronological blocks positive (blocks split by bar index after warm-up, trades assigned by entry bar), on **both** profiles.
+
+**Cells fixed before running.** 2 variants × 1 market (XAUUSD) × 2 profiles = **4 cells**. Counted as **2 new variant/rule rows**; the cumulative edge-lab total rises from 44 to **46 rows**. No other market, variant or split will be run in this round.
+
+### Results
+
+(pending — this section is filled after the run)
