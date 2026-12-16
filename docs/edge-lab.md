@@ -973,3 +973,45 @@ Round 7 adds **4 measured cells** (2 variants × 1 market × 2 profiles). In var
 - **No live change.** The GBPUSD live rule stays as it is. BTCUSD d3 stays unpromoted. The sealed hold-out is untouched.
 - **False-discovery risk:** these two rows were already seen in Round 6 and re-tested on the same data. Even if they had reached 100 trades, a pass here would be much weaker than the Round 4 GBPUSD pass.
 - The next decision is Youssef's: stop this trend/XAUUSD family, or pre-register a different family or a new data set (for example a longer intraday history) without touching the gate or the hold-out.
+
+---
+
+## Round 8 (16 December 2026) — pre-registered pooled time-series momentum test
+
+### Pre-registration (written before the run)
+
+This round starts a **different idea**: pooled time-series momentum on daily bars across the 13 markets. The zone and breakout family is closed; no variant of it is run here. The gate, both broker cost profiles, the sealed hold-out and the live rule stay unchanged. Nothing live changes even on a pass. BTCUSD d3 stays unpromoted.
+
+**False-discovery warning.** Edge-lab now has 46 variant/rule rows and 424 measured cells from Rounds 5-7. A pass in this round would be one more test among many, so it is a weak signal on its own and cannot justify a live change without independent confirmation.
+
+**Data.** The same Yahoo Finance daily bars as Round 6, no new source and no new hunting: 13 markets (XAUUSD, XAGUSD, EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, USDCHF, NZDJPY, AUDJPY, EURJPY, GBPJPY, BTCUSD), about 10 years each, 2016-12-16 → 2026-12-09. Same cleaning as Round 6 (23:00 UTC bars moved to the next day, tiny OHLC glitches widened, no bar removed). The sealed hold-out cut is 2026-12-10 00:00 UTC; no bar at or after that time is read.
+
+**Fixed variants (2).**
+
+- **t1 — 200-day trend:** For each market, at the close of bar `i`, compute SMA200 = average of the last 200 closes (bars `i-199` to `i`). Buy signal when close `i` > SMA200; sell signal when close `i` < SMA200; no signal when equal.
+- **t2 — 12-month momentum:** At the close of bar `i`, buy signal when close `i` > close `i-252`; sell signal when close `i` < close `i-252`; no signal when equal. (252 daily bars is about 12 months.)
+
+No other filter is added: no zone, no breakout, no volatility or session filter.
+
+**Fixed entry, stop, target and hold.**
+
+- **Warm-up:** 252 daily bars in every market (the longer look-back of the two variants). First signal bar is index 252.
+- **Entry:** Enter at the **open of the next daily bar** (`i+1`), the first bar after the signal bar. The signal uses only the close of bar `i`; no same-bar fill.
+- **Stop:** entry price minus (for buys) or plus (for sells) **2.5 × ATR(14, Wilder)** measured at the signal bar `i`. This stop is fixed at entry.
+- **Target:** **2R** from the actual entry open, where R is the distance from entry to stop.
+- **Max hold:** **30 daily bars**, counting the entry bar as bar 1. If neither stop nor target hits, exit at the close of bar 30. No trade can enter unless all 30 bars exist before the hold-out cut; otherwise the signal is skipped.
+- **Resolver:** the existing `strategies.resolve` stop ladder and fills apply (pessimistic: stop before target on the same bar; gaps through the stop fill at the bar open; stop moves to break-even at +1R and trails). Entry and exit costs follow the broker profile.
+- **One position per market at a time.** After a trade exits on bar `j`, the next signal check starts at bar `j+1`. No same-bar re-entry.
+
+**Pooling and gate.**
+
+- For each variant and each cost profile, pool all trades from all 13 markets. Sort pooled trades by entry time (ties by symbol).
+- Split the pooled trades into 3 chronological blocks of equal count: boundaries at `floor(n/3)` and `floor(2n/3)`. A block is positive if its mean net R is above 0.
+- **Gate unchanged, on the pooled test only:** at least 100 pooled trades, net above **+0.08R per trade**, t-stat **≥ 2.0**, at least **2 of 3** blocks positive, and it must clear the gate on **both** Exness Standard and JustMarkets Standard costs (no VCG).
+- Per-market numbers (trades, net, t-stat) are reported for information only; they do not decide the gate.
+
+**Cells fixed before running.** 2 variants × 13 markets × 2 profiles = **52 per-market cells**, plus 2 variants × 2 profiles = **4 pooled gate cells**, for **56 new measured cells**. Counted as **2 new variant/rule rows**; the cumulative edge-lab total rises from 46 to **48 rows** (424 → 480 cells). No other variant, market, cost profile or split is run.
+
+### Results
+
+(pending — this section is filled after the run)
