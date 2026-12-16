@@ -52,6 +52,10 @@ const TESTS = [
   { id: "g1-exness-standard", label: "g1: f5 on Exness Standard", opts: { limitEntry: true, wideStopAtr: 1.5, cost: { broker: "exness-standard" } } },
   { id: "g2-justmarkets-standard", label: "g2: f5 on JustMarkets Standard", opts: { limitEntry: true, wideStopAtr: 1.5, cost: { broker: "justmarkets-standard" } } },
   { id: "g3-exness-raw", label: "g3: f5 on Exness Raw Spread", opts: { limitEntry: true, wideStopAtr: 1.5, cost: { broker: "exness-raw" } } },
+  { id: "h1-hold7-exness-standard", label: "h1: f5, 7-day hold, Exness Standard", opts: { limitEntry: true, wideStopAtr: 1.5, maxHoldHours: 168, cost: { broker: "exness-standard" } } },
+  { id: "h2-hold7-justmarkets", label: "h2: f5, 7-day hold, JustMarkets Standard", opts: { limitEntry: true, wideStopAtr: 1.5, maxHoldHours: 168, cost: { broker: "justmarkets-standard" } } },
+  { id: "i1-target1r-hold7-exness-standard", label: "i1: f5, 1R target, 7-day hold, Exness Standard", opts: { limitEntry: true, wideStopAtr: 1.5, maxHoldHours: 168, targetR: 1, cost: { broker: "exness-standard" } } },
+  { id: "i2-target1r-hold7-justmarkets", label: "i2: f5, 1R target, 7-day hold, JustMarkets Standard", opts: { limitEntry: true, wideStopAtr: 1.5, maxHoldHours: 168, targetR: 1, cost: { broker: "justmarkets-standard" } } },
 ];
 
 function parseArgs(argv) {

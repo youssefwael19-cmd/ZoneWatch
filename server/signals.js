@@ -4,6 +4,8 @@
  * Winrate ~63% on tested data - NOT guaranteed, use with caution.
  */
 
+const { LIVE_RULE } = require("./liverule");
+
 function ema(values, period) {
   const k = 2 / (period + 1);
   let prev = values[0];
@@ -345,8 +347,63 @@ function evaluateApproach({ symbol, price, zones, candles, decimals = 2, atrMult
   };
 }
 
+/**
+ * The live rule: wait for the far edge of the zone, use a wide stop beyond it,
+ * take 1R and allow 7 days. The signal is a pending limit order; the tracker
+ * fills it from the next closed bars and only then starts scoring it.
+ *
+ * evaluateSignal stays the basic setup used by the lab's simulator. Only the
+ * live watcher calls this wrapper, so a research run is not changed by the
+ * promoted rule unless it asks for liveRule: true.
+ */
+function evaluateLiveSignal(args) {
+  const signal = evaluateSignal({ ...args, targetR: LIVE_RULE.targetR });
+  if (!signal) return null;
+  if (!signal.confirmation || signal.confirmation.ok !== true) return null;
+  if (!LIVE_RULE.limitEntry) return signal;
+
+  const zone = signal.zone;
+  const side = signal.side;
+  const limitPrice = side === "BUY" ? zone.low : zone.high;
+  const pullback = side === "BUY" ? limitPrice < signal.price : limitPrice > signal.price;
+  if (!(limitPrice > 0) || !pullback) return null;
+
+  const atr = atrValue(args.candles, 14);
+  if (!(atr > 0)) return null;
+  const stop = side === "BUY"
+    ? zone.low - atr * LIVE_RULE.wideStopAtr
+    : zone.high + atr * LIVE_RULE.wideStopAtr;
+  const risk = Math.abs(limitPrice - stop);
+  if (!(risk > 0)) return null;
+  const target = side === "BUY"
+    ? limitPrice + risk * LIVE_RULE.targetR
+    : limitPrice - risk * LIVE_RULE.targetR;
+
+  const decimals = Number(args.decimals ?? 2);
+  const round = (value) => Number(value.toFixed(decimals));
+  const signalBarAt = Number(signal.confirmation.barAt) || new Date(signal.at).getTime();
+  const expiresAt = new Date(signalBarAt + LIVE_RULE.holdHours * 60 * 60 * 1000).toISOString();
+
+  return {
+    ...signal,
+    entry: round(limitPrice),
+    stop: round(stop),
+    target: round(target),
+    riskReward: LIVE_RULE.targetR,
+    pendingLimit: true,
+    limitEntry: true,
+    limitPrice: round(limitPrice),
+    limitDepth: LIVE_RULE.limitDepth,
+    wideStopAtr: LIVE_RULE.wideStopAtr,
+    rule: LIVE_RULE.id,
+    signalBarAt,
+    expiresAt,
+  };
+}
+
 module.exports = {
   evaluateSignal,
+  evaluateLiveSignal,
   evaluateApproach,
   latestBarConfirmation,
   trendOf,

@@ -623,3 +623,87 @@ Step 3 re-ran f5 with the three account cost tables. The sample is 808 trades ve
 | USDCHF | 76 | 27.6% | +0.022R | +0.089R | -0.067R | -0.57 | 1/3 (-0.22/-0.11/+0.12) | fail |
 | AUDJPY | 82 | 39.0% | +0.136R | +0.114R | +0.022R | +0.17 | 1/3 (-0.13/+0.35/-0.11) | fail |
 | NZDJPY | 104 | 35.6% | +0.092R | +0.155R | -0.063R | -0.56 | 1/3 (-0.28/-0.01/+0.19) | fail |
+
+---
+
+## Round 4 (16 December 2026) — final two tests of the 15m zone family
+
+These were the last two tests of this family. The gate was unchanged: at least 100 trades, more than +0.08R net per trade, t-stat at least 2, and at least 2 of 3 blocks positive. TEST 1 changed only the hold window of the best variant so far (limit at the far edge of the zone, stop 1.5×ATR(14) beyond the far side, 2R target): 7 days instead of 24 hours. TEST 1 cleared on no market, so TEST 2 ran the same variant with a 1R target and the 7-day hold. Both tests ran on Exness Standard and JustMarkets Standard costs over the 11-market lab set.
+
+### TEST 1 — h1: limit at far edge, stop 1.5×ATR(14), 7-day hold (Exness Standard)
+
+**Pooled:** 798 trades, 34.4% win, +0.094R gross, 0.081R cost, +0.013R net, t=0.33, markets passing: 0.
+
+| Market | Trades | Win rate | Gross R/trade | Cost R/trade | Net R/trade | t-stat | Blocks positive | Result |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| XAUUSD | 85 | 40.0% | +0.308R | +0.010R | +0.298R | +2.26 | 2/3 (-0.16/0.08/0.69) | fail |
+| EURUSD | 75 | 29.3% | -0.028R | +0.067R | -0.095R | -0.75 | 0/3 (-0.13/-0.09/-0.07) | fail |
+| GBPUSD | 98 | 35.7% | +0.218R | +0.063R | +0.155R | +1.38 | 3/3 (0.14/0.22/0.10) | fail |
+| USDJPY | 87 | 33.3% | -0.067R | +0.064R | -0.131R | -1.06 | 0/3 (-0.07/-0.19/-0.16) | fail |
+| AUDUSD | 91 | 34.1% | +0.072R | +0.079R | -0.007R | -0.06 | 1/3 (-0.01/-0.10/0.19) | fail |
+| USDCAD | 74 | 29.7% | +0.028R | +0.132R | -0.104R | -0.86 | 1/3 (-0.04/-0.41/0.18) | fail |
+| USDCHF | 74 | 27.0% | -0.026R | +0.105R | -0.131R | -1.04 | 1/3 (-0.14/-0.43/0.10) | fail |
+| AUDJPY | 84 | 38.1% | +0.148R | +0.062R | +0.086R | +0.66 | 2/3 (-0.09/0.36/0.02) | fail |
+| NZDJPY | 107 | 36.4% | +0.092R | +0.158R | -0.066R | -0.60 | 1/3 (-0.29/-0.02/0.17) | fail |
+| NASDAQ | 1 | 0.0% | -1.000R | +0.008R | -1.008R | n/a | 0/3 (n/a/n/a/-1.01) | fail |
+| BTCUSD | 22 | 50.0% | +0.351R | +0.011R | +0.340R | +1.36 | 3/3 (0.11/0.18/0.78) | fail |
+
+### TEST 1 — h2: same variant (JustMarkets Standard)
+
+**Pooled:** 798 trades, 34.4% win, +0.094R gross, 0.084R cost, +0.010R net, t=0.26, markets passing: 0.
+
+| Market | Trades | Win rate | Gross R/trade | Cost R/trade | Net R/trade | t-stat | Blocks positive | Result |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| XAUUSD | 85 | 40.0% | +0.308R | +0.014R | +0.294R | +2.23 | 2/3 (-0.17/0.07/0.69) | fail |
+| EURUSD | 75 | 29.3% | -0.028R | +0.067R | -0.095R | -0.75 | 0/3 (-0.13/-0.09/-0.07) | fail |
+| GBPUSD | 98 | 35.7% | +0.218R | +0.069R | +0.149R | +1.32 | 3/3 (0.14/0.21/0.10) | fail |
+| USDJPY | 87 | 33.3% | -0.067R | +0.081R | -0.148R | -1.20 | 0/3 (-0.09/-0.21/-0.17) | fail |
+| AUDUSD | 91 | 34.1% | +0.072R | +0.079R | -0.007R | -0.06 | 1/3 (-0.01/-0.10/0.19) | fail |
+| USDCAD | 74 | 29.7% | +0.028R | +0.124R | -0.096R | -0.79 | 1/3 (-0.03/-0.41/0.19) | fail |
+| USDCHF | 74 | 27.0% | -0.026R | +0.113R | -0.139R | -1.10 | 1/3 (-0.14/-0.44/0.09) | fail |
+| AUDJPY | 84 | 38.1% | +0.148R | +0.062R | +0.086R | +0.66 | 2/3 (-0.09/0.36/0.02) | fail |
+| NZDJPY | 107 | 36.4% | +0.092R | +0.158R | -0.066R | -0.60 | 1/3 (-0.29/-0.02/0.17) | fail |
+| NASDAQ | 1 | 0.0% | -1.000R | +0.008R | -1.008R | n/a | 0/3 (n/a/n/a/-1.01) | fail |
+| BTCUSD | 22 | 50.0% | +0.351R | +0.011R | +0.340R | +1.36 | 3/3 (0.11/0.18/0.78) | fail |
+
+### TEST 2 — i1: 1R target, 7-day hold (Exness Standard)
+
+**Pooled:** 812 trades, 59.0% win, +0.180R gross, 0.072R cost, +0.108R net, t=3.06, markets passing: 1.
+
+| Market | Trades | Win rate | Gross R/trade | Cost R/trade | Net R/trade | t-stat | Blocks positive | Result |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| XAUUSD | 89 | 66.3% | +0.311R | +0.009R | +0.302R | +2.92 | 2/3 (0.25/-0.00/0.58) | fail |
+| EURUSD | 75 | 53.3% | +0.089R | +0.060R | +0.029R | +0.25 | 3/3 (0.05/0.03/0.01) | fail |
+| GBPUSD | 100 | 68.0% | +0.360R | +0.055R | +0.305R | +3.21 | 3/3 (0.33/0.32/0.25) | **pass** |
+| USDJPY | 87 | 48.3% | -0.034R | +0.059R | -0.093R | -0.85 | 0/3 (-0.07/-0.16/-0.06) | fail |
+| AUDUSD | 93 | 59.1% | +0.170R | +0.069R | +0.101R | +0.96 | 2/3 (0.23/-0.06/0.20) | fail |
+| USDCAD | 73 | 64.4% | +0.288R | +0.118R | +0.170R | +1.46 | 2/3 (0.12/-0.08/0.51) | fail |
+| USDCHF | 75 | 56.0% | +0.133R | +0.093R | +0.040R | +0.34 | 2/3 (0.02/-0.14/0.19) | fail |
+| AUDJPY | 88 | 55.7% | +0.114R | +0.057R | +0.057R | +0.53 | 2/3 (-0.05/0.20/0.04) | fail |
+| NZDJPY | 109 | 56.9% | +0.138R | +0.140R | -0.002R | -0.02 | 2/3 (-0.26/0.12/0.18) | fail |
+| NASDAQ | 1 | 0.0% | -1.000R | +0.008R | -1.008R | n/a | 0/3 (n/a/n/a/-1.01) | fail |
+| BTCUSD | 22 | 68.2% | +0.364R | +0.011R | +0.353R | +1.74 | 3/3 (0.19/0.19/0.70) | fail |
+
+### TEST 2 — i2: 1R target, 7-day hold (JustMarkets Standard)
+
+**Pooled:** 812 trades, 59.0% win, +0.180R gross, 0.075R cost, +0.105R net, t=2.99, markets passing: 1.
+
+| Market | Trades | Win rate | Gross R/trade | Cost R/trade | Net R/trade | t-stat | Blocks positive | Result |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| XAUUSD | 89 | 66.3% | +0.311R | +0.012R | +0.299R | +2.88 | 2/3 (0.25/-0.00/0.58) | fail |
+| EURUSD | 75 | 53.3% | +0.089R | +0.060R | +0.029R | +0.25 | 3/3 (0.05/0.03/0.01) | fail |
+| GBPUSD | 100 | 68.0% | +0.360R | +0.061R | +0.299R | +3.15 | 3/3 (0.33/0.31/0.24) | **pass** |
+| USDJPY | 87 | 48.3% | -0.034R | +0.075R | -0.109R | -0.99 | 0/3 (-0.09/-0.18/-0.08) | fail |
+| AUDUSD | 93 | 59.1% | +0.170R | +0.069R | +0.101R | +0.96 | 2/3 (0.23/-0.06/0.20) | fail |
+| USDCAD | 73 | 64.4% | +0.288R | +0.111R | +0.177R | +1.53 | 2/3 (0.13/-0.07/0.52) | fail |
+| USDCHF | 75 | 56.0% | +0.133R | +0.101R | +0.032R | +0.28 | 2/3 (0.01/-0.15/0.18) | fail |
+| AUDJPY | 88 | 55.7% | +0.114R | +0.057R | +0.057R | +0.53 | 2/3 (-0.05/0.20/0.04) | fail |
+| NZDJPY | 109 | 56.9% | +0.138R | +0.140R | -0.002R | -0.02 | 2/3 (-0.26/0.12/0.18) | fail |
+| NASDAQ | 1 | 0.0% | -1.000R | +0.008R | -1.008R | n/a | 0/3 (n/a/n/a/-1.01) | fail |
+| BTCUSD | 22 | 68.2% | +0.364R | +0.011R | +0.353R | +1.74 | 3/3 (0.19/0.19/0.70) | fail |
+
+### What happened next
+
+TEST 2 cleared the gate on GBPUSD only: 100 trades, 68.0% win, +0.360R gross, 0.055R cost, +0.305R net on Exness Standard (t=3.21, 3/3 blocks), and 0.061R cost, +0.299R net on JustMarkets (t=3.15). Every other market failed the gate.
+
+The cleared variant (limit entry at the far edge, 1.5×ATR stop beyond the far side, 1R target, 7-day hold) is promoted as the live rule in `server/liverule.js`; the lab gate is unchanged. On a fresh live lab re-measure with the broker's rolling 15m series, GBPUSD showed 99 trades, +0.298R net, t=3.11, 3/3 blocks positive — one trade short of the 100-trade floor, so the unchanged gate holds it (tradable: false). The live app therefore has no market with a proven edge at that reading and sends no signals; the negative markets stay paused by the edge test and the rest are held by the lab gate.

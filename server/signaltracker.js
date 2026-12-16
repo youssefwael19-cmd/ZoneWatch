@@ -173,8 +173,16 @@ function add(signal, opts = {}) {
     return state.open;
   }
 
-  // Do not track something that is already past its target or stop.
-  if (signal.side === "BUY") {
+  const pendingLimit = signal.pendingLimit === true || signal.limitEntry === true;
+  const limitPrice = Number(signal.limitPrice ?? signal.entry);
+  // Do not track something that is already past its target or stop. A pending
+  // limit order is checked at its limit price, not at the live price: the
+  // trade only begins when that limit fills.
+  if (pendingLimit) {
+    const risk = Math.abs(limitPrice - Number(signal.stop));
+    const reward = Math.abs(Number(signal.target) - limitPrice);
+    if (!(limitPrice > 0) || !(risk > 0) || !(reward > 0)) return state.open;
+  } else if (signal.side === "BUY") {
     if (signal.price <= signal.stop || signal.price >= signal.target) return state.open;
   } else {
     if (signal.price >= signal.stop || signal.price <= signal.target) return state.open;
@@ -225,6 +233,15 @@ function add(signal, opts = {}) {
     // Kept so the win/loss message can say what it was worth, not just R.
     sizing: signal.sizing || null,
     openedAt: signal.at || new Date().toISOString(),
+    // The promoted live rule is a limit order at the far edge of the zone.
+    // Until a later closed bar touches the limit, this row stays pending and
+    // is not scored as a trade.
+    pendingLimit,
+    limitPrice: pendingLimit ? limitPrice : null,
+    signalBarAt: signal.signalBarAt || null,
+    expiresAt: signal.expiresAt || null,
+    timeframe: signal.timeframe || null,
+    rule: signal.rule || null,
   });
 
   save(state);
@@ -485,9 +502,53 @@ function update(priceBySymbol, now = Date.now(), options = {}) {
   const withPartial = stopsMod.partialActive(execConfig);
   const partialRules = stopsMod.partialRules(execConfig);
   const costConfig = execConfig;
+  let dirty = false;
 
   for (const s of state.open) {
     const price = priceBySymbol instanceof Map ? priceBySymbol.get(s.symbol) : priceBySymbol[s.symbol];
+    const bars = barsFor ? barsFor(s.symbol) : null;
+
+    if (s.pendingLimit === true) {
+      const limit = Number(s.limitPrice ?? s.entry);
+      const signalBarAtMs = Number(s.signalBarAt) || new Date(s.openedAt).getTime();
+      const pendingExpiry = Number.isFinite(new Date(s.expiresAt).getTime())
+        ? new Date(s.expiresAt).getTime()
+        : signalBarAtMs + 7 * 24 * 60 * 60 * 1000;
+      const tf = String(s.timeframe || "15m");
+      const tfMs = tf === "1h" ? 3600000 : tf === "4h" ? 14400000 : tf === "1d" ? 86400000 : tf === "5m" ? 300000 : 900000;
+      let fill = null;
+      if (Array.isArray(bars)) {
+        for (const b of bars) {
+          const at = Number(b.t) < 1e12 ? Number(b.t) * 1000 : Number(b.t);
+          if (!Number.isFinite(at) || at <= signalBarAtMs) continue;
+          if (at + tfMs > now) continue; // only closed bars can fill a limit
+          if (at >= pendingExpiry) break;
+          const touched = s.side === "BUY" ? Number(b.l) <= limit : Number(b.h) >= limit;
+          if (touched) {
+            fill = at;
+            break;
+          }
+        }
+      } else if (!Array.isArray(bars) && Number.isFinite(price) && now > signalBarAtMs) {
+        const touched = s.side === "BUY" ? price <= limit : price >= limit;
+        if (touched) fill = now;
+      }
+      if (fill == null) {
+        if (now >= pendingExpiry) {
+          // The limit was never touched inside the hold window: cancel it. An
+          // unfilled limit is not a trade and must not enter the history.
+          dirty = true;
+          continue;
+        }
+        stillOpen.push(s);
+        continue;
+      }
+      s.pendingLimit = false;
+      s.entry = limit;
+      s.openedAt = new Date(fill).toISOString();
+      s.pendingFilledAt = s.openedAt;
+      dirty = true;
+    }
 
     if (!Number.isFinite(price)) {
       stillOpen.push(s);
@@ -499,9 +560,17 @@ function update(priceBySymbol, now = Date.now(), options = {}) {
     let barAt = null;
 
     const openedAtMs = new Date(s.openedAt).getTime();
-    const bars = barsFor ? barsFor(s.symbol) : null;
-    const path = bars
-      ? pathOutcome(s, bars, openedAtMs, {
+    const expiresMs = Number.isFinite(new Date(s.expiresAt).getTime())
+      ? new Date(s.expiresAt).getTime()
+      : openedAtMs + EXPIRY_MS;
+    const heldBars = s.expiresAt && Array.isArray(bars)
+      ? bars.filter((b) => {
+          const at = Number(b.t) < 1e12 ? Number(b.t) * 1000 : Number(b.t);
+          return Number.isFinite(at) && at <= expiresMs;
+        })
+      : bars;
+    const path = heldBars
+      ? pathOutcome(s, heldBars, openedAtMs, {
           partial: withPartial,
           partialFraction: partialRules.fraction,
           partialAtR: partialRules.atR,
@@ -509,16 +578,16 @@ function update(priceBySymbol, now = Date.now(), options = {}) {
       : null;
     // The same path under the full-size rule: the audit's counterfactual, never
     // the number the signal is scored by.
-    const fullPath = bars ? pathOutcome(s, bars, openedAtMs, { partial: false }) : null;
+    const fullPath = heldBars ? pathOutcome(s, heldBars, openedAtMs, { partial: false }) : null;
     // The same trade with the stop left at its opening level. Only used for the
     // audit; it can never change how this signal is scored.
-    const fixed = path ? fixedPath(s, bars, openedAtMs) : null;
+    const fixed = path ? fixedPath(s, heldBars, openedAtMs) : null;
     // The same path with the break-even step removed: the trail above 1.5R still
     // runs, the stop just no longer jumps to entry at 1R. That is the pair that
     // says what the break-even rule was worth — the trail's own pair already
     // exists (`noTrailR`) and measures something else.
-    const noBreakevenPath = bars
-      ? pathOutcome(s, bars, openedAtMs, {
+    const noBreakevenPath = heldBars
+      ? pathOutcome(s, heldBars, openedAtMs, {
           partial: withPartial,
           partialFraction: partialRules.fraction,
           partialAtR: partialRules.atR,
@@ -549,7 +618,7 @@ function update(priceBySymbol, now = Date.now(), options = {}) {
     }
 
     const age = now - openedAtMs;
-    if (!outcome && age > EXPIRY_MS) {
+    if (!outcome && now > expiresMs) {
       outcome = "expired";
       exit = price;
     }
@@ -726,7 +795,7 @@ function update(priceBySymbol, now = Date.now(), options = {}) {
     }
   }
 
-  if (resolved.length) {
+  if (resolved.length || dirty) {
     state.history.push(...resolved);
     state.open = stillOpen;
     save(state);

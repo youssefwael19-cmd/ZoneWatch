@@ -66,7 +66,8 @@ const LAB_REFRESH_MS = 5 * 60 * 1000;
 // 3: the entry series got a feed with a year of 15m history. Verdicts from
 // before it were measured on 60 days, which cannot reach the trade gate, so
 // they are retired rather than left standing as if they were evidence.
-const LAB_RULES_VERSION = "live-rules-v3";
+const LAB_RULES_VERSION = "live-rules-v4";
+const { LIVE_RULE } = require("./liverule");
 const BLOCKS = 3;
 const MIN_TEST_TRADES = 100;
 const MIN_EXPECTANCY = 0.08; // R per trade, net of modelled costs
@@ -129,6 +130,12 @@ function liveRuleState() {
   return {
     mtfFilter: t.mtfFilter === true,
     minConfluence: Number(t.minConfluence) || 0,
+    rule: LIVE_RULE.id,
+    limitEntry: LIVE_RULE.limitEntry,
+    limitDepth: LIVE_RULE.limitDepth,
+    wideStopAtr: LIVE_RULE.wideStopAtr,
+    targetR: LIVE_RULE.targetR,
+    holdHours: LIVE_RULE.holdHours,
   };
 }
 
@@ -392,12 +399,10 @@ function sameEvidence(stored, expected) {
   if (!stored || !expected) return false;
   if (stored.rulesVersion !== LAB_RULES_VERSION) return false;
   if (stored.timeframe !== expected.timeframe) return false;
-  if (
-    !stored.rules ||
-    stored.rules.mtfFilter !== expected.rules.mtfFilter ||
-    stored.rules.minConfluence !== expected.rules.minConfluence
-  ) {
-    return false;
+  if (!stored.rules || !expected.rules) return false;
+  const ruleKeys = new Set([...Object.keys(stored.rules), ...Object.keys(expected.rules)]);
+  for (const key of ruleKeys) {
+    if (stored.rules[key] !== expected.rules[key]) return false;
   }
   if (!sameFlat(stored.gate, expected.gate, Object.keys(expected.gate))) return false;
   if (!sameFlat(stored.cost, expected.cost, COST_KEYS)) return false;
@@ -1201,6 +1206,18 @@ function simulateBlock({ symbol, bars, from, to, plan, decimals, trading, exec, 
 /* ------------------------- one market -------------------------- */
 
 async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry(), opts = {}) {
+  // The live rule is the variant promoted after Round 4. Only `runFor` asks
+  // for it; research scripts pass their own options and keep the basic rule.
+  if (opts.liveRule === true) {
+    opts = {
+      ...opts,
+      limitEntry: LIVE_RULE.limitEntry,
+      limitDepth: LIVE_RULE.limitDepth,
+      wideStopAtr: LIVE_RULE.wideStopAtr,
+      targetR: LIVE_RULE.targetR,
+      maxHoldHours: LIVE_RULE.holdHours,
+    };
+  }
   const plan = timeframes.plan(timeframe);
   // A hold-length variant exists so the same rule can be measured as a swing
   // trade (a trade that may stay open for days) without touching the live rule.
@@ -1314,6 +1331,14 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
       ? Math.min(5, Math.max(0, Math.trunc(wantedConfluence)))
       : liveConfluence,
   };
+  if (opts.liveRule === true) {
+    rules.rule = LIVE_RULE.id;
+    rules.limitEntry = LIVE_RULE.limitEntry;
+    rules.limitDepth = LIVE_RULE.limitDepth;
+    rules.wideStopAtr = LIVE_RULE.wideStopAtr;
+    rules.targetR = LIVE_RULE.targetR;
+    rules.holdHours = LIVE_RULE.holdHours;
+  }
   // Entry-hour variants are research only: the live watcher enters whenever the
   // setup fires, at whatever hour that is. A filter here is a hypothesis about
   // a different rule, so it never reaches the stored verdict.
@@ -1836,7 +1861,7 @@ async function runFor(symbol, candleSymbol, timeframe = timeframes.entry()) {
   state.running = true;
   state.lastSymbol = symbol;
   try {
-    const result = await evaluateMarket(symbol, candleSymbol, timeframe);
+    const result = await evaluateMarket(symbol, candleSymbol, timeframe, { liveRule: true });
     const lab = readLab();
     lab.results[symbol] = result;
     lab.updatedAt = new Date().toISOString();

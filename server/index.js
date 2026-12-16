@@ -910,7 +910,7 @@ async function buildSnapshot() {
     if (!bars || !Number.isFinite(price)) continue;
 
     const zonesForSymbol = evaluated.filter((z) => z.symbol === inst.symbol);
-    const signal = signalsMod.evaluateSignal({
+    const signal = signalsMod.evaluateLiveSignal({
       symbol: inst.symbol,
       price,
       zones: zonesForSymbol,
@@ -1081,11 +1081,21 @@ async function buildSnapshot() {
   // happens to be on screen when the app next wakes up. Only markets with an
   // open signal pay for candles.
   const barsForSymbol = {};
-  for (const symbol of new Set((tracker.load().open || []).map((t) => t.symbol))) {
+  const openRows = tracker.load().open || [];
+  for (const symbol of new Set(openRows.map((t) => t.symbol))) {
     const inst = instruments.find((i) => i.symbol === symbol);
     if (!inst) continue;
+    // The live rule holds for up to seven days and fills on 15m bars. A row
+    // under that rule needs the whole window; legacy 24h rows keep the short
+    // 5m series they were always scored on.
+    const longRow = openRows.find(
+      (t) => t.symbol === symbol && (t.pendingLimit === true || t.expiresAt || t.rule)
+    );
+    const longHold = Boolean(longRow);
+    const timeframe = longHold ? longRow.timeframe || entryPlan.timeframe : "5m";
+    const range = longHold ? "1mo" : "5d";
     try {
-      const bars = await candlesMod.getCandles(inst.candleSymbol, "5m", "5d");
+      const bars = await candlesMod.getCandles(inst.candleSymbol, timeframe, range);
       const price = priceBySymbol.get(symbol);
       const last = bars[bars.length - 1];
       // Gold is quoted as spot but its candles are futures: shift the series
