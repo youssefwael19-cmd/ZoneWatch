@@ -1263,3 +1263,25 @@ Per the pre-registration, I stopped there. I did not relax the 5% zero-range lim
 - **XAUUSD t2 remains only an in-sample Round 9 pass**, still weakened by selection bias. It has no earlier-period confirmation.
 - **No live change.** The live rule and GBPUSD-only edge stay as they are. BTCUSD d3 stays unpromoted. The sealed hold-out is untouched. No new variant was started and no product code changed.
 - For Youssef to decide: allow a different pre-registered quality rule for zero-range gold futures bars (for example treat them as exchange holidays/no-trade days and drop them, with the exact rule fixed first), or find a paid/reliable earlier daily spot gold source, or stop the XAUUSD t2 family here.
+
+---
+
+## Round 12 (16 December 2026) — XAUUSD t2 confirmation with zero-range GC=F bars dropped
+
+### Pre-registration addendum (written before the fetch and any result)
+
+This round keeps the Round 10 rule and the Round 11 fetch exactly as written. Only one quality rule changes, with Youssef's approval: **zero-range bars in the Yahoo `GC=F` daily series are treated as no-trade days and dropped** from the series before the test. A zero-range bar is one where open = high = low = close. No other rule or variant changes. No other fallback source is tried. The sealed hold-out is untouched and nothing live changes.
+
+**Data.** Yahoo Finance chart API, `GC=F` daily, explicit period `period1=2005-01-01`, `period2=2016-12-15`, `interval=1d`. Only bars strictly before 2016-12-16T00:00:00Z are kept. The series is **COMEX gold futures (continuous front month), not spot XAU/USD**. Same cleaning as Round 10: 23:00 UTC bars moved to the next day, OHLC widened for tiny high/low glitches, duplicate timestamps dropped, and now zero-range bars dropped. Dropped bars are not replaced and the series is not reindexed; gaps stay as calendar gaps. Warm-up, ATR, signals and entries all use the remaining bars in order.
+
+**Quality bar (fixed before the fetch).** After dropping the zero-range bars, stop and report without testing if: fewer than 1,000 bars remain, span under 5 years, median gap above 4 calendar days, any duplicate timestamps remain, or any weekend bars remain. Also report the count of zero-range bars dropped and all the usual checks (bars, range, OHLC widened, missing weekdays, max gap, largest move, spikes).
+
+**Fixed test (unchanged from Round 9/10).** XAUUSD t2 only: at the close of bar `i`, buy when close `i` > close `i-252`, sell when close `i` < close `i-252`; enter at the open of bar `i+1`; stop 2.5 × ATR(14, Wilder) from the signal bar; target 2R; max hold 30 bars; existing resolver ladder; one position at a time; next signal at bar `j+1` after exit on bar `j`. Costs: Exness Standard and JustMarkets Standard only, no VCG.
+
+**Gate (unchanged).** 100+ trades, net above +0.08R per trade, t-stat ≥ 2.0, 2 of 3 chronological blocks positive (equal-count blocks by entry time), on both profiles.
+
+**Cells fixed before running.** 2 full earlier-period gate cells plus 4 early/late split cells = **6 confirmation cells**. Count only these confirmation cells, not new idea rows. Edge-lab stays at 51 idea rows and 486 idea-test cells.
+
+### Results
+
+(pending — this section is filled after the run)
