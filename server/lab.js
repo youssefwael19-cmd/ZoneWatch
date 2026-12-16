@@ -38,6 +38,7 @@ const autozones = require("./autozones");
 const signalsMod = require("./signals");
 const strategies = require("./strategies");
 const costsMod = require("./costs");
+const brokerProfiles = require("./brokerprofiles");
 const settings = require("./settings");
 const market = require("./market");
 const promotions = require("./promotions");
@@ -173,6 +174,53 @@ function currentCost(symbol) {
 }
 
 /**
+ * Research-only Exness Raw Spread table, in price units per symbol plus the
+ * round-turn commission in USD per lot.
+ *
+ * Spreads are typical measured Raw Spread quotes: EURUSD/GBPUSD/USDJPY and gold
+ * from TR-MATE's real-account average for 11-12 Dec 2026, and the other pairs
+ * from TLG's 1 Dec 2026 Exness Raw Spread average. Commission is the Exness
+ * Raw Spread rate: USD 2.50 per side for EURUSD, GBPUSD, USDJPY and AUDUSD
+ * (USD 5.00 round turn, as measured by TR-MATE and published by Exness on 30
+ * Sep 2026), USD 3.50 per side for the other FX pairs and gold (USD 7.00 round
+ * turn), USD 4.00 round turn for BTCUSD and USD 0.63 for USTEC/NASDAQ.
+ * Nothing here touches the live cost tables.
+ */
+const RAW_SPREAD_ACCOUNT = {
+  key: "exness-raw",
+  label: "Exness Raw Spread",
+  checkedAt: "2026-12-16",
+  symbols: {
+    XAUUSD: { spread: 0.069, commissionPerLot: 7.0, note: "6.9 pips ($0.069/oz) + $7.00" },
+    EURUSD: { spread: 0.000004, commissionPerLot: 5.0, note: "0.04 pips + $5.00" },
+    GBPUSD: { spread: 0.000014, commissionPerLot: 5.0, note: "0.14 pips + $5.00" },
+    USDJPY: { spread: 0.0005, commissionPerLot: 5.0, note: "0.05 pips + $5.00" },
+    AUDUSD: { spread: 0.00002, commissionPerLot: 5.0, note: "0.2 pips + $5.00" },
+    USDCAD: { spread: 0.00003, commissionPerLot: 7.0, note: "0.3 pips + $7.00" },
+    USDCHF: { spread: 0.00002, commissionPerLot: 7.0, note: "0.2 pips + $7.00" },
+    AUDJPY: { spread: 0.004, commissionPerLot: 7.0, note: "0.4 pips + $7.00" },
+    NZDJPY: { spread: 0.008, commissionPerLot: 7.0, note: "0.8 pips + $7.00" },
+    BTCUSD: { spread: 1.01, commissionPerLot: 4.0, note: "$1.01 + $4.00" },
+    NASDAQ: { spread: 0.04, commissionPerLot: 0.63, note: "0.04 pts + $0.63" },
+  },
+};
+
+function brokerCostFor(symbol, key) {
+  const wanted = String(key || "").trim().toLowerCase();
+  if (wanted === RAW_SPREAD_ACCOUNT.key) {
+    const row = RAW_SPREAD_ACCOUNT.symbols[String(symbol || "").toUpperCase()];
+    if (!row) return null;
+    return { spread: row.spread, commissionPerLot: row.commissionPerLot, broker: wanted };
+  }
+  if (wanted === "exness-standard" || wanted === "justmarkets-standard") {
+    const row = brokerProfiles.spreadFor(wanted, symbol);
+    if (!row) return null;
+    return { spread: Number(row.units), commissionPerLot: 0, broker: wanted };
+  }
+  return null;
+}
+
+/**
  * Research-only cost model: the same rule measured on a cheaper broker.
  *
  * A raw-spread account quotes a fraction of the standard table's spread and
@@ -180,26 +228,74 @@ function currentCost(symbol) {
  * cutting only the spread would describe a broker that does not exist.
  * `spreadMultiple` scales the spread, and the modelled slippage with it, because
  * slippage is a fraction of the spread; `commissionPerLot` replaces the
- * commission. An omitted field leaves the live model alone, which is what every
- * verdict in `results` still pays.
+ * commission. `broker` picks a named cost profile (Exness Standard,
+ * JustMarkets Standard or Exness Raw Spread) and replaces both the spread and
+ * the commission with that account's numbers. An omitted field leaves the live
+ * model alone, which is what every verdict in `results` still pays.
  */
-function researchCostModel(cost, override = {}) {
+function researchCostModel(cost, override = {}, symbol = null) {
+  const named = override && override.broker ? brokerCostFor(symbol, override.broker) : null;
+  if (named) {
+    const sourceSpread = Number(cost.spread) || 0;
+    const multiple = sourceSpread > 0 ? named.spread / sourceSpread : 1;
+    const slipRatio =
+      cost.slippageSource === "model" && sourceSpread > 0
+        ? Number(cost.slippage) / sourceSpread
+        : costsMod.SLIPPAGE_SPREAD_MULTIPLE;
+    return {
+      spread: Number(named.spread.toFixed(8)),
+      // Slippage stays the same fraction of the account's own spread.
+      slippage: Number((named.spread * slipRatio).toFixed(8)),
+      commissionPerLot: named.commissionPerLot,
+      valuePerUnit: cost.valuePerUnit,
+      spreadMultiple: Number(multiple.toFixed(8)),
+      broker: named.broker,
+    };
+  }
+
   const multiple = Number(override && override.spreadMultiple);
   const spreadMultiple = Number.isFinite(multiple) && multiple >= 0 ? multiple : 1;
   const commission = Number(override && override.commissionPerLot);
+  const absoluteSpread = Number(override && override.spread);
+  const useAbsolute = Number.isFinite(absoluteSpread) && absoluteSpread >= 0;
+  const spread = useAbsolute ? absoluteSpread : cost.spread * spreadMultiple;
   return {
-    spread: Number((cost.spread * spreadMultiple).toFixed(8)),
+    spread: Number(spread.toFixed(8)),
     // A slippage override is the caller's own number, not a fraction of the
     // spread, so it is left exactly as the live model has it.
     slippage:
       cost.slippageSource === "model"
-        ? Number((cost.slippage * spreadMultiple).toFixed(8))
+        ? Number((useAbsolute ? spread * costsMod.SLIPPAGE_SPREAD_MULTIPLE : cost.slippage * spreadMultiple).toFixed(8))
         : cost.slippage,
     commissionPerLot:
       Number.isFinite(commission) && commission >= 0 ? commission : cost.commissionPerLot,
     valuePerUnit: cost.valuePerUnit,
-    spreadMultiple,
+    spreadMultiple: useAbsolute && cost.spread > 0 ? Number((spread / cost.spread).toFixed(8)) : spreadMultiple,
+    broker: null,
   };
+}
+
+/** Simple average true range over the last `period` bars ending at `i`. */
+function atrAt(bars, i, period = 14) {
+  if (!Array.isArray(bars) || i < 1) return null;
+  const start = Math.max(1, i - period + 1);
+  let sum = 0;
+  let n = 0;
+  for (let k = start; k <= i; k++) {
+    const b = bars[k];
+    const prev = bars[k - 1];
+    if (!b || !prev) continue;
+    const tr = Math.max(
+      Number(b.h) - Number(b.l),
+      Math.abs(Number(b.h) - Number(prev.c)),
+      Math.abs(Number(b.l) - Number(prev.c))
+    );
+    if (Number.isFinite(tr)) {
+      sum += tr;
+      n += 1;
+    }
+  }
+  return n ? sum / n : null;
 }
 
 /**
@@ -985,17 +1081,45 @@ function simulateBlock({ symbol, bars, from, to, plan, decimals, trading, exec, 
     };
 
     // Research-only limit entry: a resting limit at the zone's far edge
-    // (zone.low for a demand buy, zone.high for a supply sell). The trade is
-    // taken only if a later bar trades at that price. The stop stays where
-    // the live rule put it, the target is 2R from the actual fill, and the
-    // resolver charges no entry spread and no entry slippage — the exit
-    // still pays the same cost table.
+    // (zone.low for a demand buy, zone.high for a supply sell). `limitDepth`
+    // moves the limit into the zone from that far edge: 0 is the far edge,
+    // 0.25 is a quarter of the way across, 0.5 is the midpoint. A limit only
+    // counts as a pullback when it sits below the signal price for a BUY (or
+    // above it for a SELL). The trade is taken only if a later bar trades at
+    // that price. `wideStopAtr` replaces the live stop with the zone's far
+    // side plus an ATR(14) buffer: zone.low - k*ATR for a BUY, zone.high +
+    // k*ATR for a SELL. The target is 2R from the actual fill, and the resolver
+    // charges no entry spread and no entry slippage — the exit still pays the
+    // same cost table.
     if (plan.limitEntry) {
+      const depthWanted = Number(plan.limitDepth);
+      const depth = Number.isFinite(depthWanted) ? Math.min(1, Math.max(0, depthWanted)) : 0;
+      const zoneLow = Number(signal.zone.low);
+      const zoneHigh = Number(signal.zone.high);
+      const zoneSpan = zoneHigh - zoneLow;
       const limitPrice =
-        signal.side === "BUY" ? Number(signal.zone.low) : Number(signal.zone.high);
-      const fillStop = Number(signal.stop);
+        signal.side === "BUY" ? zoneLow + zoneSpan * depth : zoneHigh - zoneSpan * depth;
+      // A limit on the wrong side of the signal price is not a pullback fill.
+      const pullback =
+        signal.side === "BUY" ? limitPrice < Number(signal.price) : limitPrice > Number(signal.price);
+      if (!(limitPrice > 0) || !pullback) {
+        i += 1;
+        continue;
+      }
+      let fillStop = Number(signal.stop);
+      if (plan.wideStopAtr) {
+        const atr = atrAt(bars, i, 14);
+        if (!(atr > 0)) {
+          i += 1;
+          continue;
+        }
+        fillStop =
+          signal.side === "BUY"
+            ? zoneLow - atr * plan.wideStopAtr
+            : zoneHigh + atr * plan.wideStopAtr;
+      }
       const fillRisk = Math.abs(limitPrice - fillStop);
-      if (!(limitPrice > 0) || !(fillRisk > 0)) {
+      if (!(fillRisk > 0)) {
         i += 1;
         continue;
       }
@@ -1164,6 +1288,12 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
   const sweepBars = sweepWanted === 1 || sweepWanted === 2 ? sweepWanted : null;
   const require4hZone = opts.require4hZone === true;
   const limitEntry = opts.limitEntry === true;
+  const depthWanted = Number(opts.limitDepth);
+  const limitDepth =
+    limitEntry && Number.isFinite(depthWanted) ? Math.min(1, Math.max(0, depthWanted)) : 0;
+  const wideWanted = Number(opts.wideStopAtr);
+  const wideStopAtr =
+    limitEntry && Number.isFinite(wideWanted) && wideWanted > 0 ? wideWanted : null;
   const trendMinutes = requireTrend === "4h" ? 240 : requireTrend === "1h" ? 60 : plan.htfMinutes;
   const htfBars =
     plan.htf === "1d" && !requireTrend
@@ -1209,6 +1339,8 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
   plan.sweepBars = sweepBars;
   plan.require4hZone = require4hZone;
   plan.limitEntry = limitEntry;
+  plan.limitDepth = limitDepth;
+  plan.wideStopAtr = wideStopAtr;
   plan.fourHourBars = require4hZone
     ? candlesMod.aggregateBars(bars, 240 * 60 * 1000)
     : null;
@@ -1227,6 +1359,8 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
   if (sweepBars) variant.sweepBars = sweepBars;
   if (require4hZone) variant.require4hZone = true;
   if (limitEntry) variant.limitEntry = true;
+  if (limitDepth !== 0) variant.limitDepth = limitDepth;
+  if (wideStopAtr) variant.wideStopAtr = wideStopAtr;
   if (window) {
     variant.entryFrom = window.fromMs == null ? null : new Date(window.fromMs).toISOString();
     variant.entryTo = window.toMs == null ? null : new Date(window.toMs).toISOString();
@@ -1235,7 +1369,7 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
   // One cost model for the whole study, captured now. If a setting moves while
   // the walk is running, the verdict must name what it actually paid.
   const cost = currentCost(symbol);
-  const cheaper = researchCostModel(cost, opts.cost);
+  const cheaper = researchCostModel(cost, opts.cost, symbol);
   const costModel = {
     spread: cheaper.spread,
     slippage: cheaper.slippage,
@@ -1244,7 +1378,13 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
   };
   // A cheaper broker is a hypothesis about another account, so the variant
   // names it. The live rule still pays `cost`.
-  if (cheaper.spreadMultiple !== 1 || cheaper.commissionPerLot !== cost.commissionPerLot) {
+  if (cheaper.broker) {
+    variant.costModel = {
+      broker: cheaper.broker,
+      spreadUnits: cheaper.spread,
+      commissionPerLot: cheaper.commissionPerLot,
+    };
+  } else if (cheaper.spreadMultiple !== 1 || cheaper.commissionPerLot !== cost.commissionPerLot) {
     variant.costModel = {
       spreadMultiple: cheaper.spreadMultiple,
       commissionPerLot: cheaper.commissionPerLot,
@@ -1355,6 +1495,8 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
     sweepBars,
     require4hZone,
     limitEntry,
+    limitDepth,
+    wideStopAtr,
     // Entries counted, by date, or null for the whole history.
     window: window
       ? {
@@ -1407,6 +1549,7 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
       slippageUnits: costModel.slippage,
       commissionPerLot: costModel.commissionPerLot,
       spreadMultiple: cheaper.spreadMultiple,
+      broker: cheaper.broker,
       avgSpreadCommissionR: avgCost,
       known: cost.spreadKnown,
     },
@@ -1926,6 +2069,8 @@ module.exports = {
   pendingReport,
   researchHours,
   researchCostModel,
+  RAW_SPREAD_ACCOUNT,
+  atrAt,
   entryWindow,
   hourlyBreakdown,
   LAB_RULES_VERSION,

@@ -46,6 +46,12 @@ const TESTS = [
   { id: "e3-4h-entry", label: "e3: 4h entry timeframe", opts: {}, timeframe: "4h" },
   { id: "e4-15m-in-4h-zone", label: "e4: 15m entry inside a 4h zone", opts: { require4hZone: true } },
   { id: "e5-limit-edge", label: "e5: limit at the zone edge", opts: { limitEntry: true } },
+  { id: "f1-limit-25", label: "f1: limit 25% into the zone from the far edge", opts: { limitEntry: true, limitDepth: 0.25 } },
+  { id: "f2-limit-mid", label: "f2: limit at the zone midpoint", opts: { limitEntry: true, limitDepth: 0.5 } },
+  { id: "f5-limit-edge-wide", label: "f5: limit at zone edge + wide stop (1.5 ATR beyond far side)", opts: { limitEntry: true, wideStopAtr: 1.5 } },
+  { id: "g1-exness-standard", label: "g1: f5 on Exness Standard", opts: { limitEntry: true, wideStopAtr: 1.5, cost: { broker: "exness-standard" } } },
+  { id: "g2-justmarkets-standard", label: "g2: f5 on JustMarkets Standard", opts: { limitEntry: true, wideStopAtr: 1.5, cost: { broker: "justmarkets-standard" } } },
+  { id: "g3-exness-raw", label: "g3: f5 on Exness Raw Spread", opts: { limitEntry: true, wideStopAtr: 1.5, cost: { broker: "exness-raw" } } },
 ];
 
 function parseArgs(argv) {

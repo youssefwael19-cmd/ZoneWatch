@@ -406,3 +406,220 @@ filter on it only if it passes.
 | USDCHF | 66 | 37.9% | +0.019R | +0.283R | 0.13 | 2/3 (+0.01/-0.12/+0.15) | fail |
 | AUDJPY | 52 | 28.8% | -0.285R | -0.052R | -1.6 | 0/3 (-0.06/-0.56/-0.30) | fail |
 | NZDJPY | 61 | 39.3% | +0.059R | +0.321R | 0.37 | 1/3 (-0.05/+0.51/-0.20) | fail |
+
+
+# Round 3 — limit depth, wider stop and Exness Raw Spread costs (16 December 2026)
+
+The pause from commit `514dee3` stays live. The gate was not moved: above +0.08R net per trade, t-stat 2 or more, 2 of 3 blocks positive, 100 or more trades. No closed trade, signal-log row or sealed hold-out (2026-12-10 to 2027-01-09) was read or changed. Paper money only. Data is the same as Round 2: a year of 15m bars from Deriv for XAUUSD and the eight FX pairs, and the 60-day Yahoo series for NASDAQ and BTCUSD. Cost R/trade is gross R/trade minus net R/trade: the spread, slippage and commission the walk actually charged.
+
+## What changed (one change at a time)
+
+| Test | What changed from the live rule |
+|---|---|
+| baseline | live rule re-run on the same data (market entry, live stop, 2R target, 24h expiry) |
+| e5 | limit at the zone's far edge (zone.low for demand BUY, zone.high for supply SELL), carried over from Round 2 |
+| f1 | limit **25% into the zone from the far edge** (zone.low + 25% of zone width for BUY, zone.high - 25% for SELL); needs a real pullback (BUY limit below signal price, SELL above); stop unchanged; target 2R from the fill |
+| f2 | limit at the **zone midpoint** (50% in from the far edge); other rules as f1 |
+| f5 | **best limit from step 1 (e5, far edge) plus a wider stop**: stop beyond the zone's far side, zone.low - 1.5×ATR(14) for BUY or zone.high + 1.5×ATR(14) for SELL; target 2R from the fill |
+| g1 | f5 costed on **Exness Standard** (published average spread, no commission) |
+| g2 | f5 costed on **JustMarkets Standard** (published average spread, no commission; markets JustMarkets does not publish use the worst published figure, as in the broker table) |
+| g3 | f5 costed on **Exness Raw Spread** (raw spread plus round-turn commission, table below) |
+
+The research-only switches are in `server/lab.js` and `scripts/edge-lab.js`, off by default. `runFor` never passes them, so the stored live verdict and the live cost tables are unchanged. A limit fill pays no entry half-spread and no entry slippage; the exit pays the same cost table as the live rule.
+
+## Step 1 — limit depth: far edge vs 25% in vs midpoint
+
+Pooled over the 11 markets:
+
+| Test | Trades | Win rate | Gross R/trade | Cost R/trade | Net R/trade | t-stat range | Markets passing |
+|---|---:|---:|---:|---:|---:|---|---:|
+| Baseline (live rule) | 1078 | 29.6% | -0.020R | +0.156R | -0.176R | -3.35 to +0.60 | 0 |
+| e5: limit at far edge | 843 | 35.1% | +0.144R | +0.215R | -0.071R | -1.77 to +0.65 | 0 |
+| f1: limit 25% into zone from far edge | 938 | 29.1% | -0.003R | +0.127R | -0.129R | -3.05 to +0.83 | 0 |
+| f2: limit at zone midpoint | 903 | 29.8% | -0.010R | +0.097R | -0.107R | -2.47 to +0.40 | 0 |
+
+- **Cost fell as asked, but the gross edge fell with it.** Cost per trade went from 0.215R (far edge) to 0.127R (25% in) and 0.097R (midpoint), back below 0.15R in the two new tests. But gross R/trade went from +0.144R to -0.003R and -0.010R: moving the limit deeper into the zone makes the stop distance and the 2R target larger, and the win rate fell from 35.1% to 29.1% and 29.8%.
+- **Nothing passed the gate; 0 of 11 markets passed any variant.** The best limit variant is still the far edge (e5, net -0.071R). The 25%-in test did produce the best single market of the three (USDCAD +0.030R, t=0.25 on 89 trades) and the midpoint was best on AUDJPY (+0.015R, t=0.13, 93 trades), but neither is near the gate.
+
+## Step 2 — best limit (far-edge) with a wider stop
+
+Pooled over the 11 markets:
+
+| Test | Trades | Win rate | Gross R/trade | Cost R/trade | Net R/trade | t-stat range | Markets passing |
+|---|---:|---:|---:|---:|---:|---|---:|
+| f5: far-edge limit + stop 1.5 ATR beyond zone far side | 811 | 33.2% | +0.081R | +0.101R | -0.019R | -1.97 to +1.57 | 0 |
+| e5: far-edge limit, live stop (for comparison) | 843 | 35.1% | +0.144R | +0.215R | -0.071R | -1.77 to +0.65 | 0 |
+
+- **The wider stop halved the cost again and brought the best net close to flat.** Cost fell from 0.215R (e5) to 0.101R (f5, live model), gross fell from +0.144R to +0.081R, and pooled net improved from -0.071R to -0.019R.
+- **Still 0 of 11 markets passed the gate.** The near misses: XAUUSD +0.193R net (90 trades, t=1.57, 2/3 blocks), GBPUSD +0.101R (102 trades, t=0.88, 3/3 blocks), BTCUSD +0.263R (22 trades, t=1.15), AUDJPY +0.024R (82 trades, t=0.18). XAUUSD fails on sample size (90 < 100) and t-stat (1.57 < 2); GBPUSD has the sample but not the t-stat. No market cleared all four gate bars.
+
+## Step 3 — cost of the best variant (f5) on Exness Standard, JustMarkets Standard and Exness Raw Spread
+
+### Exness Raw Spread numbers used
+
+Spreads are typical measured Exness Raw Spread quotes (TR-MATE real-account average for 11-12 December 2026 for EURUSD, GBPUSD, USDJPY, XAUUSD, BTCUSD and USTEC/NASDAQ; TLG 1 December 2026 Exness Raw Spread average for AUDUSD, USDCAD, USDCHF, AUDJPY and NZDJPY). Commission is the Exness Raw Spread rate: USD 2.50 per side (USD 5.00 round turn) for EURUSD, GBPUSD, USDJPY and AUDUSD, USD 3.50 per side (USD 7.00 round turn) for the other FX pairs and gold, USD 4.00 round turn for BTCUSD and USD 0.63 for USTEC/NASDAQ. Pips use the app's pip size (0.0001 on non-JPY FX, 0.01 on JPY pairs and gold, 0.01 on BTCUSD; index spread in points).
+
+| Market | Raw spread | Commission (round turn) | Total cost per lot | In pips |
+|---|---:|---:|---:|---:|
+| XAUUSD | 0.069 USD/oz | USD 7.00 | USD 13.90 | 13.9 pips (6.9 + 7.0) |
+| EURUSD | 0.04 pips | USD 5.00 | USD 5.40 | 0.54 pips (0.04 + 0.50) |
+| GBPUSD | 0.14 pips | USD 5.00 | USD 6.40 | 0.64 pips (0.14 + 0.50) |
+| USDJPY | 0.05 pips | USD 5.00 | USD 5.33 | 0.82 pips (0.05 + 0.77) |
+| AUDUSD | 0.20 pips | USD 5.00 | USD 7.00 | 0.70 pips (0.20 + 0.50) |
+| USDCAD | 0.30 pips | USD 7.00 | USD 9.15 | 1.27 pips (0.30 + 0.97) |
+| USDCHF | 0.20 pips | USD 7.00 | USD 9.27 | 0.82 pips (0.20 + 0.62) |
+| AUDJPY | 0.40 pips | USD 7.00 | USD 9.60 | 1.48 pips (0.40 + 1.08) |
+| NZDJPY | 0.80 pips | USD 7.00 | USD 12.20 | 1.88 pips (0.80 + 1.08) |
+| BTCUSD | 1.01 USD | USD 4.00 | USD 5.01 | USD 5.01 (points: 101 + 400) |
+| NASDAQ | 0.04 pts | USD 0.63 | USD 0.67 | 0.04 pts + USD 0.63 |
+
+Commission in pips uses the value per pip per lot: USD 10 for EURUSD/GBPUSD/AUDUSD, USD 6.50 for USDJPY/AUDJPY/NZDJPY, USD 7.20 for USDCAD, USD 11.30 for USDCHF, USD 1.00 for gold. For AUDUSD the USD 5.00 round turn uses Exness's published USD 2.50 per side (30 September 2026); TLG's 1 December table lists the general USD 3.50 per side.
+
+### Pooled result on each account
+
+| Account (f5 best variant) | Trades | Win rate | Gross R/trade | Cost R/trade | Net R/trade | t-stat range | Markets passing |
+|---|---:|---:|---:|---:|---:|---|---:|
+| Exness Standard | 808 | 33.2% | +0.081R | +0.078R | +0.002R | -1.83 to +1.71 | 0 |
+| JustMarkets Standard | 808 | 33.2% | +0.081R | +0.081R | -0.001R | -1.97 to +1.68 | 0 |
+| Exness Raw Spread | 808 | 33.2% | +0.081R | +0.082R | -0.002R | -1.87 to +1.73 | 0 |
+
+Step 3 re-ran f5 with the three account cost tables. The sample is 808 trades versus 811 in step 2 because the live candle feed added new bars between runs; the conclusion is unchanged.
+
+- **The Raw Spread account does not cut cost per trade enough to clear the gate — in fact it does not cut pooled cost at all.** Cost is 0.078R on Exness Standard, 0.081R on JustMarkets Standard and 0.082R on Exness Raw Spread; net is +0.002R, -0.001R and -0.002R. Raw cuts cost on XAUUSD (0.011R to 0.009R), GBPUSD (0.061R to 0.054R), USDCHF (0.103R to 0.089R), EURUSD (0.068R to 0.065R) and NZDJPY (0.157R to 0.155R), but costs more on AUDJPY (0.062R to 0.114R), USDCAD (0.119R to 0.131R) and USDJPY (0.062R to 0.065R). The reason is the limit entry already pays no entry half-spread: on Standard it pays only the exit half-spread and stop slippage, while Raw charges the full round-turn commission on every trade.
+- **Best raw-account figures still fail the gate:** XAUUSD +0.215R net on 88 trades (t=1.73; fails 100 trades and t>=2), GBPUSD +0.132R on 102 trades (t=1.17, 3/3 blocks; fails t>=2), BTCUSD +0.293R on 22 trades (fails 100 trades and t>=2). No market clears the gate on any of the three accounts.
+
+## What this says
+
+**The 15m zone strategy has no edge after costs on Exness Standard, JustMarkets Standard or Exness Raw Spread.** The pause from commit `514dee3` stays live; nothing is promoted or deployed because no variant cleared the gate. The cost problem was largely fixed by the wider stop: the best variant (far-edge limit + stop 1.5 ATR beyond the zone) pays 0.078R on Exness Standard and 0.082R on Raw, and its gross edge is +0.081R, so net is about zero. Costs are no longer the main wall; the remaining wall is gross edge, and the gate needs +0.08R net on 100+ trades with t>=2.
+
+**The one next change I would make:** extend the hold window from 24 hours to 7 days on f5 (far-edge limit + 1.5 ATR stop), nothing else changed. Reason: the wider stop and 2R target need more than 24 hours to resolve; trades that expire at 0R cap the win rate and gross edge, while costs are already low. If that one test does not clear the gate, stop testing small variations and move to a different strategy family.
+
+## Detail: every market, every test
+
+### Baseline (live rule)
+
+| Market | n | Win rate | Gross R/trade | Cost R/trade | Net R/trade | t-stat | Blocks positive | Result |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| XAUUSD | 125 | 34.4% | +0.090R | +0.026R | +0.064R | +0.60 | 2/3 (+0.27/-0.05/+0.06) | fail |
+| NASDAQ | 2 | 50.0% | +0.088R | +0.010R | +0.078R | +0.07 | 1/3 (n/a/n/a/+0.08) | fail |
+| BTCUSD | 27 | 37.0% | +0.163R | +0.086R | +0.077R | +0.34 | 2/3 (-0.34/+0.66/+0.19) | fail |
+| EURUSD | 111 | 32.4% | +0.028R | +0.151R | -0.123R | -1.10 | 1/3 (+0.00/-0.17/-0.21) | fail |
+| GBPUSD | 123 | 26.8% | -0.090R | +0.142R | -0.232R | -2.29 | 0/3 (-0.41/-0.07/-0.18) | fail |
+| USDJPY | 117 | 29.1% | +0.014R | +0.116R | -0.102R | -0.96 | 0/3 (-0.17/-0.04/-0.07) | fail |
+| AUDUSD | 117 | 23.9% | -0.125R | +0.203R | -0.328R | -3.35 | 0/3 (-0.15/-0.61/-0.13) | fail |
+| USDCAD | 98 | 29.6% | -0.053R | +0.197R | -0.250R | -2.31 | 0/3 (-0.02/-0.67/-0.22) | fail |
+| USDCHF | 108 | 25.9% | -0.041R | +0.212R | -0.253R | -2.61 | 0/3 (-0.35/-0.05/-0.38) | fail |
+| AUDJPY | 105 | 32.4% | -0.047R | +0.198R | -0.245R | -2.17 | 0/3 (-0.11/-0.20/-0.44) | fail |
+| NZDJPY | 145 | 29.7% | -0.011R | +0.193R | -0.204R | -2.25 | 0/3 (-0.22/-0.38/-0.01) | fail |
+
+### e5: limit at the zone far edge
+
+| Market | n | Win rate | Gross R/trade | Cost R/trade | Net R/trade | t-stat | Blocks positive | Result |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| XAUUSD | 97 | 36.1% | +0.050R | +0.036R | +0.014R | +0.10 | 2/3 (-0.24/+0.04/+0.10) | fail |
+| NASDAQ | 1 | 0.0% | -1.000R | +0.023R | -1.023R | n/a | 0/3 (n/a/n/a/-1.02) | fail |
+| BTCUSD | 20 | 45.0% | +0.271R | +0.085R | +0.186R | +0.65 | 2/3 (-0.15/+0.42/+0.48) | fail |
+| EURUSD | 87 | 37.9% | +0.211R | +0.220R | -0.009R | -0.06 | 1/3 (-0.00/-0.04/+0.02) | fail |
+| GBPUSD | 104 | 38.5% | +0.176R | +0.171R | +0.005R | +0.04 | 2/3 (-0.12/+0.07/+0.13) | fail |
+| USDJPY | 88 | 30.7% | +0.040R | +0.181R | -0.141R | -1.09 | 0/3 (-0.09/-0.15/-0.20) | fail |
+| AUDUSD | 90 | 35.6% | +0.234R | +0.295R | -0.061R | -0.44 | 1/3 (-0.07/+0.05/-0.28) | fail |
+| USDCAD | 82 | 35.4% | +0.164R | +0.283R | -0.119R | -0.87 | 1/3 (+0.20/-0.60/-0.15) | fail |
+| USDCHF | 80 | 37.5% | +0.274R | +0.291R | -0.017R | -0.12 | 1/3 (-0.04/-0.08/+0.06) | fail |
+| AUDJPY | 86 | 27.9% | -0.001R | +0.244R | -0.245R | -1.77 | 0/3 (-0.25/-0.02/-0.44) | fail |
+| NZDJPY | 108 | 34.3% | +0.144R | +0.271R | -0.127R | -1.08 | 1/3 (-0.18/+0.03/-0.25) | fail |
+
+### f1: limit 25% into the zone from the far edge
+
+| Market | n | Win rate | Gross R/trade | Cost R/trade | Net R/trade | t-stat | Blocks positive | Result |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| XAUUSD | 112 | 21.4% | -0.192R | +0.021R | -0.213R | -2.16 | 1/3 (-0.49/-0.35/+0.02) | fail |
+| NASDAQ | 1 | 0.0% | -1.000R | +0.013R | -1.013R | n/a | 0/3 (n/a/n/a/-1.01) | fail |
+| BTCUSD | 22 | 45.5% | +0.262R | +0.053R | +0.209R | +0.83 | 2/3 (-0.63/+0.12/+1.20) | fail |
+| EURUSD | 98 | 21.4% | -0.168R | +0.131R | -0.299R | -3.05 | 0/3 (-0.40/-0.26/-0.26) | fail |
+| GBPUSD | 107 | 25.2% | -0.062R | +0.109R | -0.171R | -1.71 | 1/3 (-0.25/+0.12/-0.38) | fail |
+| USDJPY | 102 | 31.4% | +0.000R | +0.101R | -0.101R | -0.90 | 1/3 (+0.01/-0.12/-0.24) | fail |
+| AUDUSD | 103 | 30.1% | +0.033R | +0.170R | -0.137R | -1.22 | 0/3 (-0.05/-0.14/-0.27) | fail |
+| USDCAD | 89 | 38.2% | +0.192R | +0.162R | +0.030R | +0.25 | 2/3 (+0.16/-0.23/+0.03) | fail |
+| USDCHF | 90 | 32.2% | +0.161R | +0.175R | -0.014R | -0.12 | 2/3 (+0.05/-0.12/+0.03) | fail |
+| AUDJPY | 94 | 29.8% | -0.024R | +0.150R | -0.174R | -1.55 | 0/3 (-0.06/-0.27/-0.23) | fail |
+| NZDJPY | 120 | 30.8% | +0.038R | +0.155R | -0.117R | -1.11 | 1/3 (-0.26/+0.06/-0.14) | fail |
+
+### f2: limit at the zone midpoint
+
+| Market | n | Win rate | Gross R/trade | Cost R/trade | Net R/trade | t-stat | Blocks positive | Result |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| XAUUSD | 97 | 26.8% | -0.032R | +0.016R | -0.048R | -0.41 | 2/3 (+0.14/-0.33/+0.11) | fail |
+| NASDAQ | 1 | 0.0% | -1.000R | +0.009R | -1.009R | n/a | 0/3 (n/a/n/a/-1.01) | fail |
+| BTCUSD | 23 | 30.4% | +0.144R | +0.044R | +0.100R | +0.40 | 2/3 (-0.82/+0.58/+0.83) | fail |
+| EURUSD | 93 | 26.9% | -0.080R | +0.098R | -0.178R | -1.66 | 1/3 (+0.03/-0.20/-0.34) | fail |
+| GBPUSD | 102 | 25.5% | -0.175R | +0.086R | -0.261R | -2.47 | 0/3 (-0.32/-0.01/-0.51) | fail |
+| USDJPY | 99 | 30.3% | +0.044R | +0.071R | -0.027R | -0.24 | 2/3 (+0.00/+0.04/-0.13) | fail |
+| AUDUSD | 95 | 34.7% | +0.006R | +0.131R | -0.125R | -1.19 | 1/3 (+0.04/-0.22/-0.18) | fail |
+| USDCAD | 87 | 32.2% | +0.069R | +0.124R | -0.055R | -0.46 | 2/3 (+0.06/-0.35/+0.02) | fail |
+| USDCHF | 93 | 23.7% | -0.078R | +0.132R | -0.210R | -2.14 | 0/3 (-0.33/-0.08/-0.20) | fail |
+| AUDJPY | 93 | 36.6% | +0.132R | +0.117R | +0.015R | +0.13 | 2/3 (+0.17/+0.08/-0.21) | fail |
+| NZDJPY | 120 | 31.7% | +0.009R | +0.113R | -0.104R | -1.05 | 0/3 (-0.15/-0.11/-0.05) | fail |
+
+### f5: limit at the zone far edge + stop 1.5 ATR beyond the far side (live cost model)
+
+| Market | n | Win rate | Gross R/trade | Cost R/trade | Net R/trade | t-stat | Blocks positive | Result |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| XAUUSD | 90 | 34.4% | +0.208R | +0.015R | +0.193R | +1.57 | 2/3 (-0.23/+0.01/+0.55) | fail |
+| NASDAQ | 1 | 0.0% | -1.000R | +0.008R | -1.008R | n/a | 0/3 (n/a/n/a/-1.01) | fail |
+| BTCUSD | 22 | 45.5% | +0.306R | +0.043R | +0.263R | +1.15 | 2/3 (+0.16/-0.30/+0.75) | fail |
+| EURUSD | 86 | 31.4% | +0.039R | +0.101R | -0.062R | -0.52 | 1/3 (-0.07/+0.09/-0.22) | fail |
+| GBPUSD | 102 | 34.3% | +0.186R | +0.085R | +0.101R | +0.88 | 3/3 (+0.02/+0.24/+0.08) | fail |
+| USDJPY | 88 | 27.3% | -0.151R | +0.079R | -0.230R | -1.97 | 0/3 (-0.09/-0.47/-0.22) | fail |
+| AUDUSD | 85 | 32.9% | +0.047R | +0.137R | -0.090R | -0.73 | 1/3 (+0.00/-0.17/-0.06) | fail |
+| USDCAD | 74 | 31.1% | +0.059R | +0.133R | -0.074R | -0.59 | 2/3 (+0.06/-0.51/+0.19) | fail |
+| USDCHF | 77 | 28.6% | +0.047R | +0.141R | -0.094R | -0.78 | 1/3 (-0.19/-0.16/+0.07) | fail |
+| AUDJPY | 82 | 39.0% | +0.136R | +0.112R | +0.024R | +0.18 | 1/3 (-0.13/+0.36/-0.12) | fail |
+| NZDJPY | 104 | 35.6% | +0.091R | +0.131R | -0.040R | -0.35 | 2/3 (-0.26/+0.02/+0.21) | fail |
+
+### g1: f5 on Exness Standard
+
+| Market | n | Win rate | Gross R/trade | Cost R/trade | Net R/trade | t-stat | Blocks positive | Result |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| XAUUSD | 88 | 35.2% | +0.224R | +0.011R | +0.213R | +1.71 | 2/3 (-0.23/+0.04/+0.56) | fail |
+| NASDAQ | 1 | 0.0% | -1.000R | +0.008R | -1.008R | n/a | 0/3 (n/a/n/a/-1.01) | fail |
+| BTCUSD | 22 | 45.5% | +0.306R | +0.011R | +0.295R | +1.28 | 2/3 (+0.19/-0.27/+0.78) | fail |
+| EURUSD | 86 | 31.4% | +0.039R | +0.068R | -0.029R | -0.24 | 1/3 (-0.04/+0.13/-0.18) | fail |
+| GBPUSD | 102 | 34.3% | +0.186R | +0.061R | +0.125R | +1.10 | 3/3 (+0.04/+0.27/+0.11) | fail |
+| USDJPY | 88 | 27.3% | -0.151R | +0.062R | -0.213R | -1.83 | 0/3 (-0.08/-0.45/-0.20) | fail |
+| AUDUSD | 85 | 32.9% | +0.047R | +0.077R | -0.030R | -0.24 | 2/3 (+0.05/-0.10/+0.00) | fail |
+| USDCAD | 74 | 31.1% | +0.059R | +0.119R | -0.060R | -0.48 | 2/3 (+0.07/-0.49/+0.20) | fail |
+| USDCHF | 76 | 27.6% | +0.022R | +0.103R | -0.081R | -0.68 | 1/3 (-0.23/-0.12/+0.11) | fail |
+| AUDJPY | 82 | 39.0% | +0.136R | +0.062R | +0.074R | +0.57 | 1/3 (-0.09/+0.42/-0.06) | fail |
+| NZDJPY | 104 | 35.6% | +0.092R | +0.157R | -0.065R | -0.57 | 1/3 (-0.29/-0.01/+0.19) | fail |
+
+### g2: f5 on JustMarkets Standard
+
+| Market | n | Win rate | Gross R/trade | Cost R/trade | Net R/trade | t-stat | Blocks positive | Result |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| XAUUSD | 88 | 35.2% | +0.224R | +0.015R | +0.209R | +1.68 | 2/3 (-0.24/+0.04/+0.55) | fail |
+| NASDAQ | 1 | 0.0% | -1.000R | +0.008R | -1.008R | n/a | 0/3 (n/a/n/a/-1.01) | fail |
+| BTCUSD | 22 | 45.5% | +0.306R | +0.011R | +0.295R | +1.28 | 2/3 (+0.19/-0.27/+0.78) | fail |
+| EURUSD | 86 | 31.4% | +0.039R | +0.068R | -0.029R | -0.24 | 1/3 (-0.04/+0.13/-0.18) | fail |
+| GBPUSD | 102 | 34.3% | +0.186R | +0.067R | +0.119R | +1.05 | 3/3 (+0.03/+0.27/+0.10) | fail |
+| USDJPY | 88 | 27.3% | -0.151R | +0.079R | -0.230R | -1.97 | 0/3 (-0.09/-0.47/-0.22) | fail |
+| AUDUSD | 85 | 32.9% | +0.047R | +0.077R | -0.030R | -0.24 | 2/3 (+0.05/-0.10/+0.00) | fail |
+| USDCAD | 74 | 31.1% | +0.059R | +0.111R | -0.052R | -0.42 | 2/3 (+0.08/-0.48/+0.21) | fail |
+| USDCHF | 76 | 27.6% | +0.022R | +0.111R | -0.089R | -0.74 | 1/3 (-0.24/-0.13/+0.10) | fail |
+| AUDJPY | 82 | 39.0% | +0.136R | +0.062R | +0.074R | +0.57 | 1/3 (-0.09/+0.42/-0.06) | fail |
+| NZDJPY | 104 | 35.6% | +0.092R | +0.157R | -0.065R | -0.57 | 1/3 (-0.29/-0.01/+0.19) | fail |
+
+### g3: f5 on Exness Raw Spread
+
+| Market | n | Win rate | Gross R/trade | Cost R/trade | Net R/trade | t-stat | Blocks positive | Result |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| XAUUSD | 88 | 35.2% | +0.224R | +0.009R | +0.215R | +1.73 | 2/3 (-0.23/+0.04/+0.56) | fail |
+| NASDAQ | 1 | 0.0% | -1.000R | +0.005R | -1.005R | n/a | 0/3 (n/a/n/a/-1.00) | fail |
+| BTCUSD | 22 | 45.5% | +0.306R | +0.013R | +0.293R | +1.28 | 2/3 (+0.19/-0.27/+0.78) | fail |
+| EURUSD | 86 | 31.4% | +0.039R | +0.065R | -0.026R | -0.22 | 1/3 (-0.04/+0.13/-0.18) | fail |
+| GBPUSD | 102 | 34.3% | +0.186R | +0.054R | +0.132R | +1.17 | 3/3 (+0.04/+0.28/+0.11) | fail |
+| USDJPY | 88 | 27.3% | -0.151R | +0.065R | -0.216R | -1.87 | 0/3 (-0.08/-0.45/-0.20) | fail |
+| AUDUSD | 85 | 32.9% | +0.047R | +0.079R | -0.032R | -0.26 | 1/3 (+0.05/-0.10/+0.00) | fail |
+| USDCAD | 74 | 31.1% | +0.059R | +0.131R | -0.072R | -0.58 | 2/3 (+0.07/-0.50/+0.18) | fail |
+| USDCHF | 76 | 27.6% | +0.022R | +0.089R | -0.067R | -0.57 | 1/3 (-0.22/-0.11/+0.12) | fail |
+| AUDJPY | 82 | 39.0% | +0.136R | +0.114R | +0.022R | +0.17 | 1/3 (-0.13/+0.35/-0.11) | fail |
+| NZDJPY | 104 | 35.6% | +0.092R | +0.155R | -0.063R | -0.56 | 1/3 (-0.28/-0.01/+0.19) | fail |
