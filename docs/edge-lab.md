@@ -1014,4 +1014,69 @@ No other filter is added: no zone, no breakout, no volatility or session filter.
 
 ### Results
 
-(pending — this section is filled after the run)
+Run with `scripts/trend-lab-r8.js` on the same Yahoo daily data as Round 6 (13 markets, 2,509-3,646 daily bars each, 2016-12-16 → 2026-12-09; hold-out cut 2026-12-10). **56 cells measured (52 per-market + 4 pooled), 0 passed the gate.** Both variants fail the pooled net and t-stat bars. Nothing live changed, the GBPUSD-only edge and the live rule stay as they are, and BTCUSD d3 stays unpromoted.
+
+#### Pooled test (the only gate that counts)
+
+| Variant | Profile | Trades | Win rate | Gross R/trade | Cost R/trade | Net R/trade | t-stat | Blocks positive | Result |
+|---|---|---:|---:|---:|---:|---:|---:|---|---|
+| t1 SMA200 | Exness Standard | 1578 | 40.9% | +0.031R | 0.0094R | +0.021R | 0.79 | 2/3 (-0.019/+0.015/+0.067) | fail: net, t-stat |
+| t1 SMA200 | JustMarkets Standard | 1578 | 40.9% | +0.031R | 0.0118R | +0.019R | 0.70 | 2/3 (-0.023/+0.013/+0.066) | fail: net, t-stat |
+| t2 12-month | Exness Standard | 1583 | 41.8% | +0.055R | 0.0093R | +0.046R | 1.68 | 3/3 (+0.050/+0.042/+0.045) | fail: net, t-stat |
+| t2 12-month | JustMarkets Standard | 1583 | 41.9% | +0.055R | 0.0117R | +0.043R | 1.59 | 3/3 (+0.047/+0.040/+0.044) | fail: net, t-stat |
+
+Each pooled block holds about 526-528 trades. The pooled trade count clears 100 easily, and the blocks are positive for t2 and 2/3 for t1. The failure is the edge itself: pooled net is +0.019R to +0.046R, well below the +0.08R bar, and t is 0.70 to 1.68, below 2.0. Costs are only about 0.009-0.012R per trade, so the problem is the gross edge, not broker costs.
+
+#### Per-market numbers (informational only; not the gate)
+
+Exness Standard net shown with its t-stat; JustMarkets Standard net and t-stat in the last column. Win rate is the Exness figure; it can differ by 0.1-0.9 points on JustMarkets when costs flip a tiny trade across zero.
+
+**t1 — 200-day trend**
+
+| Market | Trades | Win rate | Gross R/trade | Exness net | Exness t | JustMarkets net | JustMarkets t |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| XAUUSD | 125 | 45.6% | +0.190R | +0.185R | 1.81 | +0.183R | 1.78 |
+| XAGUSD | 158 | 37.3% | +0.099R | +0.074R | 0.72 | +0.053R | 0.52 |
+| EURUSD | 105 | 43.8% | +0.114R | +0.108R | 1.04 | +0.108R | 1.04 |
+| GBPUSD | 109 | 39.4% | -0.050R | -0.055R | -0.55 | -0.055R | -0.56 |
+| USDJPY | 109 | 37.6% | -0.028R | -0.034R | -0.35 | -0.036R | -0.37 |
+| AUDUSD | 108 | 39.8% | -0.070R | -0.078R | -0.78 | -0.078R | -0.78 |
+| USDCAD | 112 | 34.8% | -0.148R | -0.159R | -1.74 | -0.158R | -1.73 |
+| USDCHF | 110 | 38.2% | -0.107R | -0.117R | -1.20 | -0.118R | -1.21 |
+| NZDJPY | 112 | 43.8% | +0.056R | +0.041R | 0.42 | +0.041R | 0.42 |
+| AUDJPY | 112 | 45.5% | +0.030R | +0.024R | 0.23 | +0.024R | 0.23 |
+| EURJPY | 108 | 43.5% | +0.048R | +0.040R | 0.42 | +0.040R | 0.42 |
+| GBPJPY | 119 | 41.2% | -0.033R | -0.040R | -0.43 | -0.040R | -0.43 |
+| BTCUSD | 191 | 41.9% | +0.161R | +0.155R | 1.89 | +0.155R | 1.89 |
+
+**t2 — 12-month momentum**
+
+| Market | Trades | Win rate | Gross R/trade | Exness net | Exness t | JustMarkets net | JustMarkets t |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| XAUUSD | 123 | 48.8% | +0.264R | +0.258R | 2.45 | +0.256R | 2.43 |
+| XAGUSD | 159 | 40.3% | +0.159R | +0.135R | 1.33 | +0.115R | 1.14 |
+| EURUSD | 112 | 45.5% | -0.015R | -0.021R | -0.22 | -0.021R | -0.22 |
+| GBPUSD | 109 | 33.9% | -0.115R | -0.120R | -1.24 | -0.121R | -1.25 |
+| USDJPY | 113 | 43.4% | +0.106R | +0.099R | 0.95 | +0.097R | 0.93 |
+| AUDUSD | 111 | 42.3% | +0.002R | -0.006R | -0.05 | -0.006R | -0.05 |
+| USDCAD | 112 | 37.5% | -0.007R | -0.017R | -0.18 | -0.016R | -0.17 |
+| USDCHF | 105 | 38.1% | -0.063R | -0.073R | -0.73 | -0.074R | -0.74 |
+| NZDJPY | 110 | 45.5% | +0.087R | +0.072R | 0.75 | +0.072R | 0.75 |
+| AUDJPY | 110 | 44.5% | -0.014R | -0.020R | -0.21 | -0.020R | -0.21 |
+| EURJPY | 111 | 39.6% | +0.028R | +0.021R | 0.21 | +0.021R | 0.21 |
+| GBPJPY | 115 | 42.6% | +0.006R | -0.001R | -0.01 | -0.001R | -0.01 |
+| BTCUSD | 193 | 41.5% | +0.140R | +0.134R | 1.61 | +0.134R | 1.61 |
+
+Note: XAUUSD with t2 (12-month momentum) is the only single-market row that clears the trade, net and t bars on both profiles (123 trades, +0.256R net or better, t 2.43-2.45). It is reported for information only: the pre-registered gate is pooled, and no per-market block check was run. It is not a pass and not a live candidate without its own pre-registered test.
+
+### False-discovery count
+
+Round 8 adds **56 measured cells**: 52 per-market cells (2 variants × 13 markets × 2 profiles) plus 4 pooled cells (2 variants × 2 profiles). In variant/rule rows that is **2 new rows**; the cumulative edge-lab total rises from 46 to **48 rows** and from 424 to **480 measured cells**. Every cell is counted, pass or fail.
+
+### What this says
+
+- **This idea failed too.** Pooled daily time-series momentum has a small positive gross edge (+0.031R for t1, +0.055R for t2) that is too small to clear the +0.08R net bar, and its t-stat (0.70-1.68) is below 2.0. Both pre-registered variants fail on both broker profiles.
+- **Costs are not the issue.** Broker costs are about 0.01R per trade, and pooled net drops only 0.002-0.004R between Exness and JustMarkets.
+- **No live change.** The GBPUSD live rule stays as it is. BTCUSD d3 stays unpromoted. The sealed hold-out is untouched.
+- **False-discovery risk:** this is row 47-48 of 48. Even a pass would have been a weak signal on its own.
+- For Youssef to decide: whether to stop daily time-series momentum here, or approve one new pre-registered test of the single XAUUSD t2 observation (with its own block check and out-of-sample split) or a different data set. No product code was changed in this round.
