@@ -1148,3 +1148,38 @@ Round 9 adds **6 measured cells**: 2 full-sample gate cells (1 variant × 1 mark
 - **Selection bias is real.** XAUUSD t2 was picked as the best single-market row among 52 per-market cells after 480 cells were already tested. This pass is weak evidence on its own. It is a research result only.
 - **No live change.** The GBPUSD live rule stays as it is. BTCUSD d3 stays unpromoted. The sealed hold-out is untouched. No new variant was started.
 - For Youssef to decide: whether to test XAUUSD t2 on fresh out-of-sample data (for example after the sealed hold-out ends, or on a longer independent XAUUSD history), or stop the daily momentum family here. No product code was changed in this round.
+
+---
+
+## Round 10 (16 December 2026) — pre-registered confirmation of XAUUSD t2 on earlier gold data
+
+### Pre-registration (written before the fetch and before any result)
+
+This round is **confirmation data for a rule that already passed in-sample** in Round 9, not a new idea. The same XAUUSD t2 rule is tested on earlier Yahoo gold daily bars that were not used in Rounds 6-9 (strictly before 2016-12-16). No new variant, no rule change, no other market. The bar stays exactly the same: same gate, same two cost profiles, same resolver. Nothing live changes even on a pass. The live rule and GBPUSD-only edge stay as they are. BTCUSD d3 stays unpromoted. The sealed hold-out (2026-12-10 to 2027-01-09) is untouched.
+
+**Count as confirmation, not a new idea.** Edge-lab stays at 51 idea rows and 486 idea-test cells. This round measures **6 confirmation cells** for the existing XAUUSD t2 rule and does not add a new idea row. No other test is run.
+
+**Data.** Yahoo Finance daily bars for XAUUSD (`GC=F`), the same series type as Rounds 6-9, with the earliest range Yahoo gives: `interval=1d`, `range=max`. Only bars stamped strictly before **2016-12-16T00:00:00Z** are kept. No bar from 2016-12-16 onward is read or mixed in (and the hold-out is far later in any case). Same cleaning as Round 6: 23:00 UTC bars moved to 00:00 UTC the next day, close/open widening for tiny high/low glitches, duplicate timestamps dropped.
+
+Quality checks before the test: bars, first/last date, span in years, duplicates, weekend bars, OHLC fixes, zero-range bars, missing weekdays, median/max gap, largest daily move and spike count. **Stop and report plainly, without testing or substituting another market, if** the series has zero usable bars, fewer than 1,000 daily bars or under 5 years of span (too short), median gap above 4 calendar days (not a daily series), or more than 5% zero-range bars. If the data is usable, the test runs.
+
+**Fixed rule (same as Round 9, unchanged).**
+
+- **Signal:** at the close of bar `i`, buy when close `i` > close `i-252`; sell when close `i` < close `i-252`; no signal when equal.
+- **Warm-up:** 252 daily bars; first signal bar is index 252.
+- **Entry:** at the **open of the next daily bar** (`i+1`). No same-bar fill.
+- **Stop:** entry minus (buy) or plus (sell) **2.5 × ATR(14, Wilder)** measured at signal bar `i`; fixed at entry.
+- **Target:** **2R** from the actual entry open.
+- **Max hold:** **30 daily bars**, entry bar = bar 1. Exit at the close of bar 30 if neither stop nor target hits. A signal is skipped unless all 30 bars exist in the earlier series.
+- **Resolver:** existing `strategies.resolve` stop ladder and fills apply (stop before target on the same bar, gap fills at the open, stop moves to break-even at +1R and trails). One position at a time; after exit on bar `j`, next signal check starts at bar `j+1`.
+- **Costs:** Exness Standard and JustMarkets Standard only; no VCG.
+
+**Gate (unchanged).** At least 100 trades, net above **+0.08R per trade**, t-stat **≥ 2.0**, and at least **2 of 3** chronological blocks positive, on **both** cost profiles. Blocks are 3 equal-count slices of the XAUUSD trades sorted by entry time (`floor(n/3)` and `floor(2n/3)` boundaries); a block is positive when its mean net R is above 0.
+
+**Early/late split of the earlier period.** Split the earlier XAUUSD history in half by time at the midpoint between its first and last bar. Each half is tested as its own walk with its own 252-bar warm-up, same rule, resolver, costs and gate, and both profiles are reported.
+
+**Cells fixed before running.** 1 variant × 1 market × 2 profiles = **2 full earlier-period gate cells**, plus 2 split halves × 2 profiles = **4 split cells**, for **6 confirmation cells**. No other test is run.
+
+### Results
+
+(pending — this section is filled after the run)
