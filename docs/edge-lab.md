@@ -1284,4 +1284,55 @@ This round keeps the Round 10 rule and the Round 11 fetch exactly as written. On
 
 ### Results
 
-(pending — this section is filled after the run)
+Run with `scripts/trend-lab-r12.js`. The filtered earlier series **passed the quality bar**. The test ran on 6 confirmation cells and **failed the gate on both profiles** (t-stat below 2.0).
+
+#### Data and quality (Yahoo `GC=F`, COMEX gold futures, not spot)
+
+| Check | Value |
+|---|---:|
+| Source / type | Yahoo `GC=F`, COMEX gold futures (continuous front month), not spot |
+| Requested | `interval=1d`, `period1=2005-01-01`, `period2=2016-12-15` |
+| Zero-range bars dropped | 297 |
+| Bars remaining | 2708 |
+| From → To | 2005-01-03 → 2016-12-15 |
+| Span | 11.95 years |
+| Duplicate timestamps | 0 (pass) |
+| Weekend bars | 0 (pass) |
+| Median gap | 1 day (pass) |
+| Max gap | 21 days |
+| OHLC widened | 298 |
+| Missing weekdays | 442 |
+| Largest daily move | 9.4% |
+| Spikes | 3 |
+
+All pre-registered quality stops passed (2,708 bars ≥ 1,000, span 11.95 years ≥ 5, median gap 1 day ≤ 4, 0 duplicates, 0 weekend bars).
+
+#### Full earlier-period gate (XAUUSD t2, gold futures data)
+
+| Profile | Trades | Win rate | Gross R/trade | Cost R/trade | Net R/trade | t-stat | Blocks positive | Result |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| Exness Standard | 151 | 47.7% | +0.193R | 0.0078R | +0.185R | 1.82 | 3/3 (+0.297/+0.241/+0.021) | fail: t-stat 1.82 (needs 2.0) |
+| JustMarkets Standard | 151 | 47.7% | +0.193R | 0.0107R | +0.182R | 1.80 | 3/3 (+0.294/+0.239/+0.018) | fail: t-stat 1.80 (needs 2.0) |
+
+The full earlier period clears trade count (151), net (+0.185R / +0.182R) and blocks (3/3), but **t-stat is below 2.0 on both profiles**. Third block is weak (+0.021R / +0.018R).
+
+#### Early/late split of the earlier period
+
+Midpoint by time: **2010-12-25T05:00Z**. Early = 2005-01-03 → 2010-12-23 (1,235 bars); Late = 2010-12-27 → 2016-12-15 (1,473 bars), each with its own 252-bar warm-up.
+
+| Part | Profile | Dates | Trades | Win rate | Net R/trade | t-stat | Blocks positive | Result |
+|---|---|---|---:|---:|---:|---:|---|---|
+| Early | Exness Standard | 2005-01-03 → 2010-12-23 | 63 | 50.8% | +0.331R | 2.02 | 3/3 (+0.453/+0.036/+0.503) | fail: 63 trades |
+| Early | JustMarkets Standard | 2005-01-03 → 2010-12-23 | 63 | 50.8% | +0.327R | 2.00 | 3/3 (+0.448/+0.033/+0.501) | fail: 63 trades |
+| Late | Exness Standard | 2010-12-27 → 2016-12-15 | 70 | 42.9% | +0.019R | 0.13 | 2/3 (+0.042/-0.048/+0.060) | fail: 70 trades, net, t-stat |
+| Late | JustMarkets Standard | 2010-12-27 → 2016-12-15 | 70 | 42.9% | +0.016R | 0.11 | 2/3 (+0.040/-0.050/+0.057) | fail: 70 trades, net, t-stat |
+
+The early half of the earlier period is positive (63 trades, t 2.02/2.00, 3/3 blocks) but below 100 trades. The late half (2010-2016) is flat: +0.019R / +0.016R, t 0.13/0.11, 2/3 blocks. Both halves fail 100 trades.
+
+### Cell count and what this says
+
+- **6 confirmation cells measured.** Counted only as confirmation; no new idea rows. Edge-lab stays at **51 idea rows and 486 idea-test cells**.
+- **The earlier data does not confirm XAUUSD t2.** On Yahoo `GC=F` gold futures daily bars for 2005-2016, the full period fails the t-stat bar (1.82 Exness, 1.80 JustMarkets) and the late half (2010-2016) is flat. XAUUSD t2 therefore has only the Round 9 in-sample pass, not a second independent period passing.
+- **Series type note:** this confirmation used COMEX gold futures (`GC=F`), not spot XAU/USD. Round 9 used the same futures series, so the comparison is like-for-like.
+- **No live change.** The live rule and GBPUSD-only edge stay as they are. BTCUSD d3 stays unpromoted. The sealed hold-out is untouched. No new variant was started and no product code changed.
+- For Youssef to decide: stop the XAUUSD t2 family here, or allow a different pre-registered test on spot gold data if a reliable earlier source is found. No live promotion.
