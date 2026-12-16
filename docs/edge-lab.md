@@ -1182,4 +1182,35 @@ Quality checks before the test: bars, first/last date, span in years, duplicates
 
 ### Results
 
-(pending — this section is filled after the run)
+**The run stopped at the pre-registered data-quality check. No test was run.**
+
+Yahoo `GC=F` daily with `range=max`, cut strictly before 2016-12-16, returned only **167 bars** from **2000-09-01 → 2016-12-01** (16.25 years). That is about one bar per month, not daily bars. The median gap is **31 calendar days** and the largest gap is **90 days**. The pre-registered stop rules triggered on both counts:
+
+- too short: 167 daily bars (needs 1,000)
+- not a daily series: median gap 31 calendar days (needs ≤ 4)
+
+Full quality readout from the fetch:
+
+| Check | Value |
+|---|---:|
+| Bars (strictly before 2016-12-16) | 167 |
+| From → To | 2000-09-01 → 2016-12-01 |
+| Span | 16.25 years |
+| Duplicate timestamps | 0 |
+| Weekend bars | 27 |
+| OHLC widened | 4 |
+| Zero-range bars | 0 (0%) |
+| Missing weekdays | 4,114 |
+| Median gap | 31 days |
+| Max gap | 90 days |
+| Largest daily change | 18.0% |
+| Spikes | 0 |
+
+Per the pre-registration, I stopped there. I did not substitute another market, another data source, or another fetch method, and I did not run the test on a monthly series.
+
+### Cell count and what this says
+
+- **0 cells measured.** The 6 pre-registered confirmation cells were not run because the earlier data failed the quality check. Edge-lab stays at **51 idea rows and 486 idea-test cells**; no new idea row was added.
+- **XAUUSD t2 is not confirmed on earlier data.** The earlier Yahoo range that the pre-registration fixed (`range=max`) does not give usable daily gold bars before 2016-12-16. This is a data failure, not a failed strategy test. Round 9's full-sample pass remains an in-sample pass only, still weakened by selection bias.
+- **No live change.** The live rule and GBPUSD-only edge stay as they are. BTCUSD d3 stays unpromoted. The sealed hold-out is untouched. No new variant was started and no product code changed.
+- For Youssef to decide: allow a new pre-registered fetch of earlier gold daily data (for example an explicit date-range request or another gold data source), or stop the XAUUSD t2 family here.
