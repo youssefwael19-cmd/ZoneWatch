@@ -1231,4 +1231,35 @@ The Round 10 pre-registration and its stop rule stay **unchanged**: same XAUUSD 
 
 ### Results
 
-(pending — this section is filled after the run)
+**The run stopped at the pre-registered data-quality check again. No test was run.**
+
+Attempt 1 (Yahoo explicit period range, `GC=F`, COMEX gold **futures**, continuous front month, 2005-01-01 → 2016-12-15, interval 1d) returned real daily bars: **3,005 bars** from **2005-01-03 → 2016-12-15** (11.95 years). Snapshot before cleaning: 2005-01-03 → 2016-12-15. It failed one pre-registered quality check: **297 zero-range bars (9.88%)**, above the 5% limit fixed in Round 10. The median gap is 1 day, so it is a daily series, and the bar count is well above 1,000.
+
+| Check | Value |
+|---|---:|
+| Source | Yahoo Finance chart API, `GC=F` (gold futures) |
+| Requested | `interval=1d`, `period1=2005-01-01`, `period2=2016-12-15` |
+| Bars strictly before 2016-12-16 | 3005 |
+| From → To | 2005-01-03 → 2016-12-15 |
+| Span | 11.95 years |
+| Duplicate timestamps | 0 |
+| Weekend bars | 0 |
+| OHLC widened | 298 |
+| Zero-range bars | 297 (9.88%) — **fails ≤ 5%** |
+| Missing weekdays | 147 |
+| Median gap | 1 day |
+| Max gap | 5 days (from 2005-11-23) |
+| Largest daily move | 9.4% (2013-04-15) |
+| Spikes | 3 (2008-09-17, 2009-03-19, 2013-04-15) |
+
+Attempt 2 (the one allowed fallback): Stooq daily **spot** gold `XAUUSD` CSV for the same dates returned **HTTP 403**, so no bars were retrieved. No further source was tried.
+
+Per the pre-registration, I stopped there. I did not relax the 5% zero-range limit and did not run the test on data that failed the bar.
+
+### Cell count and what this says
+
+- **0 cells measured.** The 6 pre-registered confirmation cells were not run. Edge-lab stays at **51 idea rows and 486 idea-test cells**; no new idea row was added.
+- **Earlier confirmation is not possible with free data right now.** Yahoo gives daily gold futures bars for the earlier period but 9.88% of them are zero-range, above the pre-registered 5% limit. The one allowed spot fallback (Stooq) is blocked with HTTP 403. This is a data-quality failure, not a failed strategy test.
+- **XAUUSD t2 remains only an in-sample Round 9 pass**, still weakened by selection bias. It has no earlier-period confirmation.
+- **No live change.** The live rule and GBPUSD-only edge stay as they are. BTCUSD d3 stays unpromoted. The sealed hold-out is untouched. No new variant was started and no product code changed.
+- For Youssef to decide: allow a different pre-registered quality rule for zero-range gold futures bars (for example treat them as exchange holidays/no-trade days and drop them, with the exact rule fixed first), or find a paid/reliable earlier daily spot gold source, or stop the XAUUSD t2 family here.
