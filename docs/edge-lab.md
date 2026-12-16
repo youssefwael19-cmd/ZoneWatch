@@ -1080,3 +1080,38 @@ Round 8 adds **56 measured cells**: 52 per-market cells (2 variants × 13 market
 - **No live change.** The GBPUSD live rule stays as it is. BTCUSD d3 stays unpromoted. The sealed hold-out is untouched.
 - **False-discovery risk:** this is row 47-48 of 48. Even a pass would have been a weak signal on its own.
 - For Youssef to decide: whether to stop daily time-series momentum here, or approve one new pre-registered test of the single XAUUSD t2 observation (with its own block check and out-of-sample split) or a different data set. No product code was changed in this round.
+
+---
+
+## Round 9 (16 December 2026) — pre-registered XAUUSD t2 momentum confirmation test
+
+### Pre-registration (written before the run)
+
+This round tests one lead only: **XAUUSD with the t2 12-month momentum rule**, reported in Round 8 as informational. It is the only variant and the only market in this round. No other market, variant or split is run. The gate, both broker cost profiles, the sealed hold-out and the live rule stay unchanged. Nothing live changes even on a pass. BTCUSD d3 stays unpromoted.
+
+**Selection-bias warning.** XAUUSD t2 was picked because it was the best single-market row among the 52 per-market cells in Round 8, after 480 cells had already been tested across Rounds 5-8. That makes it a selected lead, not a pre-specified idea. A pass here is weak evidence on its own and cannot justify a live change without independent confirmation on new data.
+
+**Data.** The same Yahoo Finance daily bars as Round 8: XAUUSD (`GC=F`), 10 years, 2016-12-16 → 2026-12-09, same cleaning (23:00 UTC bars moved to the next day, tiny OHLC glitches widened, no bar removed). The sealed hold-out cut is 2026-12-10 00:00 UTC; no bar at or after that time is read.
+
+**Fixed variant (t2 on XAUUSD only).**
+
+- **Signal:** at the close of bar `i`, buy when close `i` > close `i-252`; sell when close `i` < close `i-252`; no signal when equal. (252 daily bars is about 12 months.)
+- **Warm-up:** 252 daily bars. First signal bar is index 252.
+- **Entry:** at the **open of the next daily bar** (`i+1`). No same-bar fill.
+- **Stop:** entry minus (buy) or plus (sell) **2.5 × ATR(14, Wilder)** measured at signal bar `i`; fixed at entry.
+- **Target:** **2R** from the actual entry open.
+- **Max hold:** **30 daily bars**, entry bar = bar 1. Exit at the close of bar 30 if neither stop nor target hits. A signal is skipped unless all 30 bars exist before the hold-out cut.
+- **Resolver:** existing `strategies.resolve` stop ladder and fills apply (stop before target on the same bar, gap fills at the open, stop moves to break-even at +1R and trails). One position at a time; after exit on bar `j`, next signal check starts at bar `j+1`.
+- **Costs:** Exness Standard and JustMarkets Standard only; no VCG.
+
+**Gate (unchanged).** At least 100 trades, net above **+0.08R per trade**, t-stat **≥ 2.0**, and at least **2 of 3** chronological blocks positive, on **both** cost profiles. If XAUUSD t2 fails any gate item, the daily momentum family is finished and no new variant is started.
+
+**Own block check on XAUUSD.** Pool all XAUUSD trades for the variant and profile, sort by entry time, and split into 3 chronological blocks of equal count: boundaries at `floor(n/3)` and `floor(2n/3)`. A block is positive when its mean net R is above 0. The full XAUUSD series is checked this way.
+
+**Out-of-sample split.** Split the XAUUSD daily history in half by time: the midpoint is the timestamp halfway between the first and last bar; bars before it are **Early**, bars at or after it are **Late**. Each half is tested as its own walk with its own 252-bar warm-up, the same t2 rule, resolver, costs and gate. Both halves are reported for both profiles. If the late half shows no edge, then a full-sample pass is **not confirmed**, and it is not promoted.
+
+**Cells fixed before running.** 1 variant × 1 market × 2 profiles = **2 full-sample gate cells**, plus 2 split halves × 2 profiles = **4 split cells**, for **6 new measured cells**. Counted as **3 new rows** (the full-sample row plus the 2 split rows); the cumulative edge-lab total rises from 48 to **51 rows** (480 → **486 cells**). No other test is run.
+
+### Results
+
+(pending — this section is filled after the run)
