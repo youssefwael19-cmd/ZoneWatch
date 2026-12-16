@@ -1214,3 +1214,21 @@ Per the pre-registration, I stopped there. I did not substitute another market, 
 - **XAUUSD t2 is not confirmed on earlier data.** The earlier Yahoo range that the pre-registration fixed (`range=max`) does not give usable daily gold bars before 2016-12-16. This is a data failure, not a failed strategy test. Round 9's full-sample pass remains an in-sample pass only, still weakened by selection bias.
 - **No live change.** The live rule and GBPUSD-only edge stay as they are. BTCUSD d3 stays unpromoted. The sealed hold-out is untouched. No new variant was started and no product code changed.
 - For Youssef to decide: allow a new pre-registered fetch of earlier gold daily data (for example an explicit date-range request or another gold data source), or stop the XAUUSD t2 family here.
+
+---
+
+## Round 11 (16 December 2026) — XAUUSD t2 confirmation on explicit earlier Yahoo range
+
+### Pre-registration addendum (written before the fetch)
+
+The Round 10 pre-registration and its stop rule stay **unchanged**: same XAUUSD t2 rule, same 6 confirmation cells, same quality bar (at least 1,000 daily bars strictly before 2016-12-16, median gap 4 calendar days or less, plus the other Round 10 checks). This round only fixes the data fetch after Round 10's `range=max` returned 167 monthly-spaced bars.
+
+**Fetch attempt 1 (primary).** Yahoo chart API for the same gold series `GC=F`, explicit date range: `interval=1d`, `period1=2005-01-01T00:00:00Z`, `period2=2016-12-15T23:59:59Z`. Only bars stamped strictly before 2016-12-16T00:00:00Z are kept; no bar from 2016-12-16 onward is read or mixed in. Same cleaning as Round 6/10. Record the source type: Yahoo `GC=F` is COMEX gold **futures** (continuous front month), not spot XAU/USD.
+
+**Fetch attempt 2 (only if attempt 1 still fails the quality bar).** One other free daily gold source for the same dates: Stooq daily **spot** gold (`XAUUSD`) CSV. Record the source and quality numbers, and say plainly that it is spot rather than futures. If Stooq is blocked or also fails the quality bar, stop and report that earlier confirmation is not possible with free data right now. No further source is tried.
+
+**After data passes the quality bar.** Run the exact pre-registered Round 10 XAUUSD t2 test with the same gate and both cost profiles (Exness Standard and JustMarkets standard, no VCG): 2 full earlier-period cells plus 4 early/late split cells = 6 confirmation cells. Count only these confirmation cells; no new idea rows. Edge-lab stays at 51 idea rows and 486 idea-test cells. Nothing live changes; the sealed hold-out is untouched; BTCUSD d3 stays unpromoted.
+
+### Results
+
+(pending — this section is filled after the run)
