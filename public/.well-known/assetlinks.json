@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.zonewatch.app",
+      "sha256_cert_fingerprints": [
+        "BA:D0:E0:14:04:A9:C7:18:CE:19:24:0A:77:13:84:5E:E8:52:3A:EB:0A:FB:32:FD:13:0E:5A:AB:13:07:D5:A0"
+      ]
+    }
+  }
+]

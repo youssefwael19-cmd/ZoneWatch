@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Zone Watch feature graphic 1024x500</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;width:1024px;height:500px;overflow:hidden;background:#071110}
+  .art{
+    position:relative;width:1024px;height:500px;
+    font-family:"Manrope",sans-serif;color:#e9f1ee;
+    background:
+      radial-gradient(620px 420px at 18% 8%, rgba(95,200,196,.20), transparent 64%),
+      radial-gradient(520px 360px at 96% 100%, rgba(232,180,92,.10), transparent 66%),
+      linear-gradient(135deg,#0a1a19 0%, #071110 55%, #06100f 100%);
+  }
+  .grid{position:absolute;inset:0;opacity:.5;
+    background-image:linear-gradient(rgba(190,222,214,.05) 1px, transparent 1px),linear-gradient(90deg, rgba(190,222,214,.05) 1px, transparent 1px);
+    background-size:40px 40px;
+    -webkit-mask-image:radial-gradient(ellipse at 60% 40%, #000 30%, transparent 82%);
+    mask-image:radial-gradient(ellipse at 60% 40%, #000 30%, transparent 82%);
+  }
+  .chart{position:absolute;right:-10px;top:0;width:560px;height:500px}
+  .left{position:absolute;left:62px;top:0;height:500px;display:flex;flex-direction:column;justify-content:center;max-width:520px}
+  .brand{display:flex;align-items:center;gap:18px;margin-bottom:22px}
+  .mark{width:82px;height:82px;border-radius:22px;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(160deg,#163331,#0b1c1b 60%,#071110);
+    box-shadow:0 0 0 1px rgba(95,200,196,.30) inset, 0 18px 40px -18px rgba(0,0,0,.9), 0 0 46px -12px rgba(95,200,196,.35);
+  }
+  .mark img{width:60px;height:60px;display:block}
+  h1{font-family:"Space Grotesk",sans-serif;font-size:68px;line-height:.98;letter-spacing:-.035em;font-weight:700;margin:0;color:#f4fbf8}
+  .sub{font-family:"Space Grotesk",sans-serif;font-size:25px;line-height:1.28;font-weight:500;letter-spacing:-.015em;color:#bcd2cc;margin:20px 0 0;max-width:470px}
+  .sub b{color:#7fd6d1;font-weight:600}
+  .chips{display:flex;gap:10px;margin-top:24px}
+  .chip{font-size:14px;font-weight:700;letter-spacing:.02em;padding:8px 14px;border-radius:99px;border:1px solid rgba(190,222,214,.20);background:rgba(13,26,25,.72);color:#d7e6e1}
+  .chip.teal{border-color:rgba(95,200,196,.45);color:#9fe2de;background:rgba(95,200,196,.10)}
+  .chip.gold{border-color:rgba(232,180,92,.42);color:#f0c679;background:rgba(232,180,92,.08)}
+  .foot{margin-top:26px;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#8ca39d}
+  .foot span{color:#e8b45c}
+</style>
+</head>
+<body>
+<div class="art">
+  <div class="grid"></div>
+  <svg class="chart" viewBox="0 0 560 500" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="supply" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#e8b45c" stop-opacity=".0"/>
+        <stop offset=".35" stop-color="#f08a7a" stop-opacity=".20"/>
+        <stop offset="1" stop-color="#f08a7a" stop-opacity=".10"/>
+      </linearGradient>
+      <linearGradient id="demand" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#5fc8c4" stop-opacity="0"/>
+        <stop offset=".35" stop-color="#5fc8c4" stop-opacity=".20"/>
+        <stop offset="1" stop-color="#5fc8c4" stop-opacity=".10"/>
+      </linearGradient>
+      <linearGradient id="fadeRight" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+        <stop offset=".5" stop-color="#fff" stop-opacity="1"/>
+      </linearGradient>
+      <mask id="chartMask"><rect width="560" height="500" fill="url(#fadeRight)"/></mask>
+    </defs>
+    <g mask="url(#chartMask)">
+      <!-- supply zone -->
+      <rect x="60" y="96" width="500" height="58" rx="6" fill="url(#supply)"/>
+      <line x1="60" y1="96" x2="560" y2="96" stroke="#f08a7a" stroke-opacity=".55" stroke-dasharray="6 6"/>
+      <line x1="60" y1="154" x2="560" y2="154" stroke="#f08a7a" stroke-opacity=".55" stroke-dasharray="6 6"/>
+      <!-- demand zone -->
+      <rect x="60" y="356" width="500" height="62" rx="6" fill="url(#demand)"/>
+      <line x1="60" y1="356" x2="560" y2="356" stroke="#5fc8c4" stroke-opacity=".65" stroke-dasharray="6 6"/>
+      <line x1="60" y1="418" x2="560" y2="418" stroke="#5fc8c4" stroke-opacity=".65" stroke-dasharray="6 6"/>
+      <!-- candles -->
+      <g stroke-width="2">
+        <line x1="112" y1="188" x2="112" y2="270" stroke="#9db7b1"/><rect x="104" y="204" width="16" height="46" rx="2" fill="#9db7b1"/>
+        <line x1="148" y1="176" x2="148" y2="244" stroke="#e9f1ee"/><rect x="140" y="192" width="16" height="40" rx="2" fill="#e9f1ee"/>
+        <line x1="184" y1="204" x2="184" y2="330" stroke="#f08a7a"/><rect x="176" y="222" width="16" height="90" rx="2" fill="#f08a7a"/>
+        <line x1="220" y1="268" x2="220" y2="366" stroke="#f08a7a"/><rect x="212" y="286" width="16" height="64" rx="2" fill="#f08a7a"/>
+        <line x1="256" y1="318" x2="256" y2="398" stroke="#5fc8c4"/><rect x="248" y="332" width="16" height="50" rx="2" fill="#5fc8c4"/>
+        <line x1="292" y1="270" x2="292" y2="376" stroke="#5fc8c4"/><rect x="284" y="292" width="16" height="68" rx="2" fill="#5fc8c4"/>
+        <line x1="328" y1="236" x2="328" y2="340" stroke="#e9f1ee"/><rect x="320" y="254" width="16" height="68" rx="2" fill="#e9f1ee"/>
+        <line x1="364" y1="212" x2="364" y2="316" stroke="#e9f1ee"/><rect x="356" y="228" width="16" height="72" rx="2" fill="#e9f1ee"/>
+        <line x1="400" y1="176" x2="400" y2="284" stroke="#5fc8c4"/><rect x="392" y="194" width="16" height="74" rx="2" fill="#5fc8c4"/>
+        <line x1="436" y1="150" x2="436" y2="248" stroke="#e9f1ee"/><rect x="428" y="166" width="16" height="66" rx="2" fill="#e9f1ee"/>
+        <line x1="472" y1="122" x2="472" y2="222" stroke="#e9f1ee"/><rect x="464" y="140" width="16" height="64" rx="2" fill="#e9f1ee"/>
+        <line x1="508" y1="104" x2="508" y2="196" stroke="#5fc8c4"/><rect x="500" y="122" width="16" height="58" rx="2" fill="#5fc8c4"/>
+      </g>
+      <!-- price path -->
+      <path d="M96 268 C 150 240, 170 210, 204 262 S 250 380, 280 344 S 330 300, 352 262 S 410 190, 444 182 S 486 144, 524 128" stroke="#ffffff" stroke-opacity=".22" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <!-- pulse dot at price -->
+      <circle cx="524" cy="128" r="6" fill="#5fc8c4"/>
+      <circle cx="524" cy="128" r="15" stroke="#5fc8c4" stroke-opacity=".45" stroke-width="2"/>
+    </g>
+  </svg>
+  <div class="left">
+    <div class="brand">
+      <div class="mark"><img src="__LOGO__" alt="" /></div>
+      <h1>Zone Watch</h1>
+    </div>
+    <p class="sub">Supply and demand <b>zones</b> and a <b>paper trading</b> desk for gold, forex and crypto.</p>
+    <div class="chips">
+      <span class="chip gold">Gold</span>
+      <span class="chip">Forex</span>
+      <span class="chip">Crypto</span>
+      <span class="chip teal">Paper money only</span>
+    </div>
+    <div class="foot">Learning tool <span>·</span> Not financial advice</div>
+  </div>
+</div>
+</body>
+</html>

@@ -305,6 +305,49 @@ app.use((req, res, next) => {
   });
 });
 
+// Android Trusted Web Activity link: /.well-known/assetlinks.json lets the
+// Play Store app open zonewatch.productecho.com without a browser bar.
+// It is served only when a real SHA-256 signing fingerprint is known, from
+// ANDROID_SHA256_CERT_FINGERPRINT (upload key), ANDROID_SHA256_CERT_FINGERPRINT_PLAY
+// (Play App Signing key, added after the first upload) or a committed
+// public/.well-known/assetlinks.json with the same shape.
+const ANDROID_PACKAGE = "com.zonewatch.app";
+const SHA256_FINGERPRINT = /^([0-9A-Fa-f]{2}:){31}[0-9A-Fa-f]{2}$/;
+app.get("/.well-known/assetlinks.json", (_req, res) => {
+  const fps = [
+    process.env.ANDROID_SHA256_CERT_FINGERPRINT,
+    process.env.ANDROID_SHA256_CERT_FINGERPRINT_PLAY,
+  ]
+    .map((v) => (typeof v === "string" ? v.trim() : ""))
+    .filter((v) => SHA256_FINGERPRINT.test(v))
+    .map((v) => v.toUpperCase());
+  if (!fps.length) {
+    try {
+      const saved = JSON.parse(
+        fs.readFileSync(path.join(__dirname, "..", "public", ".well-known", "assetlinks.json"), "utf8")
+      );
+      for (const item of Array.isArray(saved) ? saved : []) {
+        const t = item && item.target;
+        if (!t || t.package_name !== ANDROID_PACKAGE) continue;
+        for (const fp of Array.isArray(t.sha256_cert_fingerprints) ? t.sha256_cert_fingerprints : []) {
+          if (typeof fp === "string" && SHA256_FINGERPRINT.test(fp.trim())) fps.push(fp.trim().toUpperCase());
+        }
+      }
+    } catch (e) {}
+  }
+  if (!fps.length) return res.status(404).json({ ok: false, error: "asset links not configured yet" });
+  res.set("Cache-Control", "no-cache").json([
+    {
+      relation: ["delegate_permission/common.handle_all_urls"],
+      target: {
+        namespace: "android_app",
+        package_name: ANDROID_PACKAGE,
+        sha256_cert_fingerprints: Array.from(new Set(fps)),
+      },
+    },
+  ]);
+});
+
 // Public pages: the privacy policy lives at /privacy; the app shell stays at /.
 app.get(["/privacy", "/privacy/"], (_req, res) => {
   res.sendFile(path.join(__dirname, "..", "public", "privacy.html"));
