@@ -550,6 +550,13 @@
     .panel h2{font-size:14px}
     header .ghost, header .ghost.tiny{height:30px; padding:0 9px; font-size:11px}
     .quotes{gap:9px}
+    /* Phone quote cards are narrow: keep the feed name whole and the price
+       and unit on one line instead of splitting words or dropping the unit. */
+    .qhead{align-items:flex-start}
+    .qsym{min-width:0}
+    .qsrc{white-space:nowrap; flex:0 0 auto}
+    .qprice{font-size:19px; white-space:nowrap}
+    .qunit{font-size:9.5px; margin-left:4px}
   }
   /* ---------- opening splash ---------- */
   html.zw-loading, html.zw-loading body{overflow:hidden}
