@@ -1861,7 +1861,7 @@
   </section>
 
   <footer class="zw-footer">
-    <p class="zw-risk"><strong>Risk disclaimer.</strong> ZoneWatch is a paper trading and learning tool. It is not financial advice. No profit is promised. Trading real money carries risk of loss. Do not use it as the only reason to trade.</p>
+    <p class="zw-risk"><strong>Risk disclaimer.</strong> Zone Watch is a paper trading and learning tool. It is not financial advice. No profit is promised. Trading real money carries risk of loss. Do not use it as the only reason to trade.</p>
     <div class="zw-footer-row">
       <span>© 2026 Zone Watch · Paper money only</span>
       <a href="/privacy">Privacy policy</a>
@@ -2252,20 +2252,20 @@ async function loadPerformance() {
     document.getElementById("perfBooks").innerHTML = Object.entries(p.books || {})
       .filter(([key, b]) => b && (b.count > 0 || key === "delivered" || key === "withheld"))
       .map(
-        ([key, b]) => `<div style="display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.05)">
-          <strong>${bookLabels[key] || key}</strong>
+        ([key, b]) => `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:13px;padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.05)">
+          <strong style="white-space:nowrap">${bookLabels[key] || key}</strong>
           <span class="hint">${b.count} trade${b.count === 1 ? "" : "s"} · ${b.wins}W/${b.losses}L/${b.breakevens}BE${b.winrate == null ? "" : ` · ${b.winrate}%`}</span>
-          <span style="color:${b.totalR >= 0 ? "#7ee0a8" : "#ff8b8b"};font-weight:600">${b.totalR > 0 ? "+" : ""}${b.totalR}R</span>
+          <span style="color:${b.totalR >= 0 ? "#7ee0a8" : "#ff8b8b"};font-weight:600;white-space:nowrap;margin-left:auto">${b.totalR > 0 ? "+" : ""}${b.totalR}R</span>
         </div>`
       )
       .join("");
 
     document.getElementById("perfMarkets").innerHTML = (p.byMarket || [])
       .map(
-        (m) => `<div style="display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.05)">
-          <strong>${m.symbol}</strong>
+        (m) => `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:13px;padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.05)">
+          <strong style="white-space:nowrap">${m.symbol}</strong>
           <span class="hint">${m.n} trade${m.n === 1 ? "" : "s"} · ${m.winrate}% won${m.breakevens ? ` · ${m.breakevens} break-even` : ""}</span>
-          <span style="color:${m.totalR >= 0 ? "#7ee0a8" : "#ff8b8b"};font-weight:600">${m.totalR > 0 ? "+" : ""}${m.totalR}R</span>
+          <span style="color:${m.totalR >= 0 ? "#7ee0a8" : "#ff8b8b"};font-weight:600;white-space:nowrap;margin-left:auto">${m.totalR > 0 ? "+" : ""}${m.totalR}R</span>
         </div>`
       )
       .join("");
