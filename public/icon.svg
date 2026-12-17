@@ -1,52 +1,74 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Zone Watch">
-  <rect width="512" height="512" rx="104" fill="#f2f6f8"/>
-  <g transform="translate(38,38) scale(0.436)">
-
-  
+  <title>Zone Watch</title>
   <defs>
-    <mask id="eyeWindow">
+    <radialGradient id="zwBg" cx="0.5" cy="0.38" r="0.78">
+      <stop offset="0" stop-color="#163331"/>
+      <stop offset="0.52" stop-color="#0b1c1b"/>
+      <stop offset="1" stop-color="#071110"/>
+    </radialGradient>
+    <radialGradient id="zwWarm" cx="0.5" cy="1.08" r="0.62">
+      <stop offset="0" stop-color="#e8b45c" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#e8b45c" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="zwDisc" cx="0.5" cy="0.34" r="0.72">
+      <stop offset="0" stop-color="#5fc8c4" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#5fc8c4" stop-opacity="0.05"/>
+    </radialGradient>
+    <radialGradient id="zwGridFade" cx="0.5" cy="0.45" r="0.62">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="zwGrid" width="64" height="64" patternUnits="userSpaceOnUse">
+      <path d="M64 0H0V64" fill="none" stroke="#bedeD6" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+    <mask id="zwGridMask">
+      <rect width="512" height="512" fill="url(#zwGridFade)"/>
+    </mask>
+    <mask id="zwEyeWindow">
       <rect width="1000" height="1000" fill="#ffffff"/>
       <path d="M292 500 Q500 330 708 500 Q500 670 292 500 Z" fill="#000000"/>
     </mask>
   </defs>
 
-  <!-- crosshair: horizontal bar behind the rings, vertical bar in front -->
-  <g mask="url(#eyeWindow)">
-    <rect x="44" y="482" width="912" height="36" fill="#4d9ba7"/>
+  <!-- full-bleed deep teal plate, matches the opening splash -->
+  <rect width="512" height="512" fill="url(#zwBg)"/>
+  <rect width="512" height="512" fill="url(#zwWarm)"/>
+  <rect width="512" height="512" fill="url(#zwGrid)" mask="url(#zwGridMask)"/>
 
-    <g fill="none">
-      <circle cx="500" cy="500" r="400" stroke="#1c3f5f" stroke-width="44"/>
-      <circle cx="500" cy="500" r="322" stroke="#4d9ba7" stroke-width="38"/>
-      <circle cx="500" cy="500" r="250" stroke="#1c3f5f" stroke-width="38"/>
-      <circle cx="500" cy="500" r="196" stroke="#4d9ba7" stroke-width="32"/>
+  <!-- soft radar disc behind the mark -->
+  <circle cx="256" cy="256" r="184" fill="url(#zwDisc)" stroke="#5fc8c4" stroke-opacity="0.30" stroke-width="1.5"/>
+
+  <!-- the Zone Watch mark, kept inside the maskable safe circle -->
+  <g transform="translate(256 256) scale(0.36) translate(-500 -500)">
+    <g mask="url(#zwEyeWindow)">
+      <rect x="44" y="482" width="912" height="36" fill="#5fb8c4"/>
+      <g fill="none">
+        <circle cx="500" cy="500" r="400" stroke="#ffffff" stroke-width="44"/>
+        <circle cx="500" cy="500" r="322" stroke="#5fb8c4" stroke-width="38"/>
+        <circle cx="500" cy="500" r="250" stroke="#ffffff" stroke-width="38"/>
+        <circle cx="500" cy="500" r="196" stroke="#5fb8c4" stroke-width="32"/>
+      </g>
+      <rect x="482" y="62" width="36" height="838" fill="#ffffff"/>
     </g>
 
-    <rect x="482" y="62" width="36" height="838" fill="#1c3f5f"/>
-  </g>
+    <path d="M292 500 Q500 330 708 500 Q500 670 292 500 Z"
+          fill="none" stroke="#ffffff" stroke-width="42" stroke-linejoin="round"/>
 
-  <!-- the eye -->
-  <path d="M292 500 Q500 330 708 500 Q500 670 292 500 Z"
-        fill="none" stroke="#1c3f5f" stroke-width="42" stroke-linejoin="round"/>
+    <circle cx="500" cy="500" r="96" fill="#0d1319" stroke="#ffffff" stroke-width="34"/>
 
-  <!-- pupil, with the candle that started all this -->
-  <circle cx="500" cy="500" r="96" fill="#ffffff" stroke="#1c3f5f" stroke-width="34"/>
-
-  <g stroke-linecap="round">
-    <!-- wicks -->
-    <g stroke-width="9">
-      <line x1="436" y1="462" x2="436" y2="530" stroke="#4d9ba7"/>
-      <line x1="468" y1="438" x2="468" y2="514" stroke="#1c3f5f"/>
-      <line x1="500" y1="452" x2="500" y2="560" stroke="#4d9ba7"/>
-      <line x1="532" y1="428" x2="532" y2="502" stroke="#1c3f5f"/>
-      <line x1="564" y1="456" x2="564" y2="524" stroke="#4d9ba7"/>
+    <g stroke-linecap="round">
+      <g stroke-width="9">
+        <line x1="436" y1="462" x2="436" y2="530" stroke="#5fb8c4"/>
+        <line x1="468" y1="438" x2="468" y2="514" stroke="#ffffff"/>
+        <line x1="500" y1="452" x2="500" y2="560" stroke="#5fb8c4"/>
+        <line x1="532" y1="428" x2="532" y2="502" stroke="#ffffff"/>
+        <line x1="564" y1="456" x2="564" y2="524" stroke="#5fb8c4"/>
+      </g>
+      <rect x="426" y="476" width="20" height="40" rx="3" fill="#5fb8c4"/>
+      <rect x="458" y="452" width="20" height="48" rx="3" fill="#ffffff"/>
+      <rect x="490" y="468" width="20" height="76" rx="3" fill="#ffffff" stroke="#5fb8c4" stroke-width="8"/>
+      <rect x="522" y="444" width="20" height="44" rx="3" fill="#ffffff"/>
+      <rect x="554" y="472" width="20" height="36" rx="3" fill="#5fb8c4"/>
     </g>
-    <!-- bodies -->
-    <rect x="426" y="476" width="20" height="40" rx="3" fill="#4d9ba7"/>
-    <rect x="458" y="452" width="20" height="48" rx="3" fill="#1c3f5f"/>
-    <rect x="490" y="468" width="20" height="76" rx="3" fill="#ffffff" stroke="#4d9ba7" stroke-width="8"/>
-    <rect x="522" y="444" width="20" height="44" rx="3" fill="#1c3f5f"/>
-    <rect x="554" y="472" width="20" height="36" rx="3" fill="#4d9ba7"/>
-  </g>
-
   </g>
 </svg>
