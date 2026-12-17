@@ -550,12 +550,123 @@
     header .ghost, header .ghost.tiny{height:30px; padding:0 9px; font-size:11px}
     .quotes{gap:9px}
   }
+  /* ---------- opening splash ---------- */
+  html.zw-loading, html.zw-loading body{overflow:hidden}
+  .zw-splash{
+    position:fixed; inset:0; z-index:1000; display:grid; place-items:center;
+    padding:24px; overflow:hidden; color:var(--text);
+    background:
+      radial-gradient(760px 520px at 50% 38%, rgba(95,200,196,.14), transparent 66%),
+      radial-gradient(620px 420px at 50% 112%, rgba(232,180,92,.055), transparent 72%),
+      #071110;
+    opacity:1; transition:opacity .5s cubic-bezier(.22,.8,.28,1), visibility 0s linear 0s;
+  }
+  .zw-splash::before{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background-image:
+      linear-gradient(rgba(190,222,214,.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(190,222,214,.045) 1px, transparent 1px);
+    background-size:72px 72px;
+    -webkit-mask-image:radial-gradient(circle at 50% 42%, #000 0%, transparent 68%);
+    mask-image:radial-gradient(circle at 50% 42%, #000 0%, transparent 68%);
+  }
+  .zw-splash.is-out{opacity:0; visibility:hidden; pointer-events:none; transition:opacity .5s cubic-bezier(.22,.8,.28,1), visibility 0s linear .5s}
+  .zw-splash-inner{
+    position:relative; display:flex; flex-direction:column; align-items:center; text-align:center;
+    animation:zwSplashIn .55s cubic-bezier(.22,.8,.28,1) both; transition:transform .5s cubic-bezier(.22,.8,.28,1);
+  }
+  .zw-splash.is-out .zw-splash-inner{transform:scale(1.035)}
+  .zw-splash-mark{position:relative; width:124px; height:124px; display:grid; place-items:center; margin-bottom:26px}
+  .zw-ring{position:absolute; inset:4px; border-radius:50%; border:1px solid rgba(95,200,196,.38); animation:zwRing 2.6s cubic-bezier(.22,.8,.28,1) infinite}
+  .zw-ring-2{animation-delay:1.3s}
+  .zw-sweep{
+    position:absolute; inset:-10px; border-radius:50%; animation:zwSpin 3.2s linear infinite;
+    background:conic-gradient(from 0deg, rgba(95,200,196,0) 0deg 288deg, rgba(95,200,196,.42) 346deg, rgba(95,200,196,0) 360deg);
+    -webkit-mask-image:radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+    mask-image:radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+  }
+  .zw-mark-core{
+    position:relative; width:88px; height:88px; display:grid; place-items:center; border-radius:26px;
+    background:linear-gradient(160deg, rgba(95,200,196,.16), rgba(95,200,196,.05));
+    border:1px solid rgba(95,200,196,.3);
+    box-shadow:0 0 0 1px rgba(7,17,16,.6) inset, 0 24px 48px -22px rgba(95,200,196,.55);
+    animation:zwBreathe 2.8s ease-in-out infinite;
+  }
+  .zw-mark-core img{width:64px; height:64px; display:block}
+  .zw-splash-name{
+    font-family:var(--display); font-size:32px; font-weight:600; letter-spacing:-.025em; line-height:1.05;
+    color:#f3faf7; text-shadow:0 8px 30px rgba(0,0,0,.5);
+  }
+  .zw-splash-tag{
+    margin-top:11px; display:inline-flex; align-items:center; gap:9px;
+    font-family:var(--body); font-size:11px; font-weight:700; letter-spacing:.2em; text-transform:uppercase;
+    color:var(--muted);
+  }
+  .zw-splash-dot{width:6px; height:6px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 4px rgba(95,200,196,.16); animation:zwPulse 2.2s ease-in-out infinite}
+  .zw-splash-bar{position:relative; width:152px; height:2px; margin-top:28px; border-radius:99px; overflow:hidden; background:rgba(190,222,214,.13)}
+  .zw-splash-bar span{position:absolute; inset:0; width:46%; border-radius:99px; background:linear-gradient(90deg, rgba(95,200,196,0), #7cd9d5 45%, #5fc8c4 55%, rgba(95,200,196,0)); animation:zwScan 1.35s cubic-bezier(.45,.05,.55,.95) infinite}
+  .zw-splash-foot{position:absolute; left:0; right:0; bottom:26px; text-align:center; font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:#5c726c}
+  @keyframes zwSplashIn{from{opacity:0; transform:translateY(14px) scale(.97)} to{opacity:1; transform:none}}
+  @keyframes zwRing{0%{transform:scale(.82); opacity:.85} 70%{opacity:.25} 100%{transform:scale(1.42); opacity:0}}
+  @keyframes zwSpin{to{transform:rotate(360deg)}}
+  @keyframes zwBreathe{0%,100%{transform:scale(1)} 50%{transform:scale(1.035)}}
+  @keyframes zwScan{0%{transform:translateX(-115%)} 100%{transform:translateX(330%)}}
+
   @media (prefers-reduced-motion: reduce){
     *, *::before, *::after{animation:none !important; transition:none !important}
+  }
+  @media(max-width:680px){
+    .zw-splash-mark{width:106px; height:106px; margin-bottom:22px}
+    .zw-mark-core{width:76px; height:76px; border-radius:22px}
+    .zw-mark-core img{width:54px; height:54px}
+    .zw-splash-name{font-size:27px}
+    .zw-splash-tag{font-size:10px; letter-spacing:.18em}
+    .zw-splash-bar{width:126px; margin-top:24px}
+    .zw-ring{inset:6px}
   }
 </style>
 </head>
 <body>
+<div id="zwSplash" class="zw-splash" role="status" aria-live="polite" aria-label="Opening Zone Watch">
+  <div class="zw-splash-inner">
+    <div class="zw-splash-mark" aria-hidden="true">
+      <span class="zw-ring zw-ring-1"></span>
+      <span class="zw-ring zw-ring-2"></span>
+      <span class="zw-sweep"></span>
+      <span class="zw-mark-core"><img src="/logo-mark-on-dark.svg" alt="" width="64" height="64" /></span>
+    </div>
+    <div class="zw-splash-name">Zone Watch</div>
+    <div class="zw-splash-tag"><span class="zw-splash-dot"></span>Watching the zones</div>
+    <div class="zw-splash-bar" aria-hidden="true"><span></span></div>
+  </div>
+</div>
+<noscript><style>#zwSplash{display:none}</style></noscript>
+<script>
+(function () {
+  var s = document.getElementById("zwSplash");
+  if (!s) return;
+  var start = Date.now();
+  document.documentElement.classList.add("zw-loading");
+  window.zwSplashDone = function () {
+    if (s.dataset.done) return;
+    s.dataset.done = "1";
+    var wait = Math.max(0, 600 - (Date.now() - start));
+    setTimeout(function () {
+      s.classList.add("is-out");
+      var fin = function () {
+        document.documentElement.classList.remove("zw-loading");
+        if (s.parentNode) s.parentNode.removeChild(s);
+      };
+      s.addEventListener("transitionend", fin, { once: true });
+      setTimeout(fin, 750);
+    }, wait);
+  };
+  // Never let the splash hide the app if a request or script stalls.
+  window.addEventListener("error", window.zwSplashDone);
+  window.addEventListener("unhandledrejection", window.zwSplashDone);
+  setTimeout(window.zwSplashDone, 3200);
+})();
+</script>
 <div class="wrap">
   <header>
     <h1><img class="mark" src="/logo-mark-on-dark.svg" alt="" width="28" height="28" />Zone Watch</h1>
@@ -5260,10 +5371,10 @@ document.getElementById("clearKey").addEventListener("click", async () => {
     document.getElementById("providerPill").textContent =
       info.provider === "demo" ? "demo data" : info.provider + (info.hasKey ? " · live" : " · no key");
   } catch {}
-  refreshWatch();
-  loadHero();
+  const firstPaint = Promise.allSettled([refreshWatch(), loadHero()]);
   document.getElementById("zSymbol").addEventListener("change", updateZoneHint);
   calcRisk();
+  firstPaint.finally(() => { if (typeof window.zwSplashDone === "function") window.zwSplashDone(); });
 })();
 
 /* ---------- assistant ---------- */
