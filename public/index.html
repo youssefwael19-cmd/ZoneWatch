@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Zone Watch · Trading Agent</title>
+<title>Zone Watch · Supply and Demand Zones</title>
+<meta name="description" content="Supply and demand zone watch and paper trading practice for gold, forex and crypto. Paper money only, not financial advice." />
 <meta name="theme-color" content="#071110" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -240,7 +241,7 @@
   @media(max-width:680px){
     .wrap{padding:14px 12px 56px}
     header{position:static; background:none; border:none; -webkit-backdrop-filter:none; backdrop-filter:none; padding:4px 0 10px}
-    nav{position:static; width:100%; overflow:auto; display:flex; margin-bottom:14px}
+    nav{position:static; width:100%; overflow:visible; flex-wrap:wrap; display:flex; margin-bottom:14px}
     nav button{padding:7px 12px}
     .hitem b, .hitem em{display:none}
     .health{gap:9px}
@@ -534,9 +535,8 @@
     .wrap{padding:0 14px 64px}
     header{position:static; padding:14px 0 10px; gap:8px}
     h1{font-size:16px}
-    nav{width:100%; flex-wrap:nowrap; overflow-x:auto; border-radius:13px; margin-bottom:16px; scrollbar-width:none}
-    nav::-webkit-scrollbar{display:none}
-    nav button{flex:0 0 auto; padding:8px 13px}
+    nav{width:100%; flex-wrap:wrap; overflow:visible; border-radius:13px; margin-bottom:16px}
+    nav button{flex:1 1 auto; padding:8px 12px}
     .hero{padding:20px 16px 16px; border-radius:18px}
     .hero-title{font-size:27px}
     .hero-rule{gap:10px 14px; padding:10px 12px}
@@ -694,11 +694,11 @@
     <button class="zw-welcome-close" type="button" data-zw-welcome-close aria-label="Skip welcome">✕</button>
     <div class="zw-welcome-mark" aria-hidden="true"><img src="/logo-mark-on-dark.svg" alt="" width="36" height="36" /></div>
     <h2 id="zwWelcomeTitle">Welcome to Zone Watch</h2>
-    <p id="zwWelcomeDesc">Zone Watch shows live market prices, supply and demand zones, economic news and test signals for gold, Nasdaq and major FX pairs.</p>
+    <p id="zwWelcomeDesc">Zone Watch shows live market prices, supply and demand zones, economic news and test signals for gold, Nasdaq, major FX pairs and Bitcoin.</p>
     <span class="zw-welcome-fake"><span class="pulse-dot"></span>Paper account — all money is fake</span>
     <p>Nothing here is financial advice and no profit is promised. Look around, learn how zones work, and practice without real money.</p>
     <div class="zw-welcome-actions">
-      <button class="act" type="button" id="zwWelcomeStart" data-zw-welcome-close>Show me around</button>
+      <button class="act" type="button" id="zwWelcomeStart" data-zw-welcome-close>Start looking around</button>
       <button class="quiet" type="button" data-zw-welcome-close>Skip</button>
     </div>
   </div>
@@ -2488,6 +2488,9 @@ let bridgeCheckedAt = 0;
  * pretending a real account has been stopped.
  */
 async function checkExecWarnings(deps = {}) {
+  // Auto-trading details are for the signed-in owner only; a public visitor
+  // must not call the locked /api/exec route and log a 401 on every load.
+  if (!settingsUnlocked) return;
   if (Date.now() - execCheckedAt < 60000) return;
   execCheckedAt = Date.now();
   const loadExec = deps.getExec || (() => api("/api/exec"));
@@ -4102,7 +4105,7 @@ async function loadZones() {
     const el = document.getElementById("zonesTable");
     if (!data.zones.length) {
       el.className = "empty";
-      el.textContent = "No hand-drawn zones. The automatic zones below are doing the watching — add one on the right if you want a specific level.";
+      el.textContent = "No hand-drawn zones yet. The automatic zones on the Watch tab are doing the watching — add one below if you want a specific level.";
       loadLevels();
       return;
     }

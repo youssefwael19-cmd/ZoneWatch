@@ -296,7 +296,11 @@ function summary() {
   const rows = evaluate(history);
   const state = readState();
   const closed = rows.reduce((a, r) => a + r.n, 0);
-  const totalR = rows.reduce((a, r) => a + r.expectancy * r.n, 0);
+  // Sum the raw net R of every closed row, not the rounded per-row expectancy,
+  // so this total matches the equity curve and the performance book exactly.
+  const netSum = history
+    .filter((h) => h && (h.outcome === "win" || h.outcome === "loss" || h.outcome === "breakeven"))
+    .reduce((a, h) => a + (Number(h.rNet != null ? h.rNet : h.rMultiple) || 0), 0);
 
   const lessons = [];
   for (const row of rows) {
@@ -315,7 +319,7 @@ function summary() {
   return {
     lastRunAt: state.lastRunAt,
     closedTrades: closed,
-    totalR: Number(totalR.toFixed(2)),
+    totalR: Number(netSum.toFixed(2)),
     rows,
     lessons,
     muted: state.muted || {},

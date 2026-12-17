@@ -18,7 +18,7 @@ Zone Watch is a supply and demand zone watch and paper trading tool for gold, fo
 
 WHAT YOU CAN DO
 
-• Watch live prices for gold (XAU/USD), Nasdaq 100, major forex pairs (EUR/USD, GBP/USD, USD/JPY, AUD/USD, USD/CAD, USD/CHF) and Bitcoin.
+• Watch live prices for gold (XAU/USD), Nasdaq 100, major forex pairs (EUR/USD, GBP/USD, USD/JPY, USD/CHF, AUD/JPY, NZD/JPY) and Bitcoin.
 • See supply and demand zones drawn on the chart, with the price levels that matter for each market.
 • Read upcoming economic events and market news in one place.
 • Follow test signals and see how each idea played out later.
@@ -46,7 +46,7 @@ Zone Watch shows public market data for gold, forex, crypto and index markets, p
 
 Zone Watch is a watch and practice tool. Use it to learn about supply and demand zones without risking real money.
 
-Character count: see the check below (must be 4000 or less).
+Character count: 1992 (must be 4000 or less).
 
 ## Notes for the listing
 

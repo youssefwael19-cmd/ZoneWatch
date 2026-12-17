@@ -1,7 +1,7 @@
 {
   "name": "Zone Watch",
   "short_name": "Zone Watch",
-  "description": "Supply and demand zone alerts for XAUUSD, NASDAQ and major FX pairs.",
+  "description": "Supply and demand zone watch and paper trading practice for gold, forex and crypto.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

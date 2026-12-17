@@ -2996,7 +2996,9 @@ app.get("/api/performance", (_req, res) => {
   const byMarket = new Map();
 
   for (const t of closed) {
-    const r = Number(t.rMultiple) || 0;
+    // Net of broker costs (rNet), like the headline subtitle says; older rows
+    // without rNet fall back to their gross rMultiple.
+    const r = Number(t.rNet != null ? t.rNet : t.rMultiple) || 0;
     running += r;
     peak = Math.max(peak, running);
     maxDrawdown = Math.min(maxDrawdown, running - peak);
