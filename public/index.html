@@ -625,6 +625,53 @@
     .zw-splash-bar{width:126px; margin-top:24px}
     .zw-ring{inset:6px}
   }
+
+  /* ---------- footer & risk disclaimer ---------- */
+  .zw-footer{
+    margin-top:28px; padding:22px 0 8px; border-top:1px solid var(--border);
+    display:flex; flex-direction:column; gap:12px; color:var(--muted); font-size:12px; line-height:1.6;
+  }
+  .zw-footer .zw-risk{
+    margin:0; padding:12px 15px; border-radius:12px;
+    background:rgba(232,180,92,.06); border:1px solid rgba(232,180,92,.24); color:#e8c98d;
+  }
+  .zw-footer .zw-risk strong{color:#f3cd85; font-weight:700}
+  .zw-footer-row{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; font-size:11.5px}
+  .zw-footer-row a{color:var(--accent); text-decoration:none; font-weight:600}
+  .zw-footer-row a:hover{text-decoration:underline}
+
+  /* ---------- first-visit welcome ---------- */
+  body.zw-welcome-open{overflow:hidden}
+  .zw-welcome{
+    position:fixed; inset:0; z-index:950; display:none; place-items:center; padding:20px;
+    background:rgba(4,10,10,.72); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+  }
+  .zw-welcome.open{display:grid}
+  .zw-welcome-card{
+    position:relative; width:min(440px,100%); max-height:calc(100vh - 40px); overflow:auto;
+    padding:26px 24px 22px; border-radius:22px;
+    background:radial-gradient(520px 280px at 80% -20%, rgba(95,200,196,.16), transparent 68%), linear-gradient(160deg,#0f2220 0%,#0a1716 60%,#081413 100%);
+    border:1px solid rgba(190,222,214,.18); box-shadow:0 28px 70px -30px rgba(0,0,0,.95), 0 1px 0 rgba(255,255,255,.04) inset;
+    animation:zwRise .38s cubic-bezier(.22,.8,.28,1) both;
+  }
+  .zw-welcome-close{
+    position:absolute; top:12px; right:12px; width:32px; height:32px; border-radius:9px;
+    background:rgba(190,222,214,.05); border:1px solid var(--border); color:var(--muted);
+    font-size:15px; line-height:1; cursor:pointer; display:grid; place-items:center;
+  }
+  .zw-welcome-close:hover{color:var(--text); background:rgba(190,222,214,.1)}
+  .zw-welcome-mark{width:52px; height:52px; border-radius:16px; display:grid; place-items:center; margin-bottom:16px; background:linear-gradient(160deg, rgba(95,200,196,.18), rgba(95,200,196,.05)); border:1px solid rgba(95,200,196,.3)}
+  .zw-welcome-mark img{width:36px; height:36px; display:block}
+  .zw-welcome h2{margin:0 0 8px; font-family:var(--display); font-size:24px; font-weight:600; letter-spacing:-.025em; color:#f3faf7}
+  .zw-welcome p{margin:0 0 10px; color:#b9cdc8; font-size:13.5px; line-height:1.6}
+  .zw-welcome .zw-welcome-fake{display:inline-flex; align-items:center; gap:7px; margin:4px 0 16px; padding:5px 10px; border-radius:999px; background:rgba(79,214,164,.1); border:1px solid rgba(79,214,164,.32); color:#8aecc6; font-size:11.5px; font-weight:650}
+  .zw-welcome-actions{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:4px}
+  @media(max-width:680px){
+    .zw-welcome{padding:14px}
+    .zw-welcome-card{padding:22px 18px 18px; border-radius:18px}
+    .zw-welcome h2{font-size:22px}
+    .zw-footer{margin-top:20px}
+  }
 </style>
 </head>
 <body>
@@ -642,6 +689,44 @@
   </div>
 </div>
 <noscript><style>#zwSplash{display:none}</style></noscript>
+<div id="zwWelcome" class="zw-welcome" role="dialog" aria-modal="true" aria-labelledby="zwWelcomeTitle" aria-describedby="zwWelcomeDesc">
+  <div class="zw-welcome-card">
+    <button class="zw-welcome-close" type="button" data-zw-welcome-close aria-label="Skip welcome">✕</button>
+    <div class="zw-welcome-mark" aria-hidden="true"><img src="/logo-mark-on-dark.svg" alt="" width="36" height="36" /></div>
+    <h2 id="zwWelcomeTitle">Welcome to Zone Watch</h2>
+    <p id="zwWelcomeDesc">Zone Watch shows live market prices, supply and demand zones, economic news and test signals for gold, Nasdaq and major FX pairs.</p>
+    <span class="zw-welcome-fake"><span class="pulse-dot"></span>Paper account — all money is fake</span>
+    <p>Nothing here is financial advice and no profit is promised. Look around, learn how zones work, and practice without real money.</p>
+    <div class="zw-welcome-actions">
+      <button class="act" type="button" id="zwWelcomeStart" data-zw-welcome-close>Show me around</button>
+      <button class="quiet" type="button" data-zw-welcome-close>Skip</button>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var KEY = "zwWelcomeSeen";
+  var seen = false;
+  try { seen = localStorage.getItem(KEY) === "1"; } catch (e) {}
+  if (seen) return;
+  var modal = document.getElementById("zwWelcome");
+  if (!modal) return;
+  function close() {
+    modal.classList.remove("open");
+    document.body.classList.remove("zw-welcome-open");
+    // If storage fails the card still closes and the app stays fully usable.
+    try { localStorage.setItem(KEY, "1"); } catch (e) {}
+  }
+  modal.classList.add("open");
+  document.body.classList.add("zw-welcome-open");
+  modal.addEventListener("click", function (e) {
+    if (e.target === modal || (e.target.closest && e.target.closest("[data-zw-welcome-close]"))) close();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && modal.classList.contains("open")) close();
+  });
+})();
+</script>
 <script>
 (function () {
   var s = document.getElementById("zwSplash");
@@ -760,9 +845,9 @@
 
     <div class="panel">
       <h2>Assistant (LLM + retrieval)</h2>
-      <div class="hint">Ask it anything about the app, the market or your own results.</div>
+      <div class="hint">Ask it anything about Zone Watch, the market or your paper results.</div>
       <div style="margin-top:10px">
-        <label>Ask about your app</label>
+        <label>Ask about Zone Watch</label>
         <input id="aiQuestion" placeholder="e.g. why is gold blocked?" />
       </div>
       <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px">
@@ -833,7 +918,7 @@
             <button class="ghost" id="chartsBtn">Show charts</button>
           </div>
           <div class="charts" id="charts" style="display:none"></div>
-          <div class="hint">TradingView embeds for viewing only. Alerts come from the configured data provider, on the bot's entry timeframe.</div>
+          <div class="hint">TradingView embeds for viewing only. Alerts come from the configured data provider, on the app's entry timeframe.</div>
         </div>
 
         <div class="panel">
@@ -1090,9 +1175,9 @@
       <div id="laneReport" class="hint">Loading…</div>
     </div>
     <div class="panel">
-      <h2>The bots' journal</h2>
+      <h2>The app's journal</h2>
       <p class="hint" style="margin:-6px 0 12px">
-        Each market has its own bot, and this is where it writes: the rules it re-measured, the signals it held back,
+        Each market has its own watcher, and this is where it writes: the rules it re-measured, the signals it held back,
         the ones it sent, and how they ended. Every post is generated from the app's own numbers at the moment it
         happened — nothing here is typed by hand and nothing is simulated.
       </p>
@@ -1102,10 +1187,10 @@
     </div>
     <div class="panel">
       <h2>Trade review</h2>
-      <p class="hint" style="margin:-6px 0 10px">Paste a trade log to score it by hand — separate from the bots' own record above.</p>
+      <p class="hint" style="margin:-6px 0 10px">Paste a trade log to score it by hand — separate from the app's own record above.</p>
       <div class="row" style="margin-bottom:10px">
         <button class="ghost" id="loadExample">Load example log</button>
-        <button class="ghost" id="loadLog">Load my trades.json</button>
+        <button class="ghost" id="loadLog">Load trades.json</button>
         <button class="act" id="analyzeBtn">Analyze</button>
       </div>
       <textarea id="jsonInput" rows="10" placeholder="Paste or load a trade log (JSON array)…"></textarea>
@@ -1344,8 +1429,8 @@
         <span class="hint" id="pwMsg"></span>
       </div>
       <div class="hint" id="pwEnvWarn" style="display:none;color:#ffcf8a">
-        <span class="mono">ZW_DASH_PASSWORD</span> is set on the server and replaces anything you save here on the
-        next restart. Remove it in ProductEcho, restart, then change the password again.
+        A password is set in the server environment and replaces anything you save here on the
+        next restart. Remove it in the hosting panel, restart, then change the password again.
       </div>
       <div class="hint">Forgot the password? Remove the <span class="mono">auth</span> block from settings.json on the server and reload to set a new one.</div>
     </div>
@@ -1555,7 +1640,7 @@
       <h2>Automation</h2>
       <label class="row" style="text-transform:none;letter-spacing:0;font-size:13px">
         <input type="checkbox" id="autoZonesBox" style="width:auto;margin-right:8px" checked />
-        Bot draws its own supply and demand zones from candle data
+        App draws its own supply and demand zones from candle data
       </label>
       <label class="row" style="margin-top:10px;text-transform:none;letter-spacing:0;font-size:13px">
         <input type="checkbox" id="signalBox" style="width:auto;margin-right:8px" checked />
@@ -1770,10 +1855,18 @@
         <li>Copy it, paste it in the box above, then press <strong>Save key</strong>.</li>
         <li>Press <strong>Test connection</strong> to confirm gold and Nasdaq both return prices.</li>
       </ol>
-      <div class="hint">Free plan: 800 requests a day, 8 per minute, real-time forex including XAU/USD. If Nasdaq shows an error, tell me and I will switch it to a symbol your plan covers.</div>
+      <div class="hint">Free plan: 800 requests a day, 8 per minute, real-time forex including XAU/USD. If Nasdaq shows an error, try a different feed under Candle feed above.</div>
     </div>
     </div>
   </section>
+
+  <footer class="zw-footer">
+    <p class="zw-risk"><strong>Risk disclaimer.</strong> ZoneWatch is a paper trading and learning tool. It is not financial advice. No profit is promised. Trading real money carries risk of loss. Do not use it as the only reason to trade.</p>
+    <div class="zw-footer-row">
+      <span>© 2026 Zone Watch · Paper money only</span>
+      <a href="/privacy">Privacy policy</a>
+    </div>
+  </footer>
 </div>
 
 <script>
@@ -2543,6 +2636,11 @@ function renderQuotes(quotes, nearest) {
   }).join("");
 }
 
+// Plain words for the pause state, in one place. The state itself is unchanged.
+function plainPausedText(text) {
+  return String(text == null ? "" : text).replace(/paused by the edge test/ig, "live testing paused until 9 Jan");
+}
+
 function renderLocks(summary) {
   const host = document.getElementById("lockRows");
   const meta = document.getElementById("lockMeta");
@@ -2571,7 +2669,7 @@ function renderLocks(summary) {
         <strong style="font-size:13px">${r.label || r.symbol}</strong>
         <span class="pill" style="color:${tone};border-color:${tone}55">${badge}</span>
       </div>
-      <div class="hint" style="margin:5px 0 0">${r.headline}</div>
+      <div class="hint" style="margin:5px 0 0">${plainPausedText(r.headline)}</div>
       <div class="hint mono" style="margin:3px 0 0;font-size:10.5px;opacity:.7;white-space:normal" title="${chain.replace(/"/g, "&quot;")}">${chain}</div>
     </div>`;
   }).join("");
@@ -2939,7 +3037,7 @@ async function loadHero() {
             g.oos && g.oos.n != null ? `${g.oos.n} trades` : "",
           ].filter(Boolean).join(" · ") || "live rule";
         } else if (g.edgePaused) {
-          if (badge) { badge.className = "badge b-approaching"; badge.textContent = "paused by edge test"; }
+          if (badge) { badge.className = "badge b-approaching"; badge.textContent = "Live testing paused until 9 Jan"; }
           if (detail) detail.textContent = g.edgePause && g.edgePause.expectancy != null
             ? `${g.edgePause.expectancy}R per trade net over ${g.edgePause.n} trades`
             : "negative net expectancy";
@@ -3175,7 +3273,7 @@ async function loadBotFeed() {
     const d = await api("/api/journal");
     const notes = d.notes || [];
     if (!notes.length) {
-      feed.innerHTML = `<div class="hint">No bot has posted yet. They write here when they re-measure a market, hold a signal back, send one, or close a trade.</div>`;
+      feed.innerHTML = `<div class="hint">No journal post yet. The app writes here when it re-measures a market, holds a signal back, sends one, or closes a trade.</div>`;
       return;
     }
     feed.innerHTML = notes.map((note) => {
@@ -3192,7 +3290,7 @@ async function loadBotFeed() {
       </div>`;
     }).join("");
   } catch (err) {
-    feed.innerHTML = `<div class="hint">Could not load the bots' posts: ${botEsc(err.message)}</div>`;
+    feed.innerHTML = `<div class="hint">Could not load the journal posts: ${botEsc(err.message)}</div>`;
   }
 }
 
@@ -4131,7 +4229,7 @@ function chartMetaText() {
   const meta = document.getElementById("chartMeta");
   if (!meta) return;
   meta.textContent = "TradingView · " + chartTimeframe +
-    (botEntryTimeframe ? " · bot entries " + botEntryTimeframe : "");
+    (botEntryTimeframe ? " · entry timeframe " + botEntryTimeframe : "");
 }
 
 function tvUrl(symbol) {
@@ -4314,7 +4412,7 @@ async function loadLab() {
       .sort((a, b) => String(a.symbol).localeCompare(String(b.symbol)))
       .map((x) => {
         const colour = x.tradable ? "#3ba55d" : x.edgePaused ? "#f5b942" : "#d83c3e";
-        const label = x.tradable ? "EDGE" : x.edgePaused ? "PAUSED BY EDGE TEST" : "NO EDGE";
+        const label = x.tradable ? "EDGE" : x.edgePaused ? "LIVE TESTING PAUSED UNTIL 9 JAN" : "NO EDGE";
         const oos = x.oos || {};
         const gross = x.gross || {};
         const meta = [
@@ -4332,9 +4430,9 @@ async function loadLab() {
           `<div style="margin-top:10px;font-size:13px">` +
           `<strong>${x.symbol}</strong> — <span style="color:${colour};font-weight:600">${label}</span>` +
           `<div class="hint">${meta}</div>` +
-          `<div class="hint">${x.verdict}</div>` +
+          `<div class="hint">${plainPausedText(x.verdict)}</div>` +
           (x.edgePaused
-            ? `<div class="hint" style="color:#f5b942">Paused: no new signals here. ${x.edgePause && x.edgePause.expectancy != null ? `${x.edgePause.expectancy}R per trade net over ${x.edgePause.n} trades` : "negative net expectancy"} — the edge test pauses it. A fresh test that clears the gate reopens it by itself.</div>`
+            ? `<div class="hint" style="color:#f5b942">Live testing paused until 9 Jan: no new signals here. ${x.edgePause && x.edgePause.expectancy != null ? `${x.edgePause.expectancy}R per trade net over ${x.edgePause.n} trades` : "negative net expectancy"} — the test found no edge. A fresh test that passes reopens it by itself.</div>`
             : "") +
           `</div>`
         );
@@ -4411,8 +4509,8 @@ async function loadLab() {
     const paused = data.paused || [];
     const pausedHtml = paused.length
       ? '<div style="margin-bottom:14px;padding:10px 12px;border-radius:10px;background:rgba(245,185,66,.08);border:1px solid rgba(245,185,66,.25)">' +
-        '<strong style="font-size:13px;color:#f5b942">Paused by the edge test</strong>' +
-        '<div class="hint">No new signals in these markets. The Lab verdict is "no edge" and net expectancy is negative. A fresh test that clears the gate reopens a market by itself.</div>' +
+        '<strong style="font-size:13px;color:#f5b942">Live testing paused until 9 Jan</strong>' +
+        '<div class="hint">No new signals in these markets. The test found no edge and net expectancy is negative. A fresh test that passes reopens a market by itself.</div>' +
         paused
           .map(
             (p) =>
@@ -5750,9 +5848,8 @@ function paintRecoveryHint() {
   const show = !settingsUnlocked && gateConfigured && !authEnvManaged;
   el.style.display = show ? "" : "none";
   el.innerHTML = show
-    ? "Signed out on this device. If you cannot get into Settings, set <code>ZW_DASH_PASSWORD</code> in this app's " +
-      "environment on ProductEcho, let it restart, and sign in with the value you gave it (the variable's name is " +
-      "not the password) — <a href=\"/login\">sign in</a>."
+    ? "Settings are locked on this device. If you have the dashboard password, " +
+      "<a href=\"/login\">sign in</a> to change app settings."
     : "";
 }
 
@@ -5822,7 +5919,7 @@ document.getElementById("pwSave").addEventListener("click", async () => {
       // This save retires that value, so the variable can no longer undo it.
       authEnvOverrides = false;
       paintEnvWarning();
-      msg.textContent = "Password changed, and the server variable can no longer replace it. Remove it in ProductEcho when convenient. Other devices are signed out.";
+      msg.textContent = "Password changed, and the server variable can no longer replace it. Remove it in the hosting panel when convenient. Other devices are signed out.";
     } else {
       msg.textContent = "Password changed. Other devices are signed out.";
     }

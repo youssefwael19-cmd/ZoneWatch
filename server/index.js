@@ -305,6 +305,11 @@ app.use((req, res, next) => {
   });
 });
 
+// Public pages: the privacy policy lives at /privacy; the app shell stays at /.
+app.get(["/privacy", "/privacy/"], (_req, res) => {
+  res.sendFile(path.join(__dirname, "..", "public", "privacy.html"));
+});
+
 app.use(express.static(path.join(__dirname, "..", "public")));
 
 /**
