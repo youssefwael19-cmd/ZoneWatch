@@ -789,6 +789,7 @@
 
   <!-- WATCH -->
   <section id="tab-watch">
+    <div id="watchPauseNotice" style="display:none;margin-bottom:14px;padding:10px 12px;border-radius:10px;background:rgba(245,185,66,.08);border:1px solid rgba(245,185,66,.25)"></div>
     <!-- Overview: the key numbers in one place -->
     <section class="hero" aria-label="Account overview">
       <div class="hero-copy">
@@ -857,12 +858,12 @@
         <input id="aiQuestion" placeholder="e.g. why is gold blocked?" />
       </div>
       <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px">
-        <button class="act" id="aiAsk">Ask</button>
-        <button class="act" id="aiMic" title="Ask by speaking">🎤 Speak</button>
+        <button class="act" id="aiAsk" disabled>Ask</button>
+        <button class="act" id="aiMic" title="Ask by speaking" disabled>🎤 Speak</button>
         <button class="act" id="aiSpeak" title="Read the answer aloud">🔊 Read aloud</button>
-        <button class="btn ghost" data-agent="briefing">Briefing</button>
-        <button class="btn ghost" data-agent="risk">Risk check</button>
-        <button class="btn ghost" data-agent="coach">Coach</button>
+        <button class="btn ghost" data-agent="briefing" disabled>Briefing</button>
+        <button class="btn ghost" data-agent="risk" disabled>Risk check</button>
+        <button class="btn ghost" data-agent="coach" disabled>Coach</button>
       </div>
       <div id="aiMicHint" class="hint" style="margin-top:8px"></div>
       <div id="aiAnswer" class="hint" style="margin-top:12px"></div>
@@ -911,7 +912,7 @@
         </div>
 
         <div class="panel">
-          <h2>Alerts <button class="quiet tiny head-act" id="clearAlerts">Clear</button></h2>
+          <h2>Alerts <button class="quiet tiny head-act" id="clearAlerts" disabled>Clear</button></h2>
           <div class="feed" id="alertFeed"><div class="empty">No alerts yet.</div></div>
         </div>
 
@@ -988,7 +989,7 @@
             <div style="grid-column:1/-1"><label>Notes</label><input id="zNotes" placeholder="First return is the clean read" /></div>
           </div>
           <div class="row" style="margin-top:12px">
-            <button class="act" id="addZone">Add zone</button>
+            <button class="act" id="addZone" disabled>Add zone</button>
             <span class="hint" id="zoneMsg"></span>
           </div>
           <div class="hint" id="zPriceHint">Waiting for a price…</div>
@@ -1201,7 +1202,7 @@
       </div>
       <textarea id="jsonInput" rows="10" placeholder="Paste or load a trade log (JSON array)…"></textarea>
       <div class="row" style="margin-top:10px">
-        <button class="ghost" id="saveLogBtn">Save as trades.json</button>
+        <button class="ghost" id="saveLogBtn" disabled>Save as trades.json</button>
         <span class="hint" id="journalMsg"></span>
       </div>
     </div>
@@ -3033,6 +3034,27 @@ async function loadHero() {
       drawHeroSpark(perf.series || []);
     }
 
+    const pauseNotice = document.getElementById("watchPauseNotice");
+    if (pauseNotice) {
+      const paused = (lab && lab.paused) || [];
+      if (paused.length) {
+        pauseNotice.style.display = "";
+        pauseNotice.innerHTML =
+          '<strong style="font-size:13px;color:#f5b942">Live testing paused until 9 Jan</strong>' +
+          '<div class="hint">No new signals in these markets. The test found no edge and net expectancy is negative. A fresh test that passes reopens a market by itself.</div>' +
+          paused
+            .map(
+              (p) =>
+                `<div class="hint" style="margin-top:5px"><strong>${p.symbol}</strong> — ${p.expectancy}R per trade net over ${p.n} trades` +
+                `${p.tStat != null ? ` (t=${p.tStat})` : ""}</div>`
+            )
+            .join("");
+      } else {
+        pauseNotice.style.display = "none";
+        pauseNotice.innerHTML = "";
+      }
+    }
+
     if (lab && lab.results) {
       const g = lab.results.GBPUSD;
       const badge = document.getElementById("heroRuleBadge");
@@ -4125,8 +4147,8 @@ async function loadZones() {
       <td>${scaleWarning(z)}</td>
       <td>${z.active === false ? stateBadge("inactive") : stateBadge("far")}</td>
       <td>
-        <button class="ghost tiny" data-toggle="${z.id}">${z.active === false ? "Enable" : "Disable"}</button>
-        <button class="ghost tiny" data-del="${z.id}">Delete</button>
+        <button class="ghost tiny" data-toggle="${z.id}" ${settingsUnlocked ? "" : "disabled"}>${z.active === false ? "Enable" : "Disable"}</button>
+        <button class="ghost tiny" data-del="${z.id}" ${settingsUnlocked ? "" : "disabled"}>Delete</button>
       </td>
     </tr>`).join("");
     el.innerHTML = `<table>
@@ -4134,11 +4156,13 @@ async function loadZones() {
       <tbody>${rows}</tbody></table>`;
 
     el.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", async () => {
+      if (!settingsUnlocked) return;
       if (!confirm("Delete this zone?")) return;
       await fetch("/api/zones/" + b.dataset.del, { method: "DELETE" });
       loadZones();
     }));
     el.querySelectorAll("[data-toggle]").forEach(b => b.addEventListener("click", async () => {
+      if (!settingsUnlocked) return;
       const all = await api("/api/zones");
       const z = all.zones.find(x => x.id === b.dataset.toggle);
       await fetch("/api/zones/" + z.id, {
@@ -4155,6 +4179,7 @@ async function loadZones() {
 }
 
 document.getElementById("addZone").addEventListener("click", async () => {
+  if (!settingsUnlocked) return;
   const msg = document.getElementById("zoneMsg");
   const body = {
     symbol: document.getElementById("zSymbol").value,
@@ -4321,6 +4346,7 @@ document.getElementById("analyzeBtn").addEventListener("click", async () => {
   } catch (e) { out.textContent = "Error: " + e.message; }
 });
 document.getElementById("saveLogBtn").addEventListener("click", async () => {
+  if (!settingsUnlocked) return;
   const msg = document.getElementById("journalMsg");
   const text = document.getElementById("jsonInput").value.trim();
   try { JSON.parse(text); } catch { msg.textContent = "Not valid JSON"; return; }
@@ -5566,6 +5592,7 @@ document.getElementById("aiClear").addEventListener("click", async () => {
 });
 
 async function askAi(question) {
+  if (!settingsUnlocked) return;
   const out = document.getElementById("aiAnswer");
   out.textContent = "Thinking…";
   try {
@@ -5668,7 +5695,7 @@ if (!SpeechRec) {
 }
 
 document.getElementById("aiMic").addEventListener("click", () => {
-  if (!SpeechRec) return;
+  if (!SpeechRec || !settingsUnlocked) return;
 
   if (micListening && micRecognition) {
     micRecognition.stop();
@@ -5747,6 +5774,7 @@ document.getElementById("aiAsk").addEventListener("click", () => {
 
 document.querySelectorAll("[data-agent]").forEach((btn) => {
   btn.addEventListener("click", async () => {
+    if (!settingsUnlocked) return;
     const out = document.getElementById("aiAnswer");
     out.textContent = "Running agent…";
     try {
@@ -5842,6 +5870,36 @@ function paintSettingsGate() {
   // so the button used to sit in the header doing nothing visible.
   const out = document.getElementById("signOutBtn");
   if (out) out.style.display = settingsUnlocked ? "" : "none";
+  // Write actions and paid AI calls need the dashboard password. Disable them
+  // for public visitors so a click cannot turn into a 401; the server refuses
+  // the same routes without the password anyway.
+  const locked = !settingsUnlocked;
+  const lockTitle = "Unlock Settings with the dashboard password to use this.";
+  ["clearAlerts", "addZone", "saveLogBtn", "aiAsk"].forEach((id) => {
+    const b = document.getElementById(id);
+    if (!b) return;
+    b.disabled = locked;
+    if (locked) b.title = lockTitle;
+    else if (b.title === lockTitle) b.removeAttribute("title");
+  });
+  document.querySelectorAll("[data-agent]").forEach((b) => {
+    b.disabled = locked;
+    if (locked) b.title = lockTitle;
+    else if (b.title === lockTitle) b.removeAttribute("title");
+  });
+  const mic = document.getElementById("aiMic");
+  if (mic) {
+    if (locked) {
+      mic.disabled = true;
+      mic.title = lockTitle;
+    } else if (!SpeechRec) {
+      mic.disabled = true;
+      mic.title = "This browser has no speech recognition. Chrome, Edge and Safari do.";
+    } else {
+      mic.disabled = false;
+      mic.title = "Ask by speaking";
+    }
+  }
   const title = document.getElementById("gateTitle");
   const btn = document.getElementById("gateLogin");
   if (title) title.textContent = gateConfigured ? "Settings are locked" : "Create the dashboard password";

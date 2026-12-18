@@ -284,9 +284,26 @@ const AUTH_ONLY_PATHS = new Set([
   "/api/lab/run",
   "/api/brain/run",
 ]);
+// Public pages read alerts and zones, but changing them needs the password.
+// The AI buttons spend the owner's paid key, so they are locked too.
+const AUTH_ONLY_METHODS = {
+  "/api/alerts": ["DELETE"],
+  "/api/save-log": ["POST"],
+  "/api/ai/ask": ["POST"],
+  "/api/ai/agent": ["POST"],
+};
 
 function needsPassword(req) {
   if (AUTH_ONLY_PATHS.has(req.path)) return true;
+  const methods = AUTH_ONLY_METHODS[req.path];
+  if (methods && methods.includes(req.method)) return true;
+  if (
+    (req.path === "/api/zones" || req.path.startsWith("/api/zones/")) &&
+    req.method !== "GET" &&
+    req.method !== "HEAD"
+  ) {
+    return true;
+  }
   return AUTH_ONLY_PREFIXES.some((p) => req.path === p || req.path.startsWith(p + "/"));
 }
 
