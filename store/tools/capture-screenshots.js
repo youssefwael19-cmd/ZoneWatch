@@ -102,14 +102,14 @@ const OUT = process.env.ZW_OUT || path.join(__dirname, "..", "screenshots");
   // 6. Journal.
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.click('nav button[data-tab="journal"]');
-  await page.waitForTimeout(1800);
+  await page.waitForTimeout(3500);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(700);
   await page.screenshot({ path: path.join(OUT, "06-journal.png") });
 
   // 7. Learning / equity curve.
   await page.click('nav button[data-tab="learning"]');
-  await page.waitForTimeout(1800);
+  await page.waitForTimeout(4000);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(700);
   await page.screenshot({ path: path.join(OUT, "07-learning.png") });
