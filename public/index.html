@@ -5887,6 +5887,11 @@ function paintSettingsGate() {
     if (locked) b.title = lockTitle;
     else if (b.title === lockTitle) b.removeAttribute("title");
   });
+  document.querySelectorAll("#zonesTable [data-del], #zonesTable [data-toggle]").forEach((b) => {
+    b.disabled = locked;
+    if (locked) b.title = lockTitle;
+    else if (b.title === lockTitle) b.removeAttribute("title");
+  });
   const mic = document.getElementById("aiMic");
   if (mic) {
     if (locked) {
