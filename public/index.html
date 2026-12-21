@@ -703,6 +703,266 @@
     .zw-footer{margin-top:20px}
   }
 </style>
+<style id="polish">
+  /* ---------- polish pass: warm gold accent, clearer hierarchy, phone nav ---------- */
+  :root{
+    --accent:#e8b45c; --accent-2:#c98f34;
+    --gold:#e8b45c; --gold-hi:#f6d38d; --gold-dim:rgba(232,180,92,.16);
+    --teal:#5fc8c4;
+    --radius:18px;
+    --shadow:0 1px 0 rgba(255,255,255,.035) inset, 0 22px 48px -30px rgba(0,0,0,.95);
+  }
+  html{scroll-behavior:smooth; scrollbar-color:rgba(232,180,92,.3) transparent}
+  body{
+    background:
+      radial-gradient(1100px 620px at 50% -12%, rgba(232,180,92,.09), transparent 62%),
+      radial-gradient(760px 460px at 100% 4%, rgba(95,200,196,.055), transparent 66%),
+      linear-gradient(180deg,#071110 0%, #081413 52%, #06100f 100%);
+    background-attachment:fixed;
+  }
+  ::selection{background:rgba(232,180,92,.3)}
+  a{color:var(--gold-hi)}
+  a:hover{color:#ffe8b0}
+  h1{font-size:18px; letter-spacing:-.025em}
+  h1 em{font-style:normal; background:linear-gradient(92deg,#f6d38d,#e8b45c 55%,#c98f34); -webkit-background-clip:text; background-clip:text; color:transparent}
+  header{padding:16px 0 13px; gap:9px; background:linear-gradient(180deg, rgba(7,17,16,.96), rgba(7,17,16,.68) 80%, transparent); border-bottom:1px solid rgba(190,222,214,.06)}
+  header .ghost, header .ghost.tiny{height:32px; padding:0 12px; border-radius:10px; font-size:11.5px; font-weight:650}
+  .health{gap:13px; margin-left:2px}
+  .pill{backdrop-filter:blur(8px)}
+
+  /* nav */
+  nav{
+    position:sticky; top:64px; z-index:24; margin-bottom:22px;
+    border-radius:15px; background:rgba(11,22,21,.82);
+    border-color:rgba(190,222,214,.12);
+    box-shadow:0 14px 30px -26px rgba(0,0,0,.95), 0 1px 0 rgba(255,255,255,.03) inset;
+  }
+  nav button{padding:9px 16px; border-radius:11px; font-size:13px; font-weight:650; letter-spacing:-.005em}
+  nav button.active{
+    background:linear-gradient(180deg, rgba(232,180,92,.24), rgba(201,143,52,.13));
+    color:#fbe9c2; box-shadow:inset 0 0 0 1px rgba(232,180,92,.4), 0 8px 18px -14px rgba(232,180,92,.7);
+  }
+
+  /* buttons + focus */
+  button.act{
+    background:linear-gradient(180deg,#f2cd84,#d9a24a); color:#231604;
+    box-shadow:0 10px 22px -14px rgba(232,180,92,.85), 0 1px 0 rgba(255,255,255,.3) inset;
+  }
+  button.act:hover{filter:brightness(1.06); color:#1a1002}
+  button.ghost, a.btn{background:rgba(190,222,214,.045); border-color:rgba(190,222,214,.14); color:#cfdcd8}
+  button.ghost:hover, a.btn:hover{background:rgba(232,180,92,.09); border-color:rgba(232,180,92,.4); color:#fbe9c2}
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, nav button:focus-visible, .zw-bottomnav button:focus-visible{
+    outline:2px solid rgba(232,180,92,.7); outline-offset:2px;
+  }
+  input:focus, select:focus, textarea:focus{border-color:rgba(232,180,92,.6); box-shadow:0 0 0 3px rgba(232,180,92,.14)}
+
+  /* page headers */
+  .page-head{position:static; z-index:auto; display:block; padding:0; background:none; border-bottom:none; -webkit-backdrop-filter:none; backdrop-filter:none; margin:4px 0 20px; max-width:760px}
+  .page-head .eyebrow{margin:0 0 8px; display:inline-flex; align-items:center; gap:8px; font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--gold)}
+  .page-head .eyebrow::before{content:""; width:16px; height:1px; background:currentColor; opacity:.7}
+  .page-head h2{margin:0; font-family:var(--display); font-size:clamp(24px,3vw,32px); font-weight:600; letter-spacing:-.03em; line-height:1.1; color:#f4faf7}
+  .page-head h2 em{font-style:normal; background:linear-gradient(92deg,#f6d38d,#e8b45c 55%,#c98f34); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .page-head p{margin:9px 0 0; color:var(--muted); font-size:13.5px; line-height:1.55}
+
+  /* hero */
+  .hero{
+    padding:30px 30px 26px; margin-bottom:18px; border-radius:24px;
+    border-color:rgba(232,180,92,.16);
+    background:
+      radial-gradient(640px 340px at 88% -30%, rgba(232,180,92,.2), transparent 68%),
+      radial-gradient(520px 320px at 0% 110%, rgba(95,200,196,.1), transparent 70%),
+      linear-gradient(140deg,#12201c 0%, #0a1716 58%, #0a1417 100%);
+  }
+  .hero::after{background:linear-gradient(180deg, rgba(255,255,255,.04), transparent 28%)}
+  .hero-kicker{color:var(--gold); letter-spacing:.09em; text-transform:uppercase; font-size:10.5px}
+  .pulse-dot{background:var(--gold); box-shadow:0 0 0 4px rgba(232,180,92,.16); animation:zwGoldPulse 2.6s ease-in-out infinite}
+  @keyframes zwGoldPulse{0%,100%{box-shadow:0 0 0 3px rgba(232,180,92,.18)} 50%{box-shadow:0 0 0 6px rgba(232,180,92,.06)}}
+  .hero-title{font-size:clamp(30px,3.5vw,44px); letter-spacing:-.04em; line-height:1.02; color:#f7fbf9}
+  .hero-title em{font-style:normal; background:linear-gradient(92deg,#f6d38d 0%,#e8b45c 52%,#c98f34 100%); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .hero-sub{font-size:14px; max-width:42ch; color:#9fb3ad}
+  .hero-rule{background:rgba(5,12,11,.58); border-color:rgba(232,180,92,.2); padding:12px 16px; border-radius:16px}
+  .hero-rule-name{font-size:22px}
+  .hero-chart{background:rgba(4,11,10,.55); border-color:rgba(190,222,214,.11); border-radius:18px; padding:18px 20px 14px}
+  .hero-chart-value{font-size:28px}
+  .hero .pill#heroSparkMeta{background:rgba(232,180,92,.08); border-color:rgba(232,180,92,.24); color:#e6c88d}
+  .kpi{padding:16px 17px 15px; border-radius:16px; background:linear-gradient(180deg, rgba(8,17,16,.62), rgba(6,13,12,.5)); border-color:rgba(190,222,214,.1)}
+  .kpi:hover{transform:translateY(-3px); border-color:rgba(232,180,92,.34); background:linear-gradient(180deg, rgba(16,29,26,.82), rgba(8,17,16,.7))}
+  .kpi-label{font-size:10.5px; text-transform:uppercase; letter-spacing:.1em; font-weight:700; color:#8fa59f}
+  .kpi-value{margin-top:7px; font-size:30px; letter-spacing:-.03em; line-height:1.05}
+  .kpi-sub{margin-top:7px; font-size:11.5px; color:#8ca39d}
+  .kpi:hover .kpi-value{color:#fbe9c2}
+  .kpi.gain:hover .kpi-value{color:var(--gain)}
+  .kpi.loss:hover .kpi-value{color:var(--loss)}
+
+  /* panels, cards, rows */
+  .panel{padding:22px 24px; border-radius:20px; margin-bottom:16px; border-color:rgba(190,222,214,.1); background:linear-gradient(180deg, rgba(15,28,27,.8), rgba(8,17,17,.94))}
+  .panel h2, .panel h3{font-size:16px; letter-spacing:-.015em; gap:10px; margin-bottom:15px}
+  .panel h2 .hint{font-size:12px; color:#8ca39d}
+  .panel h2 .head-act{font-size:11px}
+  .card{border-radius:16px; border-color:rgba(190,222,214,.11); background:linear-gradient(180deg, rgba(19,34,32,.8), rgba(10,21,20,.92)); padding:16px 17px}
+  .card:hover{transform:translateY(-3px); border-color:rgba(232,180,92,.32); box-shadow:0 16px 30px -24px rgba(0,0,0,.9)}
+  .qsym{font-size:11.5px; letter-spacing:.07em; color:#a9bdb7}
+  .qsrc{font-size:9.5px; letter-spacing:.05em; text-transform:uppercase; padding:2px 7px; border-radius:999px; background:rgba(190,222,214,.05); border:1px solid rgba(190,222,214,.1)}
+  .qprice{font-size:27px; color:#f5fbf9}
+  .qzone{padding-top:9px; margin-top:9px; border-top:1px solid rgba(190,222,214,.07)}
+  .qzone .badge{margin-left:auto}
+  .strip{border-radius:13px; padding:12px 14px}
+  .proxrow{padding:10px 11px; border-radius:11px; background:rgba(190,222,214,.022)}
+  .proxrow:hover{background:rgba(232,180,92,.055)}
+  .alert{padding:11px 13px; border-radius:12px}
+  .strat{border-radius:12px; padding:11px 13px; transition:border-color .16s, background .16s}
+  .strat:hover{border-color:rgba(232,180,92,.3); background:rgba(232,180,92,.04)}
+  .banner{border-radius:15px; padding:13px 16px; line-height:1.5}
+  .banner.risk{background:rgba(232,180,92,.08); border-color:rgba(232,180,92,.34)}
+
+  /* dynamic rows made by JS */
+  #lockRows > div, #crewList > div, #lessonList > div, #suppressedList > div{
+    border-radius:12px !important; border:1px solid rgba(190,222,214,.08) !important; background:rgba(190,222,214,.028) !important;
+  }
+  #crewList > div{padding:11px 13px !important}
+  #botFeed > div{
+    padding:14px 16px !important; border-radius:14px; border:1px solid rgba(190,222,214,.09); border-left-width:3px !important;
+    background:linear-gradient(180deg, rgba(19,34,32,.55), rgba(9,18,18,.55)); transition:border-color .16s, background .16s;
+  }
+  #botFeed > div:hover{border-color:rgba(232,180,92,.3); border-left-color:inherit !important; background:rgba(232,180,92,.035)}
+  #botFeed strong{font-size:13px !important; letter-spacing:.01em}
+  #botFeed > div > div:last-child{color:#cfdcd8}
+  #levelsBox > div{padding:12px 0 0; border-top:1px solid rgba(190,222,214,.07)}
+  #levelsBox > div:first-child{border-top:none; padding-top:0}
+  #suppressedList > div{padding:9px 12px}
+  #moneyRows > div:first-child{border-top:none !important}
+  #alertFeed{gap:7px}
+  #moneyRows strong, #botFeed strong{color:#f3faf7}
+
+  /* tables */
+  .panel table{width:100%}
+  th{color:#9db2ac; font-weight:700; padding:11px 10px; border-bottom-color:rgba(190,222,214,.12)}
+  td{padding:12px 10px; border-bottom-color:rgba(190,222,214,.06)}
+  tbody tr:hover td{background:rgba(232,180,92,.045)}
+  tbody tr:last-child td{border-bottom:none}
+  .panel > div[style*="overflow-x:auto"], .panel > div[style*="overflow-x: auto"]{-webkit-overflow-scrolling:touch}
+  pre{border-radius:14px; padding:14px 16px; line-height:1.55}
+  code{border:1px solid rgba(190,222,214,.08)}
+
+  /* loading skeletons */
+  .skel-wrap{display:grid; gap:10px}
+  .skel-line, .skel-card{
+    position:relative; overflow:hidden; border-radius:10px;
+    background:rgba(190,222,214,.05); border:1px solid rgba(190,222,214,.06);
+  }
+  .skel-line{height:34px}
+  .skel-card{height:104px; border-radius:16px}
+  .skel-line::after, .skel-card::after{
+    content:""; position:absolute; inset:0; transform:translateX(-100%);
+    background:linear-gradient(90deg, transparent, rgba(232,180,92,.09), transparent);
+    animation:zwSkel 1.5s ease-in-out infinite;
+  }
+  .skel-line:nth-child(2)::after{animation-delay:.12s}
+  .skel-line:nth-child(3)::after{animation-delay:.24s}
+  .skel-line:nth-child(4)::after{animation-delay:.36s}
+  @keyframes zwSkel{100%{transform:translateX(100%)}}
+
+  /* empty states */
+  .empty{
+    color:#8ca39d; font-size:12.5px; line-height:1.55; padding:22px 16px; text-align:center;
+    border:1px dashed rgba(190,222,214,.13); border-radius:14px; background:rgba(190,222,214,.018);
+  }
+  .panel .empty + .hint{margin-top:10px}
+  #alertFeed .empty{margin-bottom:8px}
+
+  /* risk tab: result cards + clear grouping */
+  .kpi-panel{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; border-radius:16px; background:rgba(5,12,11,.55) !important; box-shadow:none}
+  .kpi-panel > div{min-width:0}
+  .kpi-panel .sub{font-size:10.5px; text-transform:uppercase; letter-spacing:.1em; font-weight:700; color:#8fa59f}
+  .kpi-panel .price{font-size:32px; line-height:1.1; margin-top:6px; color:#f7fbf9; overflow-wrap:anywhere}
+  #rRisk{color:var(--gold-hi)}
+  #rLots{color:#86ecc4}
+
+  /* settings: tidy dense forms */
+  #tab-settings .panel > .hint{max-width:92ch}
+  #tab-settings .fields{gap:12px}
+  #tab-settings h3{color:var(--gold-hi)}
+  .switch-row{color:#cfdcd8 !important}
+
+  /* footer */
+  .zw-footer{margin-top:32px}
+
+  /* ---------- phone bottom navigation (hidden on desktop) ---------- */
+  .zw-bottomnav{display:none}
+  .zw-bottom-space{display:none}
+
+  @media(max-width:680px){
+    .wrap{padding:0 14px 108px}
+    header{position:sticky; top:0; padding:10px 0 9px; gap:7px; background:linear-gradient(180deg, rgba(7,17,16,.97), rgba(7,17,16,.86)); border-bottom:1px solid rgba(190,222,214,.07)}
+    h1{font-size:16px}
+    h1 img.mark{width:28px; height:28px}
+    .health{display:none}
+    #providerPill{order:5; flex:1 1 100%; margin-top:2px; max-width:100%}
+    header .spacer{flex:1 1 0}
+    header .ghost, header .ghost.tiny{height:34px; padding:0 10px; font-size:11.5px; border-radius:10px}
+    /* the main tab bar moves to the fixed bottom bar on phones */
+    .wrap > nav{display:none}
+    .zw-bottomnav{
+      display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); align-items:end;
+      position:fixed; left:0; right:0; bottom:0; z-index:60;
+      padding:7px 4px calc(7px + env(safe-area-inset-bottom, 0px));
+      background:rgba(6,14,13,.93);
+      -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px);
+      border-top:1px solid rgba(190,222,214,.11);
+      box-shadow:0 -16px 34px -22px rgba(0,0,0,.95);
+    }
+    .zw-bottomnav button{
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+      min-width:0; height:50px; padding:4px 1px; border:none; border-radius:12px; background:transparent;
+      color:#7f9690; font-family:var(--body); font-size:9.5px; font-weight:650; letter-spacing:.005em; cursor:pointer;
+      position:relative; transition:color .16s, background .16s;
+    }
+    .zw-bottomnav button svg{width:20px; height:20px; display:block}
+    .zw-bottomnav button.active{color:var(--gold-hi); background:rgba(232,180,92,.09)}
+    .zw-bottomnav button.active::before{
+      content:""; position:absolute; top:-7px; left:50%; transform:translateX(-50%); width:22px; height:2px;
+      border-radius:0 0 4px 4px; background:linear-gradient(90deg,#f6d38d,#e8b45c);
+      box-shadow:0 0 10px rgba(232,180,92,.85);
+    }
+    .zw-bottomnav button:active{background:rgba(232,180,92,.16)}
+    .zw-bottomnav button span{display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+    .zw-bottom-space{display:block; height:calc(62px + env(safe-area-inset-bottom, 0px))}
+
+    .page-head{margin:2px 0 16px}
+    .page-head h2{font-size:26px}
+    .page-head p{font-size:13px}
+    .hero{padding:22px 17px 17px; border-radius:20px}
+    .hero-title{font-size:30px}
+    .hero-sub{font-size:13px}
+    .hero-rule{padding:11px 13px}
+    .hero-chart{padding:14px 15px 10px; border-radius:15px}
+    .hero-chart-value{font-size:24px}
+    .kpi{padding:13px 13px 12px}
+    .kpi-label{font-size:9.5px; letter-spacing:.08em}
+    .kpi-value{font-size:23px; margin-top:6px}
+    .kpi-sub{font-size:10.5px}
+    .panel{padding:17px 15px; border-radius:18px; margin-bottom:13px}
+    .panel h2, .panel h3{font-size:14.5px}
+    .card{padding:13px 13px; border-radius:14px}
+    .qprice{font-size:20px}
+    .qsrc{font-size:8.5px; padding:1px 5px}
+    .quotes{gap:9px}
+    .empty{padding:18px 12px}
+    .kpi-panel{grid-template-columns:1fr; gap:12px; padding:16px 15px}
+    .kpi-panel .price{font-size:29px}
+    #tab-settings .fields{grid-template-columns:1fr}
+    #tab-settings .fields > div{grid-column:auto !important}
+    #botFeed > div{padding:12px 13px !important}
+    .zw-footer{margin-top:22px}
+  }
+  @media(max-width:400px){
+    .zw-bottomnav button{font-size:9px; height:48px}
+    .zw-bottomnav button svg{width:19px; height:19px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .skel-line::after, .skel-card::after, .pulse-dot{animation:none !important}
+  }
+</style>
 </head>
 <body>
 <div id="zwSplash" class="zw-splash" role="status" aria-live="polite" aria-label="Opening Zone Watch">
@@ -809,7 +1069,7 @@
 </script>
 <div class="wrap">
   <header>
-    <h1><img class="mark" src="/logo-mark-on-dark.svg" alt="" width="28" height="28" />Zone Watch</h1>
+    <h1><img class="mark" src="/logo-mark-on-dark.svg" alt="" width="28" height="28" />Zone <em>Watch</em></h1>
     <span class="pill" id="providerPill">connecting…</span>
     <div class="health" id="healthStrip">
       <span class="hitem" id="h-feed"><i class="dot"></i><b>feed</b><em></em></span>
@@ -834,6 +1094,16 @@
     <button data-tab="settings">Settings</button>
   </nav>
 
+  <div class="zw-bottomnav" id="zwBottomNav" role="navigation" aria-label="Sections">
+    <button type="button" data-btab="watch" class="active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 12 7 12 10 5 14 19 17 12 21 12"/></svg><span>Watch</span></button>
+    <button type="button" data-btab="zones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg><span>Zones</span></button>
+    <button type="button" data-btab="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h10M7 16h7"/></svg><span>News</span></button>
+    <button type="button" data-btab="risk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="m7 15 4-4 3 3 5-7"/></svg><span>Trading</span></button>
+    <button type="button" data-btab="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V4Z"/><path d="M9 9h6M9 13h5"/></svg><span>Journal</span></button>
+    <button type="button" data-btab="learning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 9-5 9 5-9 5-9-5Z"/><path d="M7 11v5c2 2 8 2 10 0v-5"/></svg><span>Learning</span></button>
+    <button type="button" data-btab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg><span>Settings</span></button>
+  </div>
+
   <!-- WATCH -->
   <section id="tab-watch">
     <div id="watchPauseNotice" style="display:none;margin-bottom:14px;padding:10px 12px;border-radius:10px;background:rgba(245,185,66,.08);border:1px solid rgba(245,185,66,.25)"></div>
@@ -841,7 +1111,7 @@
     <section class="hero" aria-label="Account overview">
       <div class="hero-copy">
         <p class="hero-kicker"><span class="pulse-dot"></span>Paper trading desk</p>
-        <h2 class="hero-title">Signals wait for the edge.</h2>
+        <h2 class="hero-title">Signals wait for the <em>edge.</em></h2>
         <p class="hero-sub">A paper-only record of the app's zone setups, measured in R and net of broker costs.</p>
         <div class="hero-rule">
           <div>
@@ -890,7 +1160,7 @@
 
     <div class="panel">
       <h2>Paper money <span class="hint" id="moneyMeta" style="letter-spacing:0;text-transform:none"></span></h2>
-      <div id="moneyRows" class="hint">Reading the paper account…</div>
+                <div id="moneyRows" class="skel-wrap" aria-label="Reading the paper account"><div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div></div>
       <div class="hint" style="margin-top:8px">
         Paper only — no real order is placed. The <strong>Trading</strong> tab has a position size and risk calculator.
       </div>
@@ -926,7 +1196,10 @@
       <div>
         <div class="panel">
           <h2>Markets &amp; nearest zone</h2>
-          <div class="grid quotes" id="quotes"></div>
+          <div class="grid quotes" id="quotes">
+      <div class="skel-card" aria-hidden="true"></div><div class="skel-card" aria-hidden="true"></div><div class="skel-card" aria-hidden="true"></div>
+      <div class="skel-card" aria-hidden="true"></div><div class="skel-card" aria-hidden="true"></div><div class="skel-card" aria-hidden="true"></div>
+    </div>
           <div class="hint" id="pollHint">The server checks the market on its own. This page is just a viewer.</div>
           <div id="marketNote" class="strip" style="display:none;margin-top:10px"></div>
           <div id="guardLine" class="hint" style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">Checking the daily loss guard…</div>
@@ -935,27 +1208,27 @@
         <div class="panel">
           <h2>Candle feeds <span class="hint" id="candleFeedMeta" style="letter-spacing:0;text-transform:none"></span></h2>
           <p class="hint" style="margin:-6px 0 10px">Where each market's history actually comes from, after any fallback, next to the feed serving its live quotes. <span class="badge b-matched">matched</span> means one feed and one symbol for both; <span class="badge b-approaching">split feeds</span> means two series. Zones, signals and the lab all read the candle bars.</p>
-          <div id="candleFeeds" class="empty">Checking…</div>
+          <div id="candleFeeds" class="skel-wrap" aria-label="Checking candle feeds"><div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div></div>
         </div>
 
         <div class="panel">
           <h2>What is holding each market <span class="hint" id="lockMeta" style="letter-spacing:0;text-transform:none"></span></h2>
           <p class="hint" style="margin:-6px 0 10px">The first gate that would stop a setup in that market, in the order the app applies them. Confirmation, thin stops and the learner only exist once there is a setup, so they are not judged here.</p>
-          <div id="lockRows" class="empty">Checking the gates…</div>
+          <div id="lockRows" class="skel-wrap" aria-label="Checking the gates"><div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div></div>
         </div>
 
         <div class="panel">
           <h2>Zone proximity
             <button class="quiet tiny head-act" id="proxToggle">Show all</button>
           </h2>
-          <div id="zoneStates" class="empty">No zones yet.</div>
+          <div id="zoneStates" class="skel-wrap" aria-label="Loading zones"><div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div></div>
         </div>
       </div>
 
       <div>
         <div class="panel">
           <h2>Signals <span class="hint" id="signalMeta" style="letter-spacing:0;text-transform:none"></span></h2>
-          <div id="signals" class="empty">No signal right now.</div>
+          <div id="signals" class="skel-wrap" aria-label="Loading signals"><div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div></div>
         </div>
 
         <div class="panel">
@@ -999,11 +1272,16 @@
   </section>
 
   <section id="tab-zones" style="display:none">
+    <header class="page-head">
+      <p class="eyebrow">Market map</p>
+      <h2>Zones &amp; <em>levels</em></h2>
+      <p>Your hand-drawn levels, order flow and the key prices across every market.</p>
+    </header>
     <div class="cols">
       <div>
         <div class="panel">
           <h2>Your zones</h2>
-          <div id="zonesTable" class="empty">Loading…</div>
+          <div id="zonesTable" class="skel-wrap" aria-label="Loading zones"><div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div></div>
         </div>
 
         <div class="panel">
@@ -1013,7 +1291,7 @@
             highs and lows, prior-day extremes and round numbers. Volume comes from futures and index data — FX spot has none, so
             those show structure only.
           </p>
-          <div id="levelsBox" class="empty">Loading…</div>
+          <div id="levelsBox" class="skel-wrap" aria-label="Loading levels"><div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div></div>
         </div>
       </div>
 
@@ -1048,6 +1326,11 @@
 
   <!-- NEWS -->
   <section id="tab-news" style="display:none">
+    <header class="page-head">
+      <p class="eyebrow">Calendar</p>
+      <h2>News &amp; <em>sessions</em></h2>
+      <p>Sessions, high-impact events and headlines in one timeline.</p>
+    </header>
     <div class="panel">
       <h2>Market &amp; sessions</h2>
       <div class="row" style="margin-bottom:10px">
@@ -1069,16 +1352,21 @@
         <button class="ghost tiny" id="refreshNews">Refresh</button>
         <span class="hint" id="newsMeta"></span>
       </div>
-      <div id="calendar" class="empty">Loading…</div>
+      <div id="calendar" class="skel-wrap" aria-label="Loading calendar"><div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div></div>
     </div>
     <div class="panel">
       <h2>Headlines</h2>
-      <div id="headlines" class="empty">Loading…</div>
+      <div id="headlines" class="skel-wrap" aria-label="Loading headlines"><div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div></div>
     </div>
   </section>
 
   <!-- RISK -->
   <section id="tab-risk" style="display:none">
+    <header class="page-head">
+      <p class="eyebrow">Risk desk</p>
+      <h2>Trading &amp; <em>risk</em></h2>
+      <p>Size a position, model broker costs and control auto-trading.</p>
+    </header>
     <div class="panel">
       <h2>Position size &amp; risk</h2>
       <div class="fields">
@@ -1087,11 +1375,15 @@
         <div><label>Stop distance (price units)</label><input id="rStop" type="number" step="any" value="5" /></div>
         <div><label>Value per 1.0 price / lot</label><input id="rVal" type="number" step="any" value="100" /></div>
       </div>
-      <div class="panel" style="margin-top:12px;background:var(--panel2)">
-        <div class="sub">Risk amount</div>
-        <div class="price mono" id="rRisk">$100.00</div>
-        <div class="sub">Suggested position size</div>
-        <div class="price mono" id="rLots">0.20 lots</div>
+      <div class="panel kpi-panel" style="margin-top:12px">
+        <div>
+          <div class="sub">Risk amount</div>
+          <div class="price mono" id="rRisk">$100.00</div>
+        </div>
+        <div>
+          <div class="sub">Suggested position size</div>
+          <div class="price mono" id="rLots">0.20 lots</div>
+        </div>
       </div>
       <div class="hint">Gold: 1 lot = 100 oz, so value per 1.0 price ≈ 100. Nasdaq CFDs are usually ~1 per point — check your broker.</div>
     </div>
@@ -1220,13 +1512,18 @@
 
   <!-- JOURNAL -->
   <section id="tab-journal" style="display:none">
+    <header class="page-head">
+      <p class="eyebrow">Record</p>
+      <h2>Journal &amp; <em>review</em></h2>
+      <p>What the app measured, sent and closed — plus a space to score a trade log by hand.</p>
+    </header>
     <div class="panel">
       <h2>Exploration lane</h2>
       <p class="hint" style="margin:-6px 0 10px">
         The quarter-size lane that trades only to gather evidence. Net R pays the spread; gross R does not, so the two are
         shown apart. Every number is measured from closed trades — nothing here is an estimate.
       </p>
-      <div id="laneReport" class="hint">Loading…</div>
+      <div id="laneReport" class="skel-wrap" aria-label="Loading the exploration lane"><div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div></div>
     </div>
     <div class="panel">
       <h2>The app's journal</h2>
@@ -1236,7 +1533,7 @@
         happened — nothing here is typed by hand and nothing is simulated.
       </p>
       <div id="botFeed" style="display:grid;gap:10px">
-        <div class="hint">Loading…</div>
+        <div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div>
       </div>
     </div>
     <div class="panel">
@@ -1261,6 +1558,11 @@
 
   <!-- LEARNING -->
   <section id="tab-learning" style="display:none">
+    <header class="page-head">
+      <p class="eyebrow">Performance</p>
+      <h2>Learning &amp; <em>performance</em></h2>
+      <p>Equity curve, scoreboard and what the app has learned so far.</p>
+    </header>
     <div class="cols">
       <div>
         <div class="panel">
@@ -1383,6 +1685,11 @@
 
   <!-- SETTINGS -->
   <section id="tab-settings" style="display:none">
+    <header class="page-head">
+      <p class="eyebrow">Control room</p>
+      <h2>Settings &amp; <em>feeds</em></h2>
+      <p>Keys, feeds, alerts and automation. Unlock with the dashboard password to edit.</p>
+    </header>
     <!-- Everything else in the app is readable without a password; this tab is
          not. It stays locked until the password is entered here. -->
     <div class="panel" id="settingsGate">
@@ -2119,7 +2426,13 @@ document.querySelectorAll("nav button").forEach(b => {
   b.addEventListener("click", () => {
     document.querySelectorAll("nav button").forEach(x => x.classList.remove("active"));
     b.classList.add("active");
+    document.querySelectorAll("#zwBottomNav button").forEach(x => {
+      const on = x.dataset.btab === b.dataset.tab;
+      x.classList.toggle("active", on);
+      if (on) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
+    });
     tabs.forEach(t => document.getElementById("tab-"+t).style.display = t === b.dataset.tab ? "" : "none");
+    window.scrollTo(0, 0);
     if (b.dataset.tab === "news") loadNews();
     if (b.dataset.tab === "zones") loadZones();
     if (b.dataset.tab === "risk" && settingsUnlocked) loadExec();
@@ -2133,6 +2446,13 @@ document.querySelectorAll("nav button").forEach(b => {
         if (settingsUnlocked) loadLockedPanels();
       });
     }
+  });
+});
+
+document.querySelectorAll("#zwBottomNav button").forEach(b => {
+  b.addEventListener("click", () => {
+    const main = document.querySelector('nav button[data-tab="' + b.dataset.btab + '"]');
+    if (main) main.click();
   });
 });
 
@@ -3443,8 +3763,11 @@ async function loadLaneReport() {
   if (!el) return;
   try {
     const d = await api("/api/journal");
-    el.innerHTML = laneReportHtml(d.explorationLane);
+    const html = laneReportHtml(d.explorationLane);
+    el.className = html ? "" : "empty";
+    el.innerHTML = html || "Nothing has closed in the exploration lane yet. Numbers appear here after the first trade resolves.";
   } catch (err) {
+    el.className = "empty";
     el.textContent = `Could not load the lane report: ${err.message}`;
   }
 }
