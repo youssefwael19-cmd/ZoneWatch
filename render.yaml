@@ -1,40 +1,28 @@
-# Render Blueprint for Zone Watch — the paid managed option, not the free one.
-# The free path is a shared shell host with no card (Serv00) or an Oracle Always
-# Free VM; see *Deploying for free* in README.md. This file is here so the move to
-# Render stays a one-click choice if you ever want it.
+# Render Blueprint for Zone Watch on the Free web service (no card).
 #
 # Create it with: Render Dashboard -> New -> Blueprint -> pick this repo and the
-# `main` branch. Render reads this file and asks nothing else.
+# `main` branch. Render reads this file and asks for the one secret marked
+# sync: false (SUPABASE_SERVICE_KEY) in the dashboard.
 #
-# Two things this file gets right that a hand-made service often does not:
-#
-# 1. A paid instance (0.5c-512mb, $7/month). A Free web service spins down after
-#    15 minutes without traffic and has no persistent disk, so the watcher would
-#    stop polling and the paper ledger would be wiped on every restart. Neither
-#    is survivable for a bot that has to watch prices around the clock.
-# 2. disk mounted at /app/data. The Dockerfile symlinks every state file
-#    (settings.json, journal.json, executor.json, brain.json, ...) to that path,
-#    exactly as it did on Fly's volume, so the app keeps its files without any
-#    code change.
+# The Free web service has no persistent disk, so state lives in Supabase through
+# the existing STATE_STORE mirror (server/stateStore.js). The container restores
+# the state files from Supabase at boot and pushes each save back in the
+# background. The Free service also sleeps after 15 minutes without inbound
+# traffic, so an external uptime check must call /api/heartbeat every 5 minutes.
 services:
   - type: web
     name: zone-watch
     runtime: docker
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    # 0.5 CPU / 512 MB. Fly gave this app 1 GB; if Render's logs ever show the
-    # process dying with exit code 137 (out of memory), move to 1c-2g instead.
-    plan: 0.5c-512mb
-    # Frankfurt is the closest region to Egypt. Move this before the first
-    # deploy if you would rather sit in Oregon, Ohio, Virginia or Singapore.
+    # Render Free: 512 MB RAM, 0.1 CPU, no persistent disk, spins down after
+    # 15 idle minutes. No paid plan or add-on is requested here.
+    plan: free
+    # Frankfurt is the closest region to Egypt.
     region: frankfurt
     branch: main
     healthCheckPath: /api/health
     autoDeployTrigger: commit
-    disk:
-      name: zone-watch-data
-      mountPath: /app/data
-      sizeGB: 1
     envVars:
       # Render injects PORT itself (10000) and the app already reads
       # process.env.PORT, so PORT must not be pinned here.
@@ -42,12 +30,16 @@ services:
         value: production
       - key: WATCH_INTERVAL_MS
         value: "10000"
+      # State survives restarts in Supabase (table created by
+      # deploy/supabase-state.sql). The service role key is a secret and is
+      # entered in the Render dashboard, never committed here.
+      - key: STATE_STORE
+        value: supabase
+      - key: STATE_TABLE
+        value: zone_watch_state
+      - key: SUPABASE_URL
+        value: https://eejqxuameomrnitxmczz.supabase.co
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
       # Everything else (Twelve Data key, Discord webhook, broker bridge URL,
-      # dashboard password) lives in settings.json on the disk, entered once in
-      # the dashboard. These optional env vars win over the saved values if you
-      # ever prefer to keep a secret out of the dashboard:
-      #
-      #   TWELVE_DATA_API_KEY, DISCORD_WEBHOOK_URL, AI_API_KEY, AI_BASE_URL,
-      #   AI_MODEL, EXA_API_KEY, MARKET_PROVIDER
-      #
-      # Add them in the Render dashboard under Environment; never commit them.
+      # dashboard password) is restored from settings.json in the state store.
