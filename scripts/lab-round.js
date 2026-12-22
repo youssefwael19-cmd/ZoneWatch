@@ -64,6 +64,7 @@ const orb = require("./session-orb-lab");
 const asalya = require("./asalya-lab");
 const asalyaRetest = require("./asalya-retest-lab");
 const asalyaRetestTargets = require("./asalya-retest-targets-lab");
+const asalyaRetestGold = require("./asalya-retest-gold-lab");
 
 const ALL_PROFILES = ["exness-standard", "justmarkets-standard"];
 const PROFILES = ALL_PROFILES;
@@ -82,6 +83,11 @@ const FAMILIES = {
   "asalya-retest-targets": {
     mod: asalyaRetestTargets,
     symbols: asalyaRetestTargets.SYMBOLS,
+    defaultTimeframe: "15m",
+  },
+  "asalya-retest-gold": {
+    mod: asalyaRetestGold,
+    symbols: asalyaRetestGold.SYMBOLS,
     defaultTimeframe: "15m",
   },
   "live-rule": { mod: null, symbols: retest.SYMBOLS, defaultTimeframe: "15m" },
@@ -200,7 +206,11 @@ function validateDefinition(def) {
       const wrong = idea.symbols.filter((s) => String(s).toUpperCase() !== asalya.SYMBOL);
       if (wrong.length) throw new Error(`${idea.id}: the Asalya rule set is XAUUSD-only (${wrong.join(", ")})`);
     }
-    if (idea.family === "asalya-retest" || idea.family === "asalya-retest-targets") {
+    if (
+      idea.family === "asalya-retest" ||
+      idea.family === "asalya-retest-targets" ||
+      idea.family === "asalya-retest-gold"
+    ) {
       const allowed = new Set(FAMILIES[idea.family].symbols.map((s) => String(s).toUpperCase()));
       const wrong = (idea.symbols || []).filter((s) => !allowed.has(String(s).toUpperCase()));
       if (wrong.length) {
@@ -659,7 +669,8 @@ async function main() {
               if (
                 t.idea.family === "asalya" ||
                 t.idea.family === "asalya-retest" ||
-                t.idea.family === "asalya-retest-targets"
+                t.idea.family === "asalya-retest-targets" ||
+                t.idea.family === "asalya-retest-gold"
               ) {
                 const atr = fam.mod.atrSeries(series.bars, rule.atrPeriod);
                 const ema = fam.mod.emaSeries(series.bars.map((b) => b.c), rule.emaPeriod);

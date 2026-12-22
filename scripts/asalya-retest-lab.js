@@ -43,7 +43,7 @@ const BLOCKS = 3;
 const WARMUP = 60;
 const HOLD_BARS = 7 * 24 * 4;
 const MIN_STOP_SPREADS = 4;
-const PIP_BY_SYMBOL = { EURUSD: 0.0001, GBPUSD: 0.0001, USDJPY: 0.01 };
+const PIP_BY_SYMBOL = { XAUUSD: 0.1, EURUSD: 0.0001, GBPUSD: 0.0001, USDJPY: 0.01 };
 
 const RULE_V1 = Object.freeze({
   id: "asalya-retest-v1",

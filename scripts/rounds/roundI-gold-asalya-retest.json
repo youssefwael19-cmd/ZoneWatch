@@ -1,0 +1,16 @@
+{
+  "round": "Round I — Asalya retest entry on 16-year XAUUSD 15m data (targets 1R and 2R)",
+  "note": "Pre-registered before any test runs. Gold only on the 16-year HistData XAUUSD 15m series in research/gold-long/xauusd-15m.json (2010-2025, 376,837 bars, all bars before the sealed hold-out at 2026-12-10T00:00:00Z). Exness Standard costs only. Exact Round G v1 Asalya retest setup: sharp-move leg (2-6 bars, at least 1.5 ATR(14), speed at least 0.40 ATR(14) per bar, net progress at least 0.60 of leg range, at least L-1 bars closing with the move), turn-candle body zone, at least 3 earlier body touches in the 80 bars before it, a 15m close through the far edge kills the zone, one touch then a 15m close back out of the zone in the trade direction gives entry at that close, stop behind the zone and retest extreme plus 20 pips (gold pip 0.10 USD, so 2.00 USD), 4-spread thin-stop refusal, one trade per UTC date, one open trade at a time, 7-day hold. Two versions, target only: v1 targetR 1, v2 targetR 2. Gold check on the two requested values: the 4-spread refusal is measured in price units (Exness Standard gold spread 0.22 USD, so 4 spreads = 0.88 USD) and scales correctly at 3599 USD, so it is kept; the one-trade-per-UTC-date limit is kept as the same risk cap and the 16-year sample is large enough. FX markets are parked; research/fx-long/ is not touched. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Research only: no live rule, setting, journal or deploy change; a pass does not start real trading.",
+  "profiles": ["exness-standard"],
+  "ideas": [
+    {
+      "id": "xauusd-asalya-retest-targets",
+      "family": "asalya-retest-gold",
+      "timeframe": "15m",
+      "symbols": ["XAUUSD"],
+      "dataFile": "research/gold-long/xauusd-15m.json",
+      "hypothesis": "Test the Asalya sharp-move order block retest entry on 16-year gold data. Bull leg = demand zone (long only); bear leg = supply zone (short only). Zone = body of the single turn candle before the leg, with at least 3 earlier body touches in the 80 bars before it. Retest = a bar whose high/low range overlaps the zone; confirmation = a 15m close back out of the zone on the trade side (long: close above zone high; short: close below zone low); entry at that close. Stop = behind the zone and the retest extreme (lowest low / highest high from first touch through confirmation) plus 20 pips (0.10 USD per pip on gold = 2.00 USD). Target changes only: v1 targetR 1, v2 targetR 2. Thin stops under 4 spreads refused; one trade per UTC date and one open trade at a time; max hold 7 days then expire at 0R; stop first if both are touched. Compare each result with the current gold best from Round C: +0.094R at stop floor 16 and +0.152R at stop floor 24, both targetR 1.",
+      "versions": ["v1", "v2"]
+    }
+  ]
+}
