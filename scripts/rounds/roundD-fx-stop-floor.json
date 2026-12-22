@@ -1,0 +1,17 @@
+{
+  "round": "Round D — 24-spread stop floor (v2) on EURUSD, GBPUSD and USDJPY",
+  "note": "Pre-registered before any test runs. EURUSD, GBPUSD and USDJPY only, on the same 15m series already cached for these markets (Deriv deep history, cut before the sealed hold-out at 2026-12-10T00:00:00Z). Exness Standard costs only. One version only, v2: the 24-spread stop floor with targetR 1, everything else the live 15m zone rule. Each market is judged on its own with the fixed gate: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Research only: no live rule, setting, journal or deploy change. The old ProductEcho journal rows (Dec 10 to Dec 20) stay an archive only and are not merged into the live journal.",
+  "profiles": ["exness-standard"],
+  "ideas": [
+    {
+      "id": "fx-stop-floor-24",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": ["EURUSD", "GBPUSD", "USDJPY"],
+      "hypothesis": "The 24-spread stop floor (v2) passed Round C on 16-year XAUUSD data with Exness Standard costs. A wider stop lowers spread cost in R. Test the same floor on EURUSD, GBPUSD and USDJPY: skip setups whose stop is closer than 24 spreads; the stop is not moved. Target stays at the live rule's 1R reward-to-risk multiple (targetR 1), so its price distance scales with each trade's stop risk. Everything else stays the live 15m zone rule: limit at the zone far edge, stop 1.5 ATR beyond the far side, 1R target, 7-day hold, live filters, one position at a time and the live resolver.",
+      "versions": {
+        "v2": { "liveRule": true, "minStopSpreads": 24, "targetR": 1 }
+      }
+    }
+  ]
+}
