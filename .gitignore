@@ -52,3 +52,6 @@ private/
 *.jks
 *.keystore
 keystore-password.txt
+
+# Research candle cache (old series shared across lab runs)
+.candle-cache/

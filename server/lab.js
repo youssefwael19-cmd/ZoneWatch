@@ -1235,7 +1235,11 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
   // this one, and the caller may not store it as the market's live result.
   const targetR = Number(opts.targetR);
   const researchTarget = Number.isFinite(targetR) && targetR > 0 ? targetR : 2;
-  const entry = await labBars(candleSymbol, plan);
+  // A batch runner may hand in bars it already fetched and cut once, so every
+  // test and version in the round measures the same series without re-fetching.
+  const entry = opts.entry
+    ? { bars: opts.entry.bars, range: opts.entry.range, info: opts.entry.info }
+    : await labBars(candleSymbol, plan);
   const bars = entry.bars;
   if (bars.length < MIN_HISTORY) {
     throw new Error(`not enough ${plan.timeframe} history (${bars.length} bars)`);
@@ -1255,8 +1259,8 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
   // bias warmup, and the higher timeframe to cover the whole entry history.
   // Fetching the live watcher's one-month HTF / one-year daily ranges would
   // leave most of the study with no filter at all, which is not the live rule.
-  let dailyBars = await safeCandles(candleSymbol, "1d", DAILY_RANGE);
-  let dailyInfo = candlesMod.seriesInfo(candleSymbol, "1d", DAILY_RANGE);
+  let dailyBars = opts.dailyBars || (await safeCandles(candleSymbol, "1d", DAILY_RANGE));
+  let dailyInfo = opts.dailyInfo || candlesMod.seriesInfo(candleSymbol, "1d", DAILY_RANGE);
   if (!dailyInfo || dailyInfo.actualKnown !== true) {
     throw new Error(`daily series source unknown for ${candleSymbol} ${DAILY_RANGE}`);
   }

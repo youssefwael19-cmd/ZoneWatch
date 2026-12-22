@@ -1,0 +1,20 @@
+{
+  "round": "Round 18 timing check — re-run of pre-registered Round 14/15 v1 and v2 rules",
+  "note": "Not a new hypothesis. This batch re-measures the already pre-registered Round 14 (retest-sweep v1/v2) and Round 15 (session-orb v1/v2) rules in one round on cached old data to time the faster lab path. No live rule or setting changes.",
+  "ideas": [
+    {
+      "id": "retest-sweep",
+      "family": "retest-sweep",
+      "versions": ["v1", "v2"],
+      "symbols": ["XAUUSD", "EURUSD"],
+      "timeframe": "15m"
+    },
+    {
+      "id": "session-orb",
+      "family": "session-orb",
+      "versions": ["v1", "v2"],
+      "symbols": ["XAUUSD", "EURUSD"],
+      "timeframe": "15m"
+    }
+  ]
+}

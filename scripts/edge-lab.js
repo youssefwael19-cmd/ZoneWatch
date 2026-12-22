@@ -27,11 +27,19 @@ const path = require("path");
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zw-edge-lab-"));
 process.env.STATE_DIR = dir;
-process.env.CANDLE_PROVIDER = process.env.CANDLE_PROVIDER || "deriv";
+// Auto matches the live lab: 15m FX/gold moves to Deriv for deep history,
+// while NASDAQ/BTCUSD keep Yahoo's 60-day 15m series. The sealed hold-out is
+// cut at the candle layer before any bar reaches a test.
+process.env.CANDLE_PROVIDER = process.env.CANDLE_PROVIDER || "auto";
+process.env.CANDLE_HOLDOUT_CUT = process.env.CANDLE_HOLDOUT_CUT || "2026-12-10T00:00:00Z";
+process.env.CANDLE_DISK_CACHE = "1";
+process.env.CANDLE_CACHE_DIR = process.env.CANDLE_CACHE_DIR || path.join(__dirname, "..", ".candle-cache");
 require("../server/stateDir").prepare({ dir, root: dir });
 
 const lab = require("../server/lab");
 const market = require("../server/market");
+const candles = require("../server/candles");
+const timeframes = require("../server/timeframes");
 
 const TESTS = [
   { id: "baseline", label: "Live rule (baseline)", opts: {} },
@@ -68,10 +76,6 @@ function parseArgs(argv) {
     out[key] = value;
   }
   return out;
-}
-
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function row(result, test) {
@@ -134,6 +138,7 @@ async function main() {
   }
   const rows = [];
   const out = args.out || path.join(os.tmpdir(), "edge-lab.json");
+  const runStarted = Date.now();
 
   console.log(
     `Edge lab: ${symbols.length} markets × ${tests.length} tests. Gate: ${lab.MIN_TEST_TRADES} trades, ` +
@@ -149,7 +154,29 @@ async function main() {
     for (const test of tests) {
       const started = Date.now();
       try {
-        const result = await lab.evaluateMarket(symbol, inst.candleSymbol, test.timeframe || "15m", test.opts);
+        const tf = test.timeframe || "15m";
+        const plan = timeframes.plan(tf);
+        // Reuse the shared persistent cache for deep broker series; the
+        // evidence still records the same range the live lab asks for.
+        const chosen = candles.sourceFor(inst.candleSymbol, tf);
+        const opts = { ...test.opts };
+        const entrySeries = await candles.getDeepSeries(inst.candleSymbol, tf, {
+          range: chosen.source === "yahoo" ? plan.fallbackRange : plan.labRange,
+          disk: true,
+        });
+        opts.entry = {
+          bars: entrySeries.bars,
+          range: entrySeries.range,
+          info: entrySeries.info,
+        };
+        const dailySeries = await candles
+          .getDeepSeries(inst.candleSymbol, "1d", { range: "10y", disk: true })
+          .catch(() => null);
+        if (dailySeries && dailySeries.bars) {
+          opts.dailyBars = dailySeries.bars;
+          opts.dailyInfo = dailySeries.info;
+        }
+        const result = await lab.evaluateMarket(symbol, inst.candleSymbol, tf, opts);
         const r = row(result, test);
         rows.push(r);
         console.log(`${line(r)}  [${Math.round((Date.now() - started) / 1000)}s]`);
@@ -160,7 +187,6 @@ async function main() {
         path.resolve(out),
         JSON.stringify({ at: new Date().toISOString(), gate: lab.gateBar(), rows }, null, 2)
       );
-      await sleep(1200);
     }
   }
 
@@ -181,6 +207,10 @@ async function main() {
   fs.writeFileSync(
     path.resolve(out),
     JSON.stringify({ at: new Date().toISOString(), gate: lab.gateBar(), rows, summary: byTest }, null, 2)
+  );
+  console.log(
+    `${rows.length} cells in ${((Date.now() - runStarted) / 1000).toFixed(1)}s ` +
+      `(${rows.length ? Math.round((Date.now() - runStarted) / rows.length) : 0} ms/cell average)`
   );
   console.log(`wrote ${path.resolve(out)}`);
 }

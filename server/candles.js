@@ -22,9 +22,35 @@
 
 const { openDeriv } = require("./derivsocket");
 const settings = require("./settings");
+const candlecache = require("./candlecache");
 
 const CACHE_TTL_MS = 3 * 60 * 1000;
 const PAGE_SIZE = 5000;
+// Deepest history the free feeds give, used by the research runner and study
+// scripts. The live watcher keeps its own short ranges and its 3-minute cache.
+const DEEP_RANGE = {
+  "1m": "7d",
+  "5m": "60d",
+  "15m": "3y",
+  "30m": "3y",
+  "1h": "3y",
+  "4h": "3y",
+  "1d": "10y",
+};
+const DEEP_PAGE_GAP_MS = 2000;
+const DEEP_MAX_PAGES = 40;
+// Deriv rate-limits long pulls per account/IP. Deep pulls go one at a time even
+// when the round runner works on several markets, so they do not trip each
+// other's limit and fall back to long throttle waits.
+let deepFetchChain = Promise.resolve();
+function serializedDeepFetch(fn) {
+  const next = deepFetchChain.then(fn, fn);
+  deepFetchChain = next.then(
+    () => undefined,
+    () => undefined
+  );
+  return next;
+}
 
 // Yahoo candle ticker -> broker instrument. The app's candleSymbol is always
 // the Yahoo ticker (see server/market.js), so this is the only lookup needed.
@@ -122,6 +148,8 @@ const RANGE_DAYS = {
   "60d": 60,
   "1y": 365,
   "2y": 730,
+  "3y": 1095,
+  "5y": 1825,
   "10y": 3650,
 };
 
@@ -525,12 +553,61 @@ function warnOnce(ticker, label, message) {
  * @param {string} interval  1m, 5m, 15m, 30m, 1h, 4h, 1d
  * @param {string} range     1d, 5d, 1mo, 3mo
  */
-async function getCandles(ticker, interval = "15m", range = "5d") {
+function diskEnabled(opts = {}) {
+  if (opts.disk === false) return false;
+  return opts.disk === true || process.env.CANDLE_DISK_CACHE === "1";
+}
+
+/** Restore the source record after a series was read from the disk cache. */
+function restoreSeries(ticker, interval, range, info) {
+  if (!info) return;
+  const restored = {
+    ticker,
+    interval,
+    range,
+    configuredProvider: info.configuredProvider || info.provider,
+    configuredSymbol: info.configuredSymbol || info.providerSymbol || ticker,
+    configuredNote: info.configuredNote || null,
+    provider: info.provider,
+    providerSymbol: info.providerSymbol || ticker,
+    fallback: Boolean(info.fallback),
+    reason: info.reason || null,
+    depthFallback: Boolean(info.depthFallback),
+    actualKnown: true,
+    bars: Number(info.bars) || 0,
+    firstBar: info.firstBar || null,
+    lastBar: info.lastBar || null,
+    at: info.at || new Date().toISOString(),
+    restoredFromDisk: true,
+  };
+  seriesUse.set(seriesKey(ticker, interval, range), restored);
+}
+
+/**
+ * @param {string} ticker  Yahoo symbol, e.g. "^NDX" or "XAUUSD=X"
+ * @param {string} interval  1m, 5m, 15m, 30m, 1h, 4h, 1d
+ * @param {string} range     1d, 5d, 1mo, 3mo
+ * @param {object} [opts]   cutMs: drop bars at or after this time (hold-out);
+ *                          disk: true/false to force the persistent cache
+ */
+async function getCandles(ticker, interval = "15m", range = "5d", opts = {}) {
   const chosen = sourceFor(ticker, interval);
-  const key = `${chosen.source}|${ticker}|${interval}|${range}`;
+  const cutMs = opts.cutMs !== undefined ? Number(opts.cutMs) : candlecache.holdoutCutMs();
+  const hasCut = Number.isFinite(cutMs);
+  const key = `${chosen.source}|${ticker}|${interval}|${range}|cut=${hasCut ? cutMs : 0}`;
 
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.bars;
+
+  const diskKey = `get|${key}`;
+  if (diskEnabled(opts)) {
+    const saved = candlecache.load(diskKey);
+    if (saved && saved.bars.length) {
+      restoreSeries(ticker, interval, range, saved.info);
+      cache.set(key, { at: Date.now(), bars: saved.bars });
+      return saved.bars;
+    }
+  }
 
   let used = chosen;
   let bars;
@@ -551,6 +628,7 @@ async function getCandles(ticker, interval = "15m", range = "5d") {
     }
   }
 
+  if (hasCut) bars = candlecache.cutBars(bars, cutMs);
   rememberSeries(ticker, interval, range, chosen, used, bars);
   lastUse.set(ticker, {
     source: used.source,
@@ -562,7 +640,134 @@ async function getCandles(ticker, interval = "15m", range = "5d") {
     lastBar: bars.length ? bars[bars.length - 1].t : null,
   });
   cache.set(key, { at: Date.now(), bars });
+  if (diskEnabled(opts)) {
+    candlecache.save(diskKey, { bars, info: seriesInfo(ticker, interval, range), cutMs: hasCut ? cutMs : null });
+  }
   return bars;
+}
+
+/**
+ * Slow, patient Deriv pull for deep research history. The live fetch pages at
+ * 300 ms and gives up after 30 s of throttling; a year or more of 15m bars is
+ * many pages and Deriv rate-limits it. This asks one page every 2 s, backs off
+ * harder when throttled, and never falls back to another feed: a fallback would
+ * be a different market under the same ticker.
+ */
+async function fetchDerivDeep(symbol, interval, range) {
+  const granularity = DERIV_GRANULARITY[interval];
+  if (!granularity) throw new Error(`Deriv has no ${interval} candles`);
+  const days = RANGE_DAYS[range] || 365;
+  const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+  const grid = granularity * 1000;
+  const byTime = new Map();
+  let end = "latest";
+  const session = await openDeriv();
+  try {
+    for (let page = 0; page < DEEP_MAX_PAGES; page++) {
+      let json = null;
+      for (let attempt = 0; attempt <= 5; attempt++) {
+        if (page > 0 || attempt > 0) {
+          await new Promise((resolve) =>
+            setTimeout(resolve, attempt > 0 ? 15000 * attempt : DEEP_PAGE_GAP_MS)
+          );
+        }
+        json = await session.request({
+          ticks_history: symbol,
+          style: "candles",
+          granularity,
+          count: PAGE_SIZE,
+          end,
+        });
+        const msg = json && json.error ? String(json.error.message || json.error.code || "") : "";
+        const throttled = /rate limit|ratelimit/i.test(msg);
+        if (!throttled || attempt === 5) break;
+      }
+      if (json && json.error) {
+        const reason = json.error.message || json.error.code || "refused";
+        throw new Error(`Deriv: ${String(reason).slice(0, 200)}`);
+      }
+      const raw = (json && json.candles) || [];
+      if (!raw.length) break;
+      let oldest = Infinity;
+      for (const c of raw) {
+        const t = Number(c && c.epoch) * 1000;
+        if (!Number.isFinite(t) || t % grid !== 0) continue;
+        byTime.set(t, {
+          t,
+          o: Number(c.open),
+          h: Number(c.high),
+          l: Number(c.low),
+          c: Number(c.close),
+          v: 0,
+        });
+        if (t < oldest) oldest = t;
+      }
+      if (!Number.isFinite(oldest) || oldest < cutoff) break;
+      const before = String(Math.floor(oldest / 1000) - 1);
+      if (before === end || Number(before) <= 0) break;
+      end = before;
+    }
+  } finally {
+    session.close();
+  }
+  if (!byTime.size) throw new Error(`No candle data for ${symbol} from Deriv`);
+  return [...byTime.values()].sort((a, b) => a.t - b.t).filter((b) => b.t >= cutoff);
+}
+
+/**
+ * One research series, from the persistent cache when possible: deepest
+ * history the feed gives, hold-out cut applied before it is stored, and the
+ * exact source recorded so a verdict can be checked.
+ */
+async function getDeepSeries(ticker, interval = "15m", opts = {}) {
+  const chosen = sourceFor(ticker, interval);
+  // Yahoo refuses deep intraday ranges (HTTP 422), so a Yahoo series keeps the
+  // deepest range that feed really answers: 60d for 1m-30m, 2y for 1h/4h.
+  const YAHOO_DEEP_RANGE = { "1m": "7d", "5m": "60d", "15m": "60d", "30m": "60d", "1h": "2y", "4h": "2y", "1d": "10y" };
+  const asked = opts.range || DEEP_RANGE[interval] || "1y";
+  const days = RANGE_DAYS[asked] || 0;
+  const yahooMaxDays = RANGE_DAYS[YAHOO_DEEP_RANGE[interval]] || 0;
+  const range =
+    chosen.source === "yahoo" && yahooMaxDays && days > yahooMaxDays
+      ? YAHOO_DEEP_RANGE[interval]
+      : asked;
+  const cutMs = opts.cutMs !== undefined ? Number(opts.cutMs) : candlecache.holdoutCutMs();
+  const hasCut = Number.isFinite(cutMs);
+  const diskKey = `deep|${chosen.source}|${chosen.symbol || ticker}|${ticker}|${interval}|${range}|cut=${hasCut ? cutMs : 0}`;
+  const started = Date.now();
+
+  if (diskEnabled(opts)) {
+    const saved = candlecache.load(diskKey);
+    if (saved && saved.bars.length) {
+      restoreSeries(ticker, interval, range, saved.info);
+      cache.set(`${chosen.source}|${ticker}|${interval}|${range}|cut=${hasCut ? cutMs : 0}`, {
+        at: Date.now(),
+        bars: saved.bars,
+      });
+      return { bars: saved.bars, range, info: { ...saved.info }, cached: true, elapsedMs: Date.now() - started };
+    }
+  }
+
+  let bars;
+  let info;
+  if (chosen.source === "deriv") {
+    bars = await serializedDeepFetch(() => fetchDerivDeep(chosen.symbol, interval, range));
+    if (hasCut) bars = candlecache.cutBars(bars, cutMs);
+    const configured = { source: "deriv", symbol: chosen.symbol, note: chosen.note || null };
+    const used = { source: "deriv", symbol: chosen.symbol };
+    rememberSeries(ticker, interval, range, configured, used, bars);
+    info = seriesInfo(ticker, interval, range);
+  } else {
+    bars = await serializedDeepFetch(() =>
+      getCandles(ticker, interval, range, { cutMs: hasCut ? cutMs : undefined, disk: opts.disk })
+    );
+    info = seriesInfo(ticker, interval, range);
+  }
+  if (!bars.length) throw new Error(`no ${interval} history for ${ticker} (${range})`);
+  if (diskEnabled(opts)) {
+    candlecache.save(diskKey, { bars, info, cutMs: hasCut ? cutMs : null });
+  }
+  return { bars, range, info: info ? { ...info } : null, cached: false, elapsedMs: Date.now() - started };
 }
 
 /**
@@ -613,7 +818,19 @@ function clearCache() {
  * only for the daily bias series, which needs more history than some broker
  * daily feeds return; the entry series still comes from the configured feed. */
 async function getYahooCandles(ticker, interval, range, opts = {}) {
-  const bars = await fetchYahoo(ticker, interval, range);
+  const cutMs = opts.cutMs !== undefined ? Number(opts.cutMs) : candlecache.holdoutCutMs();
+  const hasCut = Number.isFinite(cutMs);
+  const diskKey = `yahoo|${ticker}|${interval}|${range}|cut=${hasCut ? cutMs : 0}`;
+  let bars;
+  if (diskEnabled(opts)) {
+    const saved = candlecache.load(diskKey);
+    if (saved && saved.bars.length) bars = saved.bars;
+  }
+  if (!bars) {
+    bars = await fetchYahoo(ticker, interval, range);
+    if (hasCut) bars = candlecache.cutBars(bars, cutMs);
+    if (diskEnabled(opts)) candlecache.save(diskKey, { bars, cutMs: hasCut ? cutMs : null });
+  }
   // A caller that records the deliberate depth fallback itself can keep this
   // read from overwriting the configured series' identity.
   if (opts.record === false) return bars;
@@ -632,6 +849,7 @@ async function getYahooCandles(ticker, interval, range, opts = {}) {
 
 module.exports = {
   getCandles,
+  getDeepSeries,
   getYahooCandles,
   seriesInfo,
   coverageOf,
@@ -641,4 +859,5 @@ module.exports = {
   candleProvider,
   candleProviderInfo,
   aggregateBars,
+  DEEP_RANGE,
 };
