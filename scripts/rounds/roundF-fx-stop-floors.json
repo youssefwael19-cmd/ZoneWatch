@@ -1,0 +1,43 @@
+{
+  "round": "Round F — 8-spread and 12-spread stop floors on 16-year EURUSD, GBPUSD and USDJPY 15m HistData series",
+  "note": "Pre-registered before any test runs. Uses the existing 16-year HistData 15m series for EURUSD, GBPUSD and USDJPY in research/fx-long/ (2010-2025, all bars before the sealed hold-out at 2026-12-10T00:00:00Z). Each market is a separate idea on its own data file and is judged alone with the fixed gate: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Exness Standard costs only. Two versions only: v1 minStopSpreads 8 and v2 minStopSpreads 12, both with targetR 1 and everything else the live 15m zone rule. This uses the last stop-floor versions; no further stop-floor variant without Youssef's word. Research only: no live rule, setting, journal or deploy change; a pass does not start real trading.",
+  "profiles": ["exness-standard"],
+  "ideas": [
+    {
+      "id": "eurusd-stop-floor-8-12",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": ["EURUSD"],
+      "dataFile": "research/fx-long/eurusd-15m.json",
+      "hypothesis": "Round E found no edge for the 24-spread floor on 16 years of FX data. Test lower stop floors: v1 skips setups whose stop is closer than 8 spreads; v2 skips setups whose stop is closer than 12 spreads. The stop is not moved. Target stays at the live rule's 1R reward-to-risk multiple (targetR 1), so its price distance scales with each trade's stop risk. Everything else stays the live 15m zone rule: limit at the zone far edge, stop 1.5 ATR beyond the far side, 1R target, 7-day hold, live filters, one position at a time and the live resolver. Judge EURUSD alone.",
+      "versions": {
+        "v1": { "liveRule": true, "minStopSpreads": 8, "targetR": 1 },
+        "v2": { "liveRule": true, "minStopSpreads": 12, "targetR": 1 }
+      }
+    },
+    {
+      "id": "gbpusd-stop-floor-8-12",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": ["GBPUSD"],
+      "dataFile": "research/fx-long/gbpusd-15m.json",
+      "hypothesis": "Round E found no edge for the 24-spread floor on 16 years of FX data. Test lower stop floors: v1 skips setups whose stop is closer than 8 spreads; v2 skips setups whose stop is closer than 12 spreads. The stop is not moved. Target stays at the live rule's 1R reward-to-risk multiple (targetR 1), so its price distance scales with each trade's stop risk. Everything else stays the live 15m zone rule: limit at the zone far edge, stop 1.5 ATR beyond the far side, 1R target, 7-day hold, live filters, one position at a time and the live resolver. Judge GBPUSD alone.",
+      "versions": {
+        "v1": { "liveRule": true, "minStopSpreads": 8, "targetR": 1 },
+        "v2": { "liveRule": true, "minStopSpreads": 12, "targetR": 1 }
+      }
+    },
+    {
+      "id": "usdjpy-stop-floor-8-12",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": ["USDJPY"],
+      "dataFile": "research/fx-long/usdjpy-15m.json",
+      "hypothesis": "Round E found no edge for the 24-spread floor on 16 years of FX data. Test lower stop floors: v1 skips setups whose stop is closer than 8 spreads; v2 skips setups whose stop is closer than 12 spreads. The stop is not moved. Target stays at the live rule's 1R reward-to-risk multiple (targetR 1), so its price distance scales with each trade's stop risk. Everything else stays the live 15m zone rule: limit at the zone far edge, stop 1.5 ATR beyond the far side, 1R target, 7-day hold, live filters, one position at a time and the live resolver. Judge USDJPY alone.",
+      "versions": {
+        "v1": { "liveRule": true, "minStopSpreads": 8, "targetR": 1 },
+        "v2": { "liveRule": true, "minStopSpreads": 12, "targetR": 1 }
+      }
+    }
+  ]
+}
