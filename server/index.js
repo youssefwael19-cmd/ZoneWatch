@@ -65,6 +65,7 @@ const brokerprofiles = require("./brokerprofiles");
 const pipsMod = require("./pips");
 const ctraderBroker = require("./brokers/ctrader");
 const atlaasBroker = require("./brokers/atlaas");
+const tickerallBroker = require("./brokers/tickerall");
 const eabridge = require("./eabridge");
 const { writeJson } = require("./atomicWrite");
 const stateStore = require("./stateStore");
@@ -2123,6 +2124,7 @@ app.get("/api/health", (_req, res) =>
     version: "4.0.0",
     state: stateDirMod.status(),
     ...fullInfo(),
+    tickerallFeed: tickerallBroker.feedStatus(),
     atlaasFeed: atlaasBroker.feedStatus(),
     eaBridge: { configured: eabridge.configured(), online: eabridge.online() },
   })

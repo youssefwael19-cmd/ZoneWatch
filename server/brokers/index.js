@@ -13,9 +13,10 @@
 const oanda = require("./oanda");
 const ctrader = require("./ctrader");
 const atlaas = require("./atlaas");
+const tickerall = require("./tickerall");
 const ea = require("./ea");
 
-const PROVIDERS = { oanda, ctrader, atlaas, ea };
+const PROVIDERS = { oanda, ctrader, atlaas, tickerall, ea };
 
 const DESCRIPTIONS = {
   oanda: {
@@ -38,6 +39,13 @@ const DESCRIPTIONS = {
     environments: ["practice"],
     needs: ["token", "accountId"],
     note: "Hosted MetaTrader 5 on Atlaas. Demo only. Key and connection id can come from ATLAAS_API_KEY and ATLAAS_CONNECTION_ID.",
+  },
+  tickerall: {
+    key: "tickerall",
+    name: tickerall.name,
+    environments: ["practice"],
+    needs: ["token", "accountId"],
+    note: "TickerAll cloud MT5 for a demo account (free plan). Demo only. Key and account id can come from TICKERALL_API_KEY and TICKERALL_ACCOUNT_ID.",
   },
   ea: {
     key: "ea",

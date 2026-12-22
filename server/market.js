@@ -25,6 +25,7 @@ const { writeJson } = require("./atomicWrite");
 const candles = require("./candles");
 const derivQuotes = require("./derivquotes");
 const atlaas = require("./brokers/atlaas");
+const tickerall = require("./brokers/tickerall");
 const eabridge = require("./eabridge");
 
 const DEFAULTS = {
@@ -516,6 +517,47 @@ function errorQuote(symbol, provider, message) {
 }
 
 /*
+ * TickerAll / Exness MT5 quote for one market, in the app's quote shape. The
+ * adapter batches all 11 app markets into one /quotes call per ~10s cycle and
+ * caches it, so the watch loop never asks per symbol. Returns null when the
+ * market has no fresh quote, which lets the next feed take over.
+ */
+async function tickerallQuote(symbol) {
+  if (!tickerall.feedConfigured()) return null;
+  const cfg = DEFAULTS[symbol];
+  if (!cfg) return null;
+  let reading;
+  try {
+    reading = await tickerall.feedQuote(symbol);
+  } catch {
+    return null;
+  }
+  if (!reading) return null;
+  const rawPrice = reading.price ?? reading.ltp;
+  const price = Number(rawPrice);
+  if (!Number.isFinite(price) || price <= 0) return null;
+  const round = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Number(n.toFixed(cfg.decimals)) : null;
+  };
+  const ts = Number(reading.at);
+  return {
+    symbol,
+    label: cfg.label,
+    decimals: cfg.decimals,
+    unit: cfg.unit,
+    price: round(price),
+    bid: round(reading.bid),
+    ask: round(reading.ask),
+    providerSymbol: reading.instrumentKey || tickerall.symbolBase(symbol),
+    source: "tickerall",
+    stale: false,
+    lastMarketUpdate: Number.isFinite(ts) ? new Date(ts).toISOString() : null,
+    timestamp: new Date().toISOString(),
+  };
+}
+
+/*
  * Atlaas / Exness MT5 quote for one market, in the app's quote shape. The
  * adapter batches all watched markets into one API call per ~10s cycle and
  * caches it, so the watch loop never asks per symbol. Returns null when the
@@ -592,8 +634,14 @@ async function readQuote(symbol) {
   const cfgGap = DEFAULTS[symbol] && DEFAULTS[symbol].minUpdateMs;
   const gap = cfgGap ?? THROTTLE_MS[provider] ?? 0;
 
-  // Exness/MT5 first, when configured. A failure, a missing tick or a rate
+  // Exness/MT5 first, when configured. TickerAll is the primary feed; Atlaas
+  // and the EA bridge stay as fallbacks. A failure, a missing tick or a rate
   // limit falls through to the saved provider (Yahoo / Twelve Data) below.
+  const fromTickerAll = await tickerallQuote(symbol);
+  if (fromTickerAll) {
+    priceCache.set(symbol, { at: now, provider: "tickerall", quote: fromTickerAll });
+    return fromTickerAll;
+  }
   const fromAtlaas = await atlaasQuote(symbol);
   if (fromAtlaas) {
     priceCache.set(symbol, { at: now, provider: "atlaas", quote: fromAtlaas });
@@ -718,6 +766,7 @@ function providerInfo() {
     provider: "per-instrument",
     hasKey: Boolean(key),
     keyHint: settings.mask(key),
+    tickerallFeed: tickerall.feedStatus(),
     atlaasFeed: atlaas.feedStatus(),
     eaBridge: { configured: eabridge.configured(), online: eabridge.online() },
     instruments: instrumentList(),
