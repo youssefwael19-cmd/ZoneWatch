@@ -786,6 +786,9 @@ const EXEC_DEFAULTS = {
   // requireGate stays true by default: an alert from outside the app has not
   // been measured by the brain, and should not silently skip it.
   tv: { enabled: false, secret: "", requireGate: true },
+  // The free path after the Atlaas trial: an Expert Advisor on the MT5 terminal
+  // polls /api/ea/poll with this token. Never returned to the browser.
+  ea: { token: "" },
   // Broker costs. Spreads come from server/costs.js unless overridden per
   // symbol here; commission and swap default to zero rather than a guess.
   // Slippage is charged as a fraction of the spread, with per-symbol overrides
@@ -813,6 +816,7 @@ function getExecConfig() {
     dailyStop: exec.dailyStop === true,
     symbolOverrides: { ...EXEC_DEFAULTS.symbolOverrides, ...(exec.symbolOverrides || {}) },
     tv: { ...EXEC_DEFAULTS.tv, ...(exec.tv || {}) },
+    ea: { ...EXEC_DEFAULTS.ea, ...(exec.ea || {}) },
     direct: { ...EXEC_DEFAULTS.direct, ...(exec.direct || {}) },
     exploration: {
       ...EXEC_DEFAULTS.exploration,
@@ -1103,6 +1107,14 @@ function setExecConfig(patch = {}) {
     if (patch.tv.clearSecret) tv.secret = "";
     next.tv = tv;
   }
+  if (patch.ea && typeof patch.ea === "object") {
+    const ea = { ...next.ea };
+    if (typeof patch.ea.token === "string" && patch.ea.token.trim()) {
+      ea.token = patch.ea.token.trim().slice(0, 200);
+    }
+    if (patch.ea.clearToken) ea.token = "";
+    next.ea = ea;
+  }
 
   stored.exec = next;
   write(stored);
@@ -1115,6 +1127,12 @@ function getDirectHint() {
   // cTrader can run on the refresh token alone, so either credential proves
   // something is stored without revealing what.
   const token = direct.token || direct.refreshToken || "";
+  if (!token) return "";
+  return `••••${token.slice(-4)}`;
+}
+
+function getEaHint() {
+  const token = ((getExecConfig().ea || {}).token || "") + "";
   if (!token) return "";
   return `••••${token.slice(-4)}`;
 }
@@ -1138,6 +1156,7 @@ module.exports = {
   getExecConfig,
   setExecConfig,
   getExecHint,
+  getEaHint,
   getTvHint,
   getDirectHint,
   setBrainGate,

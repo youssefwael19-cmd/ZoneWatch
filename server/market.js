@@ -24,6 +24,8 @@ const stateDir = require("./stateDir");
 const { writeJson } = require("./atomicWrite");
 const candles = require("./candles");
 const derivQuotes = require("./derivquotes");
+const atlaas = require("./brokers/atlaas");
+const eabridge = require("./eabridge");
 
 const DEFAULTS = {
   XAUUSD: {
@@ -513,11 +515,96 @@ function errorQuote(symbol, provider, message) {
   };
 }
 
+/*
+ * Atlaas / Exness MT5 quote for one market, in the app's quote shape. The
+ * adapter batches all watched markets into one API call per ~10s cycle and
+ * caches it, so the watch loop never asks per symbol. Returns null when the
+ * market has no fresh quote, which lets the normal provider take over.
+ */
+async function atlaasQuote(symbol) {
+  if (!atlaas.feedConfigured()) return null;
+  const cfg = DEFAULTS[symbol];
+  if (!cfg) return null;
+  let reading;
+  try {
+    reading = await atlaas.feedQuote(symbol);
+  } catch {
+    return null;
+  }
+  if (!reading) return null;
+  const rawPrice = reading.price ?? reading.ltp;
+  const price = Number(rawPrice);
+  if (!Number.isFinite(price) || price <= 0) return null;
+  const round = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Number(n.toFixed(cfg.decimals)) : null;
+  };
+  const ts = Number(reading.at);
+  return {
+    symbol,
+    label: cfg.label,
+    decimals: cfg.decimals,
+    unit: cfg.unit,
+    price: round(price),
+    bid: round(reading.bid),
+    ask: round(reading.ask),
+    providerSymbol: reading.instrumentKey || atlaas.instrumentKeyFor(symbol),
+    source: "atlaas",
+    stale: false,
+    lastMarketUpdate: Number.isFinite(ts) ? new Date(ts).toISOString() : null,
+    timestamp: new Date().toISOString(),
+  };
+}
+
+/** Fresh quote pushed by the ZoneWatch EA, when the Atlaas API is unavailable. */
+function eaQuote(symbol) {
+  if (!eabridge.configured()) return null;
+  const cfg = DEFAULTS[symbol];
+  if (!cfg) return null;
+  const q = eabridge.quote(atlaas.symbolBase(symbol));
+  if (!q) return null;
+  const rawPrice = q.ltp ?? (Number.isFinite(q.bid) && Number.isFinite(q.ask) ? (q.bid + q.ask) / 2 : null);
+  const price = Number(rawPrice);
+  if (!Number.isFinite(price) || price <= 0) return null;
+  const round = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Number(n.toFixed(cfg.decimals)) : null;
+  };
+  return {
+    symbol,
+    label: cfg.label,
+    decimals: cfg.decimals,
+    unit: cfg.unit,
+    price: round(price),
+    bid: round(q.bid),
+    ask: round(q.ask),
+    providerSymbol: atlaas.instrumentKeyFor(symbol),
+    source: "ea-mt5",
+    stale: false,
+    lastMarketUpdate: new Date(q.at).toISOString(),
+    timestamp: new Date().toISOString(),
+  };
+}
+
 async function readQuote(symbol) {
   const provider = providerFor(symbol);
   const now = Date.now();
   const cfgGap = DEFAULTS[symbol] && DEFAULTS[symbol].minUpdateMs;
   const gap = cfgGap ?? THROTTLE_MS[provider] ?? 0;
+
+  // Exness/MT5 first, when configured. A failure, a missing tick or a rate
+  // limit falls through to the saved provider (Yahoo / Twelve Data) below.
+  const fromAtlaas = await atlaasQuote(symbol);
+  if (fromAtlaas) {
+    priceCache.set(symbol, { at: now, provider: "atlaas", quote: fromAtlaas });
+    return fromAtlaas;
+  }
+  const fromEa = eaQuote(symbol);
+  if (fromEa) {
+    priceCache.set(symbol, { at: now, provider: "ea", quote: fromEa });
+    return fromEa;
+  }
+
   const cached = priceCache.get(symbol);
 
   // Serve from cache when the provider's safe interval has not elapsed.
@@ -631,6 +718,8 @@ function providerInfo() {
     provider: "per-instrument",
     hasKey: Boolean(key),
     keyHint: settings.mask(key),
+    atlaasFeed: atlaas.feedStatus(),
+    eaBridge: { configured: eabridge.configured(), online: eabridge.online() },
     instruments: instrumentList(),
     budget: {
       day: budget.day,

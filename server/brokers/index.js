@@ -12,8 +12,10 @@
 
 const oanda = require("./oanda");
 const ctrader = require("./ctrader");
+const atlaas = require("./atlaas");
+const ea = require("./ea");
 
-const PROVIDERS = { oanda, ctrader };
+const PROVIDERS = { oanda, ctrader, atlaas, ea };
 
 const DESCRIPTIONS = {
   oanda: {
@@ -29,6 +31,20 @@ const DESCRIPTIONS = {
     environments: ["practice", "live"],
     needs: ["clientId", "clientSecret"],
     note: "OAuth application + account ID. Access token lasts about 30 days; a refresh token keeps it alive unattended.",
+  },
+  atlaas: {
+    key: "atlaas",
+    name: atlaas.name,
+    environments: ["practice"],
+    needs: ["token", "accountId"],
+    note: "Hosted MetaTrader 5 on Atlaas. Demo only. Key and connection id can come from ATLAAS_API_KEY and ATLAAS_CONNECTION_ID.",
+  },
+  ea: {
+    key: "ea",
+    name: ea.name,
+    environments: ["practice"],
+    needs: [],
+    note: "Free path after the Atlaas trial: an Expert Advisor on the MT5 terminal polls /api/ea/poll with a token. Demo only.",
   },
 };
 
@@ -55,6 +71,7 @@ function configured(config) {
  */
 function unitsPerLot(symbol, config) {
   const provider = get(config) || PROVIDERS.oanda;
+  if (typeof provider.unitsPerLot !== "function") return null;
   return provider.unitsPerLot(symbol);
 }
 

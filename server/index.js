@@ -64,6 +64,8 @@ const liveprice = require("./liveprice");
 const brokerprofiles = require("./brokerprofiles");
 const pipsMod = require("./pips");
 const ctraderBroker = require("./brokers/ctrader");
+const atlaasBroker = require("./brokers/atlaas");
+const eabridge = require("./eabridge");
 const { writeJson } = require("./atomicWrite");
 const stateStore = require("./stateStore");
 const auth = require("./auth");
@@ -2116,7 +2118,14 @@ async function getSnapshot({ maxAgeMs = 3000 } = {}) {
  * ------------------------------------------------------------------ */
 
 app.get("/api/health", (_req, res) =>
-  res.json({ ok: true, version: "4.0.0", state: stateDirMod.status(), ...fullInfo() })
+  res.json({
+    ok: true,
+    version: "4.0.0",
+    state: stateDirMod.status(),
+    ...fullInfo(),
+    atlaasFeed: atlaasBroker.feedStatus(),
+    eaBridge: { configured: eabridge.configured(), online: eabridge.online() },
+  })
 );
 app.get("/api/instruments", (_req, res) => res.json({ ok: true, ...fullInfo() }));
 
@@ -2289,6 +2298,7 @@ function publicExecConfig(config) {
     ...config,
     bridgeSecret: "",
     tv: { ...(config.tv || {}), secret: "" },
+    ea: { ...(config.ea || {}), token: "" },
     // Broker credentials are the account. They go in, they never come back out.
     direct: { ...(config.direct || {}), token: "", clientSecret: "", refreshToken: "" },
   };
@@ -2384,6 +2394,67 @@ app.post("/api/exec/account", async (_req, res) => {
   } catch (err) {
     res.json({ ok: false, error: err.message });
   }
+});
+
+/* ------------------------- free EA bridge (MT5) ------------------------- */
+
+/**
+ * The EA on the MT5 terminal polls here with x-ea-token. It sends the account,
+ * open positions and quotes, and receives the commands the app queued for it.
+ * The routes check their own token because they sit outside the dashboard
+ * password list on purpose: a terminal has no browser session.
+ */
+app.post("/api/ea/poll", (req, res) => {
+  if (!eabridge.authorized(req)) {
+    return res.status(403).json({ ok: false, error: "missing or wrong EA token" });
+  }
+  try {
+    eabridge.ingest(req.body || {});
+    const commands = eabridge.drainCommands();
+    res.set("Cache-Control", "no-store");
+    if (String(req.query.format || "") === "text") {
+      // Plain lines keep the MQL5 side small: no JSON parser is needed there.
+      const lines = ["OK"];
+      for (const cmd of commands) {
+        const p = cmd || {};
+        if (p.type === "OPEN") {
+          lines.push(`CMD|${p.id}|OPEN|${p.symbol}|${p.side}|${p.lots}|${p.sl}|${p.tp}`);
+        } else if (p.type === "MODIFY") {
+          lines.push(`CMD|${p.id}|MODIFY|${p.ticket}|${p.sl}|${p.tp != null ? p.tp : ""}`);
+        } else if (p.type === "CLOSE") {
+          lines.push(`CMD|${p.id}|CLOSE|${p.ticket}`);
+        }
+      }
+      res.type("text/plain").send(lines.join("\n"));
+      return;
+    }
+    res.json({
+      ok: true,
+      serverTime: Date.now(),
+      symbols: atlaasBroker.APP_SYMBOLS.map((symbol) => atlaasBroker.symbolBase(symbol)),
+      commands,
+    });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.post("/api/ea/result", (req, res) => {
+  if (!eabridge.authorized(req)) {
+    return res.status(403).json({ ok: false, error: "missing or wrong EA token" });
+  }
+  const body = req.body || {};
+  const id = String(body.id || "");
+  if (!id) return res.status(400).json({ ok: false, error: "result needs the command id" });
+  const accepted = eabridge.finish(id, body);
+  res.json({ ok: true, accepted });
+});
+
+app.get("/api/ea/status", (req, res) => {
+  if (!eabridge.authorized(req)) {
+    return res.status(403).json({ ok: false, error: "missing or wrong EA token" });
+  }
+  res.json({ ok: true, ...eabridge.status(), atlaas: atlaasBroker.feedStatus() });
 });
 
 /**
