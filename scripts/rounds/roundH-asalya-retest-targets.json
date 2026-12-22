@@ -1,0 +1,34 @@
+{
+  "round": "Round H — Asalya retest entry with 2R and 3R targets on 16-year EURUSD, GBPUSD and USDJPY 15m series",
+  "note": "Pre-registered before any test runs. Uses the real Asalya rule book (attached as plans/asalya-rulebook.md), which requires at least 2:1 reward to risk. Exact Round G v1 setup on the same 16-year HistData 15m series in research/fx-long/ (2010-2025, all bars before the sealed hold-out at 2026-12-10T00:00:00Z): sharp-move leg, single turn-candle body zone, at least 3 earlier body touches, entry at the close of the 15m candle that closes back out of the zone in the trade direction, stop behind the zone plus retest extreme plus 20 pips, 4-spread thin-stop refusal, one trade per UTC date, 7-day hold. Exness Standard costs only. Two versions, target only: v1 targetR 2 and v2 targetR 3. Each market is a separate idea on its own data file and is judged alone with the fixed gate: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. These two versions use this idea's allowance. Research only: no live rule, setting, journal or deploy change; a pass does not start real trading.",
+  "profiles": ["exness-standard"],
+  "ideas": [
+    {
+      "id": "eurusd-asalya-retest-targets",
+      "family": "asalya-retest-targets",
+      "timeframe": "15m",
+      "symbols": ["EURUSD"],
+      "dataFile": "research/fx-long/eurusd-15m.json",
+      "hypothesis": "Same Asalya sharp-move order-block retest entry as Round G v1: leg of 2 to 6 consecutive 15m bars moving at least 1.5 ATR(14), speed at least 0.40 ATR(14) per bar, net progress at least 0.60 of leg range, at least L-1 bars closing with the move; zone = body of the single turn candle, at least 3 earlier body touches in the 80 bars before it; a 15m close through the far edge kills the zone; one touch then a 15m close back out of the zone on the trade side gives entry at that close; stop behind the zone and retest extreme plus 20 pips (0.0001 for EURUSD); 4-spread thin-stop refusal; one open trade at a time and one trade per UTC date; 7-day hold. Only the target changes: v1 targetR 2, v2 targetR 3. Asalya rule book minimum is 2:1 reward to risk. Judge EURUSD alone.",
+      "versions": ["v1", "v2"]
+    },
+    {
+      "id": "gbpusd-asalya-retest-targets",
+      "family": "asalya-retest-targets",
+      "timeframe": "15m",
+      "symbols": ["GBPUSD"],
+      "dataFile": "research/fx-long/gbpusd-15m.json",
+      "hypothesis": "Same Asalya sharp-move order-block retest entry as Round G v1: leg of 2 to 6 consecutive 15m bars moving at least 1.5 ATR(14), speed at least 0.40 ATR(14) per bar, net progress at least 0.60 of leg range, at least L-1 bars closing with the move; zone = body of the single turn candle, at least 3 earlier body touches in the 80 bars before it; a 15m close through the far edge kills the zone; one touch then a 15m close back out of the zone on the trade side gives entry at that close; stop behind the zone and retest extreme plus 20 pips (0.0001 for GBPUSD); 4-spread thin-stop refusal; one open trade at a time and one trade per UTC date; 7-day hold. Only the target changes: v1 targetR 2, v2 targetR 3. Asalya rule book minimum is 2:1 reward to risk. Judge GBPUSD alone.",
+      "versions": ["v1", "v2"]
+    },
+    {
+      "id": "usdjpy-asalya-retest-targets",
+      "family": "asalya-retest-targets",
+      "timeframe": "15m",
+      "symbols": ["USDJPY"],
+      "dataFile": "research/fx-long/usdjpy-15m.json",
+      "hypothesis": "Same Asalya sharp-move order-block retest entry as Round G v1: leg of 2 to 6 consecutive 15m bars moving at least 1.5 ATR(14), speed at least 0.40 ATR(14) per bar, net progress at least 0.60 of leg range, at least L-1 bars closing with the move; zone = body of the single turn candle, at least 3 earlier body touches in the 80 bars before it; a 15m close through the far edge kills the zone; one touch then a 15m close back out of the zone on the trade side gives entry at that close; stop behind the zone and retest extreme plus 20 pips (0.01 for USDJPY); 4-spread thin-stop refusal; one open trade at a time and one trade per UTC date; 7-day hold. Only the target changes: v1 targetR 2, v2 targetR 3. Asalya rule book minimum is 2:1 reward to risk. Judge USDJPY alone.",
+      "versions": ["v1", "v2"]
+    }
+  ]
+}

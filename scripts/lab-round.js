@@ -63,6 +63,7 @@ const retest = require("./retest-sweep-lab");
 const orb = require("./session-orb-lab");
 const asalya = require("./asalya-lab");
 const asalyaRetest = require("./asalya-retest-lab");
+const asalyaRetestTargets = require("./asalya-retest-targets-lab");
 
 const ALL_PROFILES = ["exness-standard", "justmarkets-standard"];
 const PROFILES = ALL_PROFILES;
@@ -78,6 +79,11 @@ const FAMILIES = {
   "session-orb": { mod: orb, symbols: orb.SYMBOLS, defaultTimeframe: "15m" },
   asalya: { mod: asalya, symbols: [asalya.SYMBOL], defaultTimeframe: "15m" },
   "asalya-retest": { mod: asalyaRetest, symbols: asalyaRetest.SYMBOLS, defaultTimeframe: "15m" },
+  "asalya-retest-targets": {
+    mod: asalyaRetestTargets,
+    symbols: asalyaRetestTargets.SYMBOLS,
+    defaultTimeframe: "15m",
+  },
   "live-rule": { mod: null, symbols: retest.SYMBOLS, defaultTimeframe: "15m" },
 };
 
@@ -194,11 +200,11 @@ function validateDefinition(def) {
       const wrong = idea.symbols.filter((s) => String(s).toUpperCase() !== asalya.SYMBOL);
       if (wrong.length) throw new Error(`${idea.id}: the Asalya rule set is XAUUSD-only (${wrong.join(", ")})`);
     }
-    if (idea.family === "asalya-retest" && idea.symbols) {
-      const allowed = new Set(asalyaRetest.SYMBOLS.map((s) => String(s).toUpperCase()));
-      const wrong = idea.symbols.filter((s) => !allowed.has(String(s).toUpperCase()));
+    if (idea.family === "asalya-retest" || idea.family === "asalya-retest-targets") {
+      const allowed = new Set(FAMILIES[idea.family].symbols.map((s) => String(s).toUpperCase()));
+      const wrong = (idea.symbols || []).filter((s) => !allowed.has(String(s).toUpperCase()));
       if (wrong.length) {
-        throw new Error(`${idea.id}: asalya-retest allows ${asalyaRetest.SYMBOLS.join(", ")} (${wrong.join(", ")})`);
+        throw new Error(`${idea.id}: ${idea.family} allows ${[...allowed].join(", ")} (${wrong.join(", ")})`);
       }
     }
   }
@@ -650,7 +656,11 @@ async function main() {
               const rule = fam.mod.RULES[t.version];
               const costModel = fam.mod.costModelFor(symbol, t.profile);
               if (!costModel) throw new Error(`no ${t.profile} spread for ${symbol}`);
-              if (t.idea.family === "asalya" || t.idea.family === "asalya-retest") {
+              if (
+                t.idea.family === "asalya" ||
+                t.idea.family === "asalya-retest" ||
+                t.idea.family === "asalya-retest-targets"
+              ) {
                 const atr = fam.mod.atrSeries(series.bars, rule.atrPeriod);
                 const ema = fam.mod.emaSeries(series.bars.map((b) => b.c), rule.emaPeriod);
                 const generated = fam.mod.generateSetups(series.bars, atr, ema, rule, symbol);
