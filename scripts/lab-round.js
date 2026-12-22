@@ -62,6 +62,7 @@ const lab = require("../server/lab");
 const retest = require("./retest-sweep-lab");
 const orb = require("./session-orb-lab");
 const asalya = require("./asalya-lab");
+const asalyaRetest = require("./asalya-retest-lab");
 
 const ALL_PROFILES = ["exness-standard", "justmarkets-standard"];
 const PROFILES = ALL_PROFILES;
@@ -76,6 +77,7 @@ const FAMILIES = {
   "retest-sweep": { mod: retest, symbols: retest.SYMBOLS, defaultTimeframe: "15m" },
   "session-orb": { mod: orb, symbols: orb.SYMBOLS, defaultTimeframe: "15m" },
   asalya: { mod: asalya, symbols: [asalya.SYMBOL], defaultTimeframe: "15m" },
+  "asalya-retest": { mod: asalyaRetest, symbols: asalyaRetest.SYMBOLS, defaultTimeframe: "15m" },
   "live-rule": { mod: null, symbols: retest.SYMBOLS, defaultTimeframe: "15m" },
 };
 
@@ -191,6 +193,13 @@ function validateDefinition(def) {
     if (idea.family === "asalya" && idea.symbols) {
       const wrong = idea.symbols.filter((s) => String(s).toUpperCase() !== asalya.SYMBOL);
       if (wrong.length) throw new Error(`${idea.id}: the Asalya rule set is XAUUSD-only (${wrong.join(", ")})`);
+    }
+    if (idea.family === "asalya-retest" && idea.symbols) {
+      const allowed = new Set(asalyaRetest.SYMBOLS.map((s) => String(s).toUpperCase()));
+      const wrong = idea.symbols.filter((s) => !allowed.has(String(s).toUpperCase()));
+      if (wrong.length) {
+        throw new Error(`${idea.id}: asalya-retest allows ${asalyaRetest.SYMBOLS.join(", ")} (${wrong.join(", ")})`);
+      }
     }
   }
   return def;
@@ -641,11 +650,11 @@ async function main() {
               const rule = fam.mod.RULES[t.version];
               const costModel = fam.mod.costModelFor(symbol, t.profile);
               if (!costModel) throw new Error(`no ${t.profile} spread for ${symbol}`);
-              if (t.idea.family === "asalya") {
+              if (t.idea.family === "asalya" || t.idea.family === "asalya-retest") {
                 const atr = fam.mod.atrSeries(series.bars, rule.atrPeriod);
                 const ema = fam.mod.emaSeries(series.bars.map((b) => b.c), rule.emaPeriod);
-                const generated = fam.mod.generateSetups(series.bars, atr, ema, rule);
-                const selected = fam.mod.selectAndResolve(generated.setups, series.bars, costModel, rule);
+                const generated = fam.mod.generateSetups(series.bars, atr, ema, rule, symbol);
+                const selected = fam.mod.selectAndResolve(generated.setups, series.bars, costModel, rule, symbol);
                 row = rowsFromTrades({
                   symbol,
                   timeframe: rule.timeframe || timeframe,
