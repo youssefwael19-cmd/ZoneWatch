@@ -23,6 +23,7 @@
 const { openDeriv } = require("./derivsocket");
 const settings = require("./settings");
 const candlecache = require("./candlecache");
+const histdata = require("./histdata");
 
 const CACHE_TTL_MS = 3 * 60 * 1000;
 const PAGE_SIZE = 5000;
@@ -733,7 +734,17 @@ async function getDeepSeries(ticker, interval = "15m", opts = {}) {
       : asked;
   const cutMs = opts.cutMs !== undefined ? Number(opts.cutMs) : candlecache.holdoutCutMs();
   const hasCut = Number.isFinite(cutMs);
-  const diskKey = `deep|${chosen.source}|${chosen.symbol || ticker}|${ticker}|${interval}|${range}|cut=${hasCut ? cutMs : 0}`;
+  const baseKey = `deep|${chosen.source}|${chosen.symbol || ticker}|${ticker}|${interval}|${range}|cut=${hasCut ? cutMs : 0}`;
+  // XAUUSD 15m research history is extended with free HistData years (2009 to
+  // 2025 and 2026 months 1-11) and stitched to the recent Deriv series. The
+  // extension has its own cache key so an old Deriv-only cache is never mixed
+  // with the longer series.
+  const extendXau =
+    diskEnabled(opts) && chosen.source === "deriv" && ticker === "GC=F" && interval === "15m";
+  const extCut = hasCut ? cutMs : candlecache.HOLDOUT_START_MS;
+  const diskKey = extendXau
+    ? `${baseKey}|ext=histdata-v1-${histdata.EXTENDED_YEARS_TAG}`
+    : baseKey;
   const started = Date.now();
 
   if (diskEnabled(opts)) {
@@ -750,7 +761,58 @@ async function getDeepSeries(ticker, interval = "15m", opts = {}) {
 
   let bars;
   let info;
-  if (chosen.source === "deriv") {
+  if (extendXau) {
+    // Recent bars: the cached Deriv series when present, otherwise a fresh pull.
+    let recent = null;
+    if (diskEnabled(opts)) {
+      const savedBase = candlecache.load(baseKey);
+      if (savedBase && savedBase.bars.length) {
+        restoreSeries(ticker, interval, range, savedBase.info);
+        recent = { bars: savedBase.bars, info: savedBase.info || seriesInfo(ticker, interval, range) };
+      }
+    }
+    if (!recent) {
+      let fresh = await serializedDeepFetch(() => fetchDerivDeep(chosen.symbol, interval, range));
+      if (hasCut) fresh = candlecache.cutBars(fresh, cutMs);
+      const configured = { source: "deriv", symbol: chosen.symbol, note: chosen.note || null };
+      const used = { source: "deriv", symbol: chosen.symbol };
+      rememberSeries(ticker, interval, range, configured, used, fresh);
+      recent = { bars: fresh, info: seriesInfo(ticker, interval, range) };
+    }
+    const older = await histdata.getHistDataXauusd15m({ cutMs: extCut });
+    const stitched = histdata.stitchXauusdBars(recent.bars, older.bars, extCut);
+    bars = stitched.bars;
+    const baseInfo = recent.info || {};
+    info = {
+      ...baseInfo,
+      provider: "deriv+histdata",
+      providerSymbol: `${baseInfo.providerSymbol || chosen.symbol || ticker}+HistData:XAUUSD`,
+      fallback: false,
+      depthFallback: false,
+      actualKnown: true,
+      bars: bars.length,
+      firstBar: bars.length ? bars[0].t : null,
+      lastBar: bars.length ? bars[bars.length - 1].t : null,
+      extended: {
+        version: "xauusd-histdata-v1",
+        olderSource: "HistData.com XAUUSD M1 bid, New York local (EST/EDT) -> UTC, aggregated to 15m",
+        years: older.years,
+        months2026: older.months2026,
+        olderBars: older.bars.length,
+        recentSource: baseInfo.provider || chosen.source,
+        ...stitched.stats,
+        cut: new Date(extCut).toISOString(),
+      },
+    };
+    seriesUse.set(seriesKey(ticker, interval, range), {
+      ...info,
+      ticker,
+      interval,
+      range,
+      configuredProvider: baseInfo.configuredProvider || chosen.source,
+      configuredSymbol: baseInfo.configuredSymbol || chosen.symbol || ticker,
+    });
+  } else if (chosen.source === "deriv") {
     bars = await serializedDeepFetch(() => fetchDerivDeep(chosen.symbol, interval, range));
     if (hasCut) bars = candlecache.cutBars(bars, cutMs);
     const configured = { source: "deriv", symbol: chosen.symbol, note: chosen.note || null };
@@ -765,7 +827,7 @@ async function getDeepSeries(ticker, interval = "15m", opts = {}) {
   }
   if (!bars.length) throw new Error(`no ${interval} history for ${ticker} (${range})`);
   if (diskEnabled(opts)) {
-    candlecache.save(diskKey, { bars, info, cutMs: hasCut ? cutMs : null });
+    candlecache.save(diskKey, { bars, info, cutMs: extendXau ? extCut : hasCut ? cutMs : null });
   }
   return { bars, range, info: info ? { ...info } : null, cached: false, elapsedMs: Date.now() - started };
 }

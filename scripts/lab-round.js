@@ -63,7 +63,8 @@ const retest = require("./retest-sweep-lab");
 const orb = require("./session-orb-lab");
 const asalya = require("./asalya-lab");
 
-const PROFILES = ["exness-standard", "justmarkets-standard"];
+const ALL_PROFILES = ["exness-standard", "justmarkets-standard"];
+const PROFILES = ALL_PROFILES;
 const MIN_TEST_TRADES = 100;
 const MIN_EXPECTANCY = 0.08;
 const MIN_TSTAT = 2;
@@ -100,10 +101,31 @@ function hashOf(obj) {
 
 /* ------------------------- pre-registration ------------------------- */
 
+/**
+ * Broker cost profiles for a round. The default is both allowed standard
+ * accounts. A round may ask for one of them (for example Exness Standard only),
+ * but never VCG and never an unknown profile.
+ */
+function profilesFor(def) {
+  if (!def || def.profiles == null) return [...ALL_PROFILES];
+  if (!Array.isArray(def.profiles) || !def.profiles.length) {
+    throw new Error("profiles must be a non-empty list");
+  }
+  const out = def.profiles.map((p) => String(p).trim().toLowerCase());
+  if (new Set(out).size !== out.length) throw new Error("profiles list has duplicates");
+  for (const p of out) {
+    if (!ALL_PROFILES.includes(p)) {
+      throw new Error(`profile "${p}" is not allowed; use ${ALL_PROFILES.join(" or ")}`);
+    }
+  }
+  return out;
+}
+
 function validateDefinition(def) {
   if (!def || typeof def !== "object") throw new Error("registration file is not an object");
   if (!String(def.round || "").trim()) throw new Error("registration file needs a round name");
   if (!Array.isArray(def.ideas) || !def.ideas.length) throw new Error("registration file needs at least one idea");
+  profilesFor(def);
   const gateTouched = JSON.stringify(def.gate || {});
   if (def.gate && gateTouched !== "{}") {
     throw new Error("the gate is fixed and cannot be set in a round file");
@@ -153,6 +175,19 @@ function validateDefinition(def) {
     if (idea.symbols != null && !Array.isArray(idea.symbols)) {
       throw new Error(`${idea.id}: symbols must be a list`);
     }
+    if (idea.dataFile != null) {
+      if (typeof idea.dataFile !== "string" || !idea.dataFile.trim()) {
+        throw new Error(`${idea.id}: dataFile must be a file path`);
+      }
+      const root = path.resolve(__dirname, "..");
+      const resolved = path.resolve(root, idea.dataFile);
+      if (resolved !== root && !resolved.startsWith(root + path.sep)) {
+        throw new Error(`${idea.id}: dataFile must stay inside the project folder`);
+      }
+      if (!fs.existsSync(resolved)) {
+        throw new Error(`${idea.id}: dataFile not found: ${idea.dataFile}`);
+      }
+    }
     if (idea.family === "asalya" && idea.symbols) {
       const wrong = idea.symbols.filter((s) => String(s).toUpperCase() !== asalya.SYMBOL);
       if (wrong.length) throw new Error(`${idea.id}: the Asalya rule set is XAUUSD-only (${wrong.join(", ")})`);
@@ -181,7 +216,7 @@ function preregister(def, outPath) {
       positiveFolds: MIN_POSITIVE_FOLDS,
       blocks: BLOCKS,
     },
-    brokerProfiles: PROFILES,
+    brokerProfiles: profilesFor(def),
     holdoutStart: new Date(candlecache.HOLDOUT_START_MS).toISOString(),
     versions: "v1 and v2 only, at most 2 per idea",
     definition: def,
@@ -338,18 +373,64 @@ function pooledOf(rows) {
 // only while any task still needs it; the bars object is released per symbol to
 // keep memory low on the 128 MB host.
 const seriesPromises = new Map();
-function seriesFor(inst, timeframe, history) {
-  const key = `${inst.candleSymbol}|${timeframe}|${history || "default"}`;
+const fileSeriesCache = new Map();
+
+/** Read a prebuilt research series from the project, with a strict hold-out cut. */
+function loadFileSeries(dataFile) {
+  const root = path.resolve(__dirname, "..");
+  const resolved = path.resolve(root, dataFile);
+  if (fileSeriesCache.has(resolved)) return fileSeriesCache.get(resolved);
+  const cutMs = candlecache.holdoutCutMs();
+  const raw = JSON.parse(fs.readFileSync(resolved, "utf-8"));
+  const list = Array.isArray(raw) ? raw : raw && Array.isArray(raw.bars) ? raw.bars : null;
+  if (!list || !list.length) throw new Error(`dataFile ${dataFile} has no bars`);
+  let prev = -Infinity;
+  const bars = [];
+  for (const b of list) {
+    const t = Number(b && b.t);
+    if (!Number.isFinite(t)) throw new Error(`dataFile ${dataFile} has a bad bar timestamp`);
+    if (t <= prev) throw new Error(`dataFile ${dataFile} bars are not strictly sorted and unique`);
+    if (Number.isFinite(cutMs) && t >= cutMs) {
+      throw new Error(`dataFile ${dataFile} has a bar at or after the hold-out cut`);
+    }
+    prev = t;
+    bars.push(b);
+  }
+  const payload = Array.isArray(raw) ? {} : raw;
+  const range = String(payload.range || payload.years || "file-series");
+  const series = {
+    bars,
+    range,
+    cached: true,
+    info: {
+      provider: String(payload.source || "data-file"),
+      providerSymbol: String(payload.symbol || "XAUUSD"),
+      actualKnown: true,
+      fallback: false,
+      depthFallback: false,
+      bars: bars.length,
+      firstBar: bars[0].t,
+      lastBar: bars[bars.length - 1].t,
+      range,
+      dataFile,
+    },
+  };
+  fileSeriesCache.set(resolved, series);
+  return series;
+}
+
+function seriesFor(inst, timeframe, history, dataFile) {
+  const key = `${inst.candleSymbol}|${timeframe}|${history || "default"}|${dataFile || ""}`;
   if (!seriesPromises.has(key)) {
-    seriesPromises.set(
-      key,
-      candles
-        .getDeepSeries(inst.candleSymbol, timeframe, {
-          disk: true,
-          ...(history ? { range: history } : {}),
-        })
-        .then((s) => s)
-    );
+    const promise = dataFile
+      ? Promise.resolve().then(() => loadFileSeries(dataFile))
+      : candles
+          .getDeepSeries(inst.candleSymbol, timeframe, {
+            disk: true,
+            ...(history ? { range: history } : {}),
+          })
+          .then((s) => s);
+    seriesPromises.set(key, promise);
   }
   return seriesPromises.get(key);
 }
@@ -368,6 +449,7 @@ async function main() {
   const def = validateDefinition(JSON.parse(fs.readFileSync(path.resolve(args.register), "utf-8")));
   const out = args.out || path.join(os.tmpdir(), `lab-round-${Date.now()}.json`);
   const record = preregister(def, out);
+  const profiles = profilesFor(def);
   const history = args.history ? String(args.history) : null;
   const parallel = Math.max(1, Math.min(4, Number(args.parallel) || 2));
   const includeTrades = args.includeTrades === "true";
@@ -377,7 +459,7 @@ async function main() {
   log(`Round "${def.round}" registered: hash ${record.definitionHash.slice(0, 12)} at ${record.registeredAt}`);
   log(
     `Gate fixed: ${MIN_TEST_TRADES}+ trades, >${MIN_EXPECTANCY}R net, t>=${MIN_TSTAT}, ` +
-      `${MIN_POSITIVE_FOLDS}/${BLOCKS} blocks; profiles ${PROFILES.join(", ")}; hold-out cut ${record.holdoutStart}`
+      `${MIN_POSITIVE_FOLDS}/${BLOCKS} blocks; profiles ${profiles.join(", ")}; hold-out cut ${record.holdoutStart}`
   );
 
   // Build the task list: one entry per (idea, version, profile, symbol).
@@ -397,7 +479,7 @@ async function main() {
       versions: Object.fromEntries(
         versionNames.map((v) => [
           v,
-          { profiles: Object.fromEntries(PROFILES.map((p) => [p, { symbols: {}, pooled: null }])), ms: 0 },
+          { profiles: Object.fromEntries(profiles.map((p) => [p, { symbols: {}, pooled: null }])), ms: 0 },
         ])
       ),
       timing: { cells: 0, ms: 0 },
@@ -406,7 +488,7 @@ async function main() {
       const inst = instruments.find((i) => i.symbol === symbol);
       if (!inst) {
         for (const v of versionNames) {
-          for (const p of PROFILES) {
+          for (const p of profiles) {
             ideasOut[idea.id].versions[v].profiles[p].symbols[symbol] = {
               error: "unknown symbol",
             };
@@ -415,9 +497,9 @@ async function main() {
         continue;
       }
       for (const version of versionNames) {
-        for (const profile of PROFILES) {
+        for (const profile of profiles) {
           const list = tasksBySymbol.get(symbol) || [];
-          list.push({ idea, version, profile, inst, timeframe });
+          list.push({ idea, version, profile, inst, timeframe, dataFile: idea.dataFile || null });
           tasksBySymbol.set(symbol, list);
         }
       }
@@ -436,19 +518,21 @@ async function main() {
     while (nextIndex < symbols.length) {
       const symbol = symbols[nextIndex++];
       const tasks = tasksBySymbol.get(symbol);
-      // Group tasks by timeframe so a symbol's series is fetched once.
+      // Group tasks by timeframe and series file so a symbol's series is fetched once.
       const byTf = new Map();
       for (const task of tasks) {
-        const list = byTf.get(task.timeframe) || [];
+        const groupKey = `${task.timeframe}|${task.dataFile || ""}`;
+        const list = byTf.get(groupKey) || [];
         list.push(task);
-        byTf.set(task.timeframe, list);
+        byTf.set(groupKey, list);
       }
-      for (const [timeframe, tfTasks] of byTf) {
+      for (const [, tfTasks] of byTf) {
+        const { timeframe, dataFile } = tfTasks[0];
         const inst = tfTasks[0].inst;
         let series;
         try {
           const fetchStarted = Date.now();
-          series = await seriesFor(inst, timeframe, history);
+          series = await seriesFor(inst, timeframe, history, dataFile);
           seriesTiming.push({
             symbol,
             timeframe,
@@ -640,7 +724,7 @@ async function main() {
           }
         }
         // Release this symbol's bars before the next fetch/transform.
-        const key = `${inst.candleSymbol}|${timeframe}|${history || "default"}`;
+        const key = `${inst.candleSymbol}|${timeframe}|${history || "default"}|${dataFile || ""}`;
         seriesPromises.delete(key);
         series = null;
       }
@@ -652,7 +736,7 @@ async function main() {
   // Pooled gate per version and profile.
   for (const ideaOut of Object.values(ideasOut)) {
     for (const v of Object.values(ideaOut.versions)) {
-      for (const profile of PROFILES) {
+      for (const profile of profiles) {
         const p = v.profiles[profile];
         const { _pool, ...rest } = p;
         const rows = Object.values(rest.symbols).filter((r) => r && r.n != null);
@@ -683,7 +767,7 @@ async function main() {
         pooled.pass = pooled.reasons.length === 0;
         v.profiles[profile] = { ...rest, pooled };
       }
-      v.passesBothProfiles = PROFILES.every((p) => v.profiles[p].pooled && v.profiles[p].pooled.pass);
+      v.passesBothProfiles = profiles.every((p) => v.profiles[p].pooled && v.profiles[p].pooled.pass);
     }
   }
 
@@ -698,7 +782,7 @@ async function main() {
     history: history || "deepest default (3y intraday, 10y daily)",
     parallel,
     gate: record.gate,
-    brokerProfiles: PROFILES,
+    brokerProfiles: profiles,
     ideas: ideasOut,
     series: seriesTiming,
     cache: candlecache.stats(),
@@ -711,7 +795,7 @@ async function main() {
   for (const [id, idea] of Object.entries(ideasOut)) {
     console.log(`${id} (${idea.family}, ${idea.timeframe}):`);
     for (const [vname, v] of Object.entries(idea.versions)) {
-      for (const profile of PROFILES) {
+      for (const profile of profiles) {
         const p = v.profiles[profile].pooled;
         if (!p) continue;
         console.log(
@@ -719,7 +803,9 @@ async function main() {
             `blocks=${p.positiveFolds}/3 ${p.pass ? "PASS" : "fail"}`
         );
       }
-      console.log(`  ${vname} both profiles: ${v.passesBothProfiles ? "PASS" : "fail"}`);
+      console.log(
+        `  ${vname} ${profiles.length > 1 ? "both profiles" : profiles[0]}: ${v.passesBothProfiles ? "PASS" : "fail"}`
+      );
     }
   }
   const netFetch = output.series.filter((s) => !s.cached);

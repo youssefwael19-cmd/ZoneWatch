@@ -55,3 +55,6 @@ keystore-password.txt
 
 # Research candle cache (old series shared across lab runs)
 .candle-cache/
+
+# 16-year XAUUSD research series (rebuild with scripts/fetch-histdata-xauusd.js)
+research/gold-long/
