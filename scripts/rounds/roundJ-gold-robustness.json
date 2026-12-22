@@ -1,0 +1,19 @@
+{
+  "round": "Round J — robustness check of the Round C gold stop-floor result (floors 16 and 24)",
+  "note": "Pre-registered before any test runs. No rule change: exact Round C setup on the 16-year HistData XAUUSD 15m series in research/gold-long/xauusd-15m.json (376,837 bars, all bars before the sealed hold-out at 2026-12-10T00:00:00Z), live 15m gold zone rule with minStopSpreads 16 (v1) and 24 (v2), targetR 1, Exness Standard costs only. Three pre-registered checks for each floor: (1) year by year 2010-2025 by UTC entry year: trades, net R per trade, t-stat and win rate; (2) cost stress: rerun with Exness Standard spread doubled from 0.22 to 0.44 USD (slippage stays 0.25 x spread = 0.11 USD, commission 0); (3) one-year drop: best year = calendar year with the highest total net R in the baseline; rerun the same rule on the same series with all bars from that calendar year removed, and check whether net R per trade still clears +0.08R. Gate unchanged: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Research only: no live rule, setting, journal or deploy change; a pass does not start real trading.",
+  "profiles": ["exness-standard"],
+  "ideas": [
+    {
+      "id": "gold-stop-floor-robustness",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": ["XAUUSD"],
+      "dataFile": "research/gold-long/xauusd-15m.json",
+      "hypothesis": "Round C passed on 16-year gold data with stop floors 16 and 24 (targetR 1, Exness Standard costs). This round does not change the rule. It checks whether each pass is robust across calendar years, survives a doubled Exness Standard spread, and survives removing its single best year by total net R.",
+      "versions": {
+        "v1": { "liveRule": true, "minStopSpreads": 16, "targetR": 1 },
+        "v2": { "liveRule": true, "minStopSpreads": 24, "targetR": 1 }
+      }
+    }
+  ]
+}
