@@ -1,0 +1,52 @@
+{
+  "round": "Round 19 — confluence threshold and stop-distance floor on the live 15m zone rule (edge-lab engine)",
+  "note": "Two new test ideas, each with v1 and v2, pre-registered before any test runs. Both use the existing edge-lab engine (server/lab.js evaluateMarket) with liveRule true, so every test starts from the current live zone rule (limit at the far zone edge, 1.5 ATR stop, 1R target, 7-day hold). All 11 live markets, both broker cost profiles (Exness Standard and JustMarkets Standard only, never VCG). Gate fixed in the runner: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive, on both profiles. Sealed hold-out 2026-12-10 to 2027-01-09 is cut at the candle layer before any bar is read. Research only: no live rule, setting or journal changes, no deploy.",
+  "ideas": [
+    {
+      "id": "confluence-threshold",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": [
+        "XAUUSD",
+        "NASDAQ",
+        "BTCUSD",
+        "EURUSD",
+        "GBPUSD",
+        "USDJPY",
+        "AUDUSD",
+        "USDCAD",
+        "USDCHF",
+        "AUDJPY",
+        "NZDJPY"
+      ],
+      "hypothesis": "The live signal's confluence checklist scores 4 points. Requiring a higher score may remove weak setups. v1 requires at least 3 of 4; v2 requires all 4 of 4. Nothing else changes.",
+      "versions": {
+        "v1": { "liveRule": true, "minConfluence": 3 },
+        "v2": { "liveRule": true, "minConfluence": 4 }
+      }
+    },
+    {
+      "id": "stop-distance-floor",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": [
+        "XAUUSD",
+        "NASDAQ",
+        "BTCUSD",
+        "EURUSD",
+        "GBPUSD",
+        "USDJPY",
+        "AUDUSD",
+        "USDCAD",
+        "USDCHF",
+        "AUDJPY",
+        "NZDJPY"
+      ],
+      "hypothesis": "Spread cost in R is spread divided by stop risk. Tight stops pay a large cost in R. The live watcher refuses a stop closer than 4 spreads. v1 raises that floor to 8 spreads; v2 raises it to 12 spreads. The stop is not moved: setups with a thinner stop are only skipped. Nothing else changes.",
+      "versions": {
+        "v1": { "liveRule": true, "minStopSpreads": 8 },
+        "v2": { "liveRule": true, "minStopSpreads": 12 }
+      }
+    }
+  ]
+}

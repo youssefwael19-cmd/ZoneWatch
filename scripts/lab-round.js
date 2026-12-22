@@ -104,8 +104,6 @@ function validateDefinition(def) {
   if (!def || typeof def !== "object") throw new Error("registration file is not an object");
   if (!String(def.round || "").trim()) throw new Error("registration file needs a round name");
   if (!Array.isArray(def.ideas) || !def.ideas.length) throw new Error("registration file needs at least one idea");
-  const text = JSON.stringify(def).toLowerCase();
-  if (text.includes("vcg")) throw new Error("VCG Markets is not allowed in a round");
   const gateTouched = JSON.stringify(def.gate || {});
   if (def.gate && gateTouched !== "{}") {
     throw new Error("the gate is fixed and cannot be set in a round file");
@@ -113,6 +111,24 @@ function validateDefinition(def) {
   for (const idea of def.ideas) {
     if (!idea || !String(idea.id || "").trim()) throw new Error("every idea needs an id");
     if (!FAMILIES[idea.family]) throw new Error(`${idea.id}: unknown family ${idea.family}`);
+    // Broker profiles are fixed in the runner. Refuse any VCG choice in the
+    // structured fields (symbols, version options, cost); note text is ignored.
+    const versionList = Array.isArray(idea.versions)
+      ? idea.versions
+      : Object.values(idea.versions || {});
+    const fields = [
+      ...(Array.isArray(idea.symbols) ? idea.symbols : []),
+      idea.broker,
+      idea.profile,
+      ...versionList.flatMap((v) =>
+        v && typeof v === "object"
+          ? [v.broker, v.profile, v.cost && v.cost.broker]
+          : []
+      ),
+    ];
+    if (fields.some((v) => String(v == null ? "" : v).toLowerCase().includes("vcg"))) {
+      throw new Error("VCG Markets is not allowed in a round");
+    }
     const isLive = idea.family === "live-rule";
     const names = isLive
       ? Object.keys(idea.versions || {})
@@ -482,6 +498,9 @@ async function main() {
                 .catch(() => null);
               const result = await lab.evaluateMarket(symbol, inst.candleSymbol, timeframe, {
                 ...opts,
+                // Every live-rule idea is measured on both broker profiles.
+                // The profile's cost is applied here, not in the round file.
+                cost: { ...((opts && opts.cost) || {}), broker: t.profile },
                 entry: { bars: series.bars, range: series.range, info: series.info },
                 includeTrades: true,
                 ...(daily && daily.bars
