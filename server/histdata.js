@@ -1,11 +1,11 @@
 /**
- * HistData.com free XAUUSD 1-minute bars (16 years, no account or key).
+ * HistData.com free forex 1-minute bars (16 years, no account or key).
  *
- * The research lab needs more XAUUSD 15m history than Deriv serves (about one
- * year). HistData publishes free ASCII M1 bid bars, one file per past year.
- * This module downloads the 2010-2025 yearly files, cuts the sealed hold-out,
- * converts the bars to 15m UTC buckets and caches the result under the same
- * persistent research cache.
+ * The research lab needs more 15m history than Deriv serves (about one year).
+ * HistData publishes free ASCII M1 bid bars, one file per past year. This
+ * module downloads the 2010-2025 yearly files for a pair (XAUUSD, EURUSD,
+ * GBPUSD, USDJPY), cuts the sealed hold-out, converts the bars to 15m UTC
+ * buckets and caches the result under the same persistent research cache.
  *
  * Time zone: the HistData CSV timestamps are New York local clock time. They
  * use EST (UTC-5) in winter and EDT (UTC-4) in summer. June 2026 data lines up
@@ -103,17 +103,25 @@ function firstCsvFromZip(buf) {
   throw new Error("HistData zip has no csv file");
 }
 
-function urlForPeriod(year, month) {
+function pairOf(pair) {
+  const p = String(pair || "").trim().toUpperCase();
+  if (!/^[A-Z]{6}$/.test(p)) throw new Error(`HistData needs a 6-letter pair, got "${pair}"`);
+  return p;
+}
+
+function urlForPeriod(pair, year, month) {
+  const symbol = pairOf(pair).toLowerCase();
   const page =
     month == null
-      ? `${SOURCE_URL}?/ascii/1-minute-bar-quotes/xauusd/${year}`
-      : `${SOURCE_URL}?/ascii/1-minute-bar-quotes/xauusd/${year}/${String(month).padStart(2, "0")}`;
+      ? `${SOURCE_URL}?/ascii/1-minute-bar-quotes/${symbol}/${year}`
+      : `${SOURCE_URL}?/ascii/1-minute-bar-quotes/${symbol}/${year}/${String(month).padStart(2, "0")}`;
   return page;
 }
 
 /** Download one year or one month from HistData and return its csv text. */
-async function downloadCsv(year, month) {
-  const pageUrl = urlForPeriod(year, month);
+async function downloadCsv(pair, year, month) {
+  const asset = pairOf(pair);
+  const pageUrl = urlForPeriod(asset, year, month);
   let lastError = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     if (attempt) await sleep(1500 * attempt);
@@ -133,7 +141,7 @@ async function downloadCsv(year, month) {
         datemonth,
         platform: "ASCII",
         timeframe: "M1",
-        fxpair: XAUUSD,
+        fxpair: asset,
       });
       const res = await fetch(SUBMIT_URL, {
         method: "POST",
@@ -153,7 +161,7 @@ async function downloadCsv(year, month) {
     }
   }
   throw new Error(
-    `HistData ${month == null ? year : `${year}-${String(month).padStart(2, "0")}`}: ${lastError && lastError.message}`
+    `HistData ${asset} ${month == null ? year : `${year}-${String(month).padStart(2, "0")}`}: ${lastError && lastError.message}`
   );
 }
 
@@ -203,44 +211,48 @@ function csvTo15m(csvText, cutMs) {
   return { bars, m1Rows: rows, skipped };
 }
 
-function periodKey(year, month, cutMs) {
+function periodKey(pair, year, month, cutMs) {
   const label = month == null ? String(year) : `${year}-${String(month).padStart(2, "0")}`;
-  return `histdata|${XAUUSD}|15m|${label}|cut=${cutMs}`;
+  return `histdata|${pairOf(pair)}|15m|${label}|cut=${cutMs}`;
 }
 
 /** One period, from the persistent cache when possible. */
-async function periodBars(year, month, cutMs) {
-  const key = periodKey(year, month, cutMs);
+async function periodBars(pair, year, month, cutMs) {
+  const asset = pairOf(pair);
+  const key = periodKey(asset, year, month, cutMs);
   const cached = candlecache.load(key, { ttl: -1 });
   if (cached && Array.isArray(cached.bars) && cached.bars.length) {
     return { bars: cached.bars, cached: true, m1Rows: cached.m1Rows || null };
   }
-  const csv = await downloadCsv(year, month);
+  const csv = await downloadCsv(asset, year, month);
   const parsed = csvTo15m(csv, cutMs);
   if (!parsed.bars.length) {
-    throw new Error(`HistData ${year}${month == null ? "" : "-" + month} returned no bars`);
+    throw new Error(`HistData ${asset} ${year}${month == null ? "" : "-" + month} returned no bars`);
   }
   candlecache.save(key, { bars: parsed.bars, m1Rows: parsed.m1Rows, skipped: parsed.skipped });
   return { bars: parsed.bars, cached: false, m1Rows: parsed.m1Rows, skipped: parsed.skipped };
 }
 
 /**
- * HistData XAUUSD 15m bars for 2010-2025 (16 yearly files), sorted, unique,
- * cut before the hold-out.
+ * HistData 15m bars for one pair (default 2010-2025 yearly files), sorted,
+ * unique, cut before the sealed hold-out.
  */
-async function getHistDataXauusd15m(opts = {}) {
+async function getHistData15m(pair, opts = {}) {
+  const asset = pairOf(pair);
   const cutMs = Number.isFinite(Number(opts.cutMs))
     ? Number(opts.cutMs)
     : candlecache.holdoutCutMs() || HOLD_CUT_MS;
   const years = Array.isArray(opts.years) ? opts.years : DEFAULT_YEARS;
   const months2026 = Array.isArray(opts.months2026) ? opts.months2026 : DEFAULT_2026_MONTHS;
-  const cacheKey = `histdata|${XAUUSD}|15m|${EXTENDED_YEARS_TAG}|cut=${cutMs}`;
+  const yearsTag = `${years[0]}-${years[years.length - 1]}`;
+  const cacheKey = `histdata|${asset}|15m|${yearsTag}|cut=${cutMs}`;
   const cached = candlecache.load(cacheKey, { ttl: -1 });
   if (cached && Array.isArray(cached.bars) && cached.bars.length) {
     return {
       bars: cached.bars,
       source: "histdata",
-      years: years[0] + "-" + years[years.length - 1],
+      pair: asset,
+      years: yearsTag,
       months2026,
       cached: true,
       stats: cached.stats || null,
@@ -251,20 +263,20 @@ async function getHistDataXauusd15m(opts = {}) {
   const periods = [];
   let m1Rows = 0;
   for (const year of years) {
-    const got = await periodBars(year, null, cutMs);
+    const got = await periodBars(asset, year, null, cutMs);
     for (const b of got.bars) byTime.set(b.t, b);
     m1Rows += got.m1Rows || 0;
     periods.push({ period: String(year), bars: got.bars.length, cached: got.cached });
   }
   for (const month of months2026) {
-    const got = await periodBars(2026, month, cutMs);
+    const got = await periodBars(asset, 2026, month, cutMs);
     for (const b of got.bars) byTime.set(b.t, b);
     m1Rows += got.m1Rows || 0;
     periods.push({ period: `2026-${String(month).padStart(2, "0")}`, bars: got.bars.length, cached: got.cached });
   }
   const bars = [...byTime.values()].sort((a, b) => a.t - b.t);
   const stats = {
-    source: "HistData.com ASCII XAUUSD 1-minute bid bars",
+    source: `HistData.com ASCII ${asset} 1-minute bid bars`,
     timezone: "New York local clock (EST UTC-5 winter, EDT UTC-4 summer)",
     m1Rows,
     bars: bars.length,
@@ -276,11 +288,20 @@ async function getHistDataXauusd15m(opts = {}) {
   return {
     bars,
     source: "histdata",
-    years: years[0] + "-" + years[years.length - 1],
+    pair: asset,
+    years: yearsTag,
     months2026,
     cached: false,
     stats,
   };
+}
+
+/**
+ * HistData XAUUSD 15m bars for 2010-2025 (16 yearly files), sorted, unique,
+ * cut before the hold-out.
+ */
+async function getHistDataXauusd15m(opts = {}) {
+  return getHistData15m(XAUUSD, opts);
 }
 
 /**
@@ -354,6 +375,7 @@ module.exports = {
   BAR_MS,
   newYorkToUtcMs,
   csvTo15m,
+  getHistData15m,
   getHistDataXauusd15m,
   stitchXauusdBars,
 };

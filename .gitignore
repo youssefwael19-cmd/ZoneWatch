@@ -58,3 +58,5 @@ keystore-password.txt
 
 # 16-year XAUUSD research series (rebuild with scripts/fetch-histdata-xauusd.js)
 research/gold-long/
+# 16-year FX research series (rebuild with scripts/fetch-histdata-fx.js); keep summary.json tracked
+research/fx-long/*-15m.json

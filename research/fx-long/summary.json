@@ -1,0 +1,309 @@
+{
+  "source": "HistData.com ASCII 1-minute bid bars",
+  "timeframe": "15m",
+  "years": "2010-2025",
+  "holdoutCut": "2026-12-10T00:00:00.000Z",
+  "generatedAt": "2026-12-22T22:45:14.493Z",
+  "markets": [
+    {
+      "symbol": "EURUSD",
+      "file": "research/fx-long/eurusd-15m.json",
+      "years": "2010-2025",
+      "bars": 394890,
+      "firstBar": "2010-01-03T22:00:00.000Z",
+      "lastBar": "2025-12-31T21:45:00.000Z",
+      "holdoutCut": "2026-12-10T00:00:00.000Z",
+      "m1Rows": 5863402,
+      "periods": [
+        {
+          "period": "2010",
+          "bars": 24955,
+          "cached": false
+        },
+        {
+          "period": "2011",
+          "bars": 24928,
+          "cached": false
+        },
+        {
+          "period": "2012",
+          "bars": 24869,
+          "cached": false
+        },
+        {
+          "period": "2013",
+          "bars": 24798,
+          "cached": false
+        },
+        {
+          "period": "2014",
+          "bars": 24761,
+          "cached": false
+        },
+        {
+          "period": "2015",
+          "bars": 24856,
+          "cached": false
+        },
+        {
+          "period": "2016",
+          "bars": 24894,
+          "cached": false
+        },
+        {
+          "period": "2017",
+          "bars": 24828,
+          "cached": false
+        },
+        {
+          "period": "2018",
+          "bars": 24904,
+          "cached": false
+        },
+        {
+          "period": "2019",
+          "bars": 24849,
+          "cached": false
+        },
+        {
+          "period": "2020",
+          "bars": 24919,
+          "cached": false
+        },
+        {
+          "period": "2021",
+          "bars": 24875,
+          "cached": false
+        },
+        {
+          "period": "2022",
+          "bars": 24956,
+          "cached": false
+        },
+        {
+          "period": "2023",
+          "bars": 21632,
+          "cached": false
+        },
+        {
+          "period": "2024",
+          "bars": 24970,
+          "cached": false
+        },
+        {
+          "period": "2025",
+          "bars": 24896,
+          "cached": false
+        }
+      ],
+      "checks": {
+        "duplicates": 0,
+        "offGrid": 0,
+        "barsAtOrAfterHoldoutCut": 0,
+        "gapsOver15m": 1554,
+        "maxGapHours": 75.25,
+        "zeroRange": 61
+      }
+    },
+    {
+      "symbol": "GBPUSD",
+      "file": "research/fx-long/gbpusd-15m.json",
+      "years": "2010-2025",
+      "bars": 394806,
+      "firstBar": "2010-01-03T22:00:00.000Z",
+      "lastBar": "2025-12-31T21:45:00.000Z",
+      "holdoutCut": "2026-12-10T00:00:00.000Z",
+      "m1Rows": 5851646,
+      "periods": [
+        {
+          "period": "2010",
+          "bars": 24953,
+          "cached": false
+        },
+        {
+          "period": "2011",
+          "bars": 24925,
+          "cached": false
+        },
+        {
+          "period": "2012",
+          "bars": 24869,
+          "cached": false
+        },
+        {
+          "period": "2013",
+          "bars": 24799,
+          "cached": false
+        },
+        {
+          "period": "2014",
+          "bars": 24760,
+          "cached": false
+        },
+        {
+          "period": "2015",
+          "bars": 24853,
+          "cached": false
+        },
+        {
+          "period": "2016",
+          "bars": 24895,
+          "cached": false
+        },
+        {
+          "period": "2017",
+          "bars": 24827,
+          "cached": false
+        },
+        {
+          "period": "2018",
+          "bars": 24902,
+          "cached": false
+        },
+        {
+          "period": "2019",
+          "bars": 24849,
+          "cached": false
+        },
+        {
+          "period": "2020",
+          "bars": 24915,
+          "cached": false
+        },
+        {
+          "period": "2021",
+          "bars": 24876,
+          "cached": false
+        },
+        {
+          "period": "2022",
+          "bars": 24947,
+          "cached": false
+        },
+        {
+          "period": "2023",
+          "bars": 21572,
+          "cached": false
+        },
+        {
+          "period": "2024",
+          "bars": 24968,
+          "cached": false
+        },
+        {
+          "period": "2025",
+          "bars": 24896,
+          "cached": false
+        }
+      ],
+      "checks": {
+        "duplicates": 0,
+        "offGrid": 0,
+        "barsAtOrAfterHoldoutCut": 0,
+        "gapsOver15m": 1553,
+        "maxGapHours": 75.25,
+        "zeroRange": 45
+      }
+    },
+    {
+      "symbol": "USDJPY",
+      "file": "research/fx-long/usdjpy-15m.json",
+      "years": "2010-2025",
+      "bars": 394802,
+      "firstBar": "2010-01-03T22:00:00.000Z",
+      "lastBar": "2025-12-31T21:45:00.000Z",
+      "holdoutCut": "2026-12-10T00:00:00.000Z",
+      "m1Rows": 5773279,
+      "periods": [
+        {
+          "period": "2010",
+          "bars": 24955,
+          "cached": false
+        },
+        {
+          "period": "2011",
+          "bars": 24913,
+          "cached": false
+        },
+        {
+          "period": "2012",
+          "bars": 24868,
+          "cached": false
+        },
+        {
+          "period": "2013",
+          "bars": 24798,
+          "cached": false
+        },
+        {
+          "period": "2014",
+          "bars": 24761,
+          "cached": false
+        },
+        {
+          "period": "2015",
+          "bars": 24857,
+          "cached": false
+        },
+        {
+          "period": "2016",
+          "bars": 24894,
+          "cached": false
+        },
+        {
+          "period": "2017",
+          "bars": 24828,
+          "cached": false
+        },
+        {
+          "period": "2018",
+          "bars": 24904,
+          "cached": false
+        },
+        {
+          "period": "2019",
+          "bars": 24877,
+          "cached": false
+        },
+        {
+          "period": "2020",
+          "bars": 24920,
+          "cached": false
+        },
+        {
+          "period": "2021",
+          "bars": 24876,
+          "cached": false
+        },
+        {
+          "period": "2022",
+          "bars": 24946,
+          "cached": false
+        },
+        {
+          "period": "2023",
+          "bars": 21599,
+          "cached": false
+        },
+        {
+          "period": "2024",
+          "bars": 24907,
+          "cached": false
+        },
+        {
+          "period": "2025",
+          "bars": 24899,
+          "cached": false
+        }
+      ],
+      "checks": {
+        "duplicates": 0,
+        "offGrid": 0,
+        "barsAtOrAfterHoldoutCut": 0,
+        "gapsOver15m": 1572,
+        "maxGapHours": 75.25,
+        "zeroRange": 50
+      }
+    }
+  ]
+}

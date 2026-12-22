@@ -726,6 +726,10 @@ async function main() {
         // Release this symbol's bars before the next fetch/transform.
         const key = `${inst.candleSymbol}|${timeframe}|${history || "default"}|${dataFile || ""}`;
         seriesPromises.delete(key);
+        if (dataFile) {
+          const root = path.resolve(__dirname, "..");
+          fileSeriesCache.delete(path.resolve(root, dataFile));
+        }
         series = null;
       }
       if (typeof global.gc === "function") global.gc();
