@@ -1,0 +1,28 @@
+{
+  "round": "Round M (gold) — robustness check of Round L v1 (floor 24 + 07:00-21:00 UTC window) against unfiltered floor 24",
+  "note": "Pre-registered before any test runs. No rule change. XAUUSD only, on the 16-year HistData XAUUSD 15m series in research/gold-long/xauusd-15m.json (2010-2025, 376,837 bars, all bars before the sealed hold-out cut at 2026-12-10T00:00:00Z). Exness Standard costs only. v1 is the Round L v1 candidate: live 15m gold zone rule with minStopSpreads 24, targetR 1, and entries only in UTC hours 07 through 20 (07:00 inclusive to 21:00 exclusive). v2 is the unfiltered floor 24 baseline: live 15m gold zone rule with minStopSpreads 24, targetR 1, no hour filter. The versions differ only in the hour filter. Each version gets the same checks: (1) baseline rerun; (2) cost stress: Exness Standard spread doubled from 0.22 to 0.44 USD, slippage stays 0.25 x spread = 0.11 USD, commission 0; (3) drop best year: best year = UTC entry year with highest total net R in that version's baseline, rerun with all bars from that calendar year removed; (4) year-by-year table 2010-2025 with trades, net R per trade, t-stat and win rate; (5) 4-block chronological entry-cohort split instead of 3, as a diagnostic (gate stays the standard 3-block gate: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 blocks positive); (6) average trades per calendar year. Research only: no live rule, setting, journal or deploy change.",
+  "profiles": ["exness-standard"],
+  "ideas": [
+    {
+      "id": "gold-v1-vs-floor24-robustness",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": ["XAUUSD"],
+      "dataFile": "research/gold-long/xauusd-15m.json",
+      "hypothesis": "Round L showed that v1 (floor 24 plus the 07:00-21:00 UTC entry window) is the best gold result so far: +0.190R net, t 3.19, 3/3 positive blocks on the 16-year HistData series, and it also agreed in direction on the 2026 live slice. Round M asks whether v1 is sturdier than the unfiltered floor 24 baseline (+0.152R, t 2.77, 3/3 blocks, 327 trades) or only luckier. It repeats Round J's robustness checks for both versions: doubled spread, dropping each version's best year, year-by-year results, and a finer 4-block split to see whether the edge is spread across time.",
+      "versions": {
+        "v1": {
+          "liveRule": true,
+          "minStopSpreads": 24,
+          "targetR": 1,
+          "hours": [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        },
+        "v2": {
+          "liveRule": true,
+          "minStopSpreads": 24,
+          "targetR": 1
+        }
+      }
+    }
+  ]
+}
