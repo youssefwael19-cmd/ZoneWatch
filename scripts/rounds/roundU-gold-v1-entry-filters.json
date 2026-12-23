@@ -1,0 +1,42 @@
+{
+  "round": "Round U (gold) — simple entry filters on top of Round L v1",
+  "note": "Pre-registered before any test runs. XAUUSD only, on the 16-year HistData XAUUSD 15m series in research/gold-long/xauusd-15m.json (2010-2025, 376,837 bars, all bars before the sealed hold-out cut 2026-12-10T00:00:00Z). Exness Standard costs only. Entry, stop floor 24, target 1R and the 07:00-21:00 UTC entry window stay exactly as plain Round L v1 (276 trades, +0.190R net, t 3.19, 3/3 blocks). Only existing v1 trades are dropped: each filter is applied to the plain v1 trade list after it is produced, so no new entry is added and no dropped trade frees a slot for a later one. v1f1 trend agreement keeps a trade only when the entry-timeframe signal bar close is on the same side of the 50-bar EMA as the trade direction: close > EMA50 for BUY, close < EMA50 for SELL, equal is dropped. EMA50 is computed on 15m closes through the signal bar (standard EMA, seed = first close). v1f2 range break confirmation keeps a trade only when the last closed signal bar closed strictly beyond the prior 20-bar high or low in the trade direction: signal close > highest high of the 20 bars before it for BUY, signal close < lowest low of the 20 bars before it for SELL. Signal bar = the last closed 15m bar when the v1 setup formed (signalAt in the lab trade record). Gate unchanged: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive (same bar-index thirds as the lab baseline). Clear-win rule fixed here before running: pass the unchanged gate AND net R per trade above plain v1 AND t-stat at least 2.0 (so the R/trade gain is not bought by cutting the trade count until t falls under 2). If one or more versions clearly win, run only the winning version(s) on the 2026 live-feed XAUUSD 15m slice (research/gold-live-2026/xauusd-15m.json, bars before the sealed hold-out cut only) as a secondary read against that slice's plain v1 baseline, using the same filter method. Research only: no live rule, setting, journal or deploy change.",
+  "profiles": ["exness-standard"],
+  "clearWinRule": "passes unchanged gate AND expectancy > baseline expectancy AND tStat >= 2.0",
+  "ideas": [
+    {
+      "id": "gold-v1-entry-filters",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": ["XAUUSD"],
+      "dataFile": "research/gold-long/xauusd-15m.json",
+      "hypothesis": "Plain Round L v1 is positive after Exness Standard costs on 16 years of gold data: 276 trades, +0.190R net per trade, t 3.19, 3/3 positive blocks. A simple entry filter that drops some existing v1 trades may raise the result per trade if it removes weak entries. This round tests two pre-registered filters on the exact same v1 entries: v1f1 requires price (signal bar close) to agree with the 50-bar EMA on the entry timeframe, and v1f2 requires the last closed bar to confirm the trade direction with a break of the prior 20-bar high or low. Each version keeps only a subset of the plain v1 trades and is compared with plain v1.",
+      "versions": {
+        "baseline": {
+          "liveRule": true,
+          "minStopSpreads": 24,
+          "targetR": 1,
+          "hours": [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+          "filter": null,
+          "note": "plain Round L v1"
+        },
+        "v1f1": {
+          "liveRule": true,
+          "minStopSpreads": 24,
+          "targetR": 1,
+          "hours": [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+          "filter": "ema50-agree",
+          "note": "plain v1 kept only when signal close is above EMA50 for BUY or below EMA50 for SELL"
+        },
+        "v1f2": {
+          "liveRule": true,
+          "minStopSpreads": 24,
+          "targetR": 1,
+          "hours": [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+          "filter": "prior20-break",
+          "note": "plain v1 kept only when signal close breaks the prior 20-bar high for BUY or low for SELL"
+        }
+      }
+    }
+  ]
+}

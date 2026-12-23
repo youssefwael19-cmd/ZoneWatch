@@ -1566,6 +1566,7 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
             entryIndex: t.entryIndex,
             at: t.at,
             signalAt: t.signalAt,
+            side: t.side,
             outcome: t.outcome,
             r: t.r,
             grossR: t.grossR,
