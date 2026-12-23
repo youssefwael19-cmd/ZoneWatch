@@ -1180,7 +1180,7 @@
     <button class="zw-welcome-close" type="button" data-zw-welcome-close aria-label="Skip welcome">✕</button>
     <div class="zw-welcome-mark" aria-hidden="true"><img src="/logo-mark-on-dark.svg" alt="" width="36" height="36" /></div>
     <h2 id="zwWelcomeTitle">Welcome to Zone Watch</h2>
-    <p id="zwWelcomeDesc">Zone Watch shows live market prices, supply and demand zones, economic news and test signals for gold, Nasdaq, major FX pairs and Bitcoin.</p>
+    <p id="zwWelcomeDesc">Zone Watch shows live market prices, supply and demand zones, economic news and test signals for gold, Nasdaq and Bitcoin.</p>
     <span class="zw-welcome-fake"><span class="pulse-dot"></span>Paper account — all money is fake</span>
     <p>Nothing here is financial advice and no profit is promised. Look around, learn how zones work, and practice without real money.</p>
     <div class="zw-welcome-actions">
@@ -1288,7 +1288,7 @@
         <div class="hero-rule">
           <div>
             <div class="hero-rule-label">Live rule</div>
-            <div class="hero-rule-name" id="heroRule">GBPUSD</div>
+            <div class="hero-rule-name" id="heroRule">XAUUSD</div>
           </div>
           <div class="hero-rule-side">
             <span class="badge b-far" id="heroRuleBadge">checking…</span>
@@ -1431,9 +1431,7 @@
               <div>
                 <label>Market</label>
                 <select id="szSym">
-                  <option>XAUUSD</option><option>NASDAQ</option><option>EURUSD</option><option>GBPUSD</option>
-                  <option>USDJPY</option><option>AUDUSD</option><option>USDCAD</option><option>USDCHF</option>
-                  <option>AUDJPY</option><option>NZDJPY</option><option>BTCUSD</option>
+                  <option>XAUUSD</option><option>NASDAQ</option><option>BTCUSD</option>
                 </select>
               </div>
             </div>
@@ -1514,6 +1512,11 @@
         Open and close times are UTC and approximate. The same events are posted to the Discord news channel
         when session alerts are on.
       </div>
+    </div>
+    <div class="panel">
+      <h2>News playbook · CPI, NFP, FOMC</h2>
+      <p class="hint" style="margin:-6px 0 10px">Both cases are written before the release: what happens if it beats, what happens if it misses, what to watch, the level that matters, and the paper trade plan. Preparation only, not financial advice.</p>
+      <div id="newsPlaybooks" class="hint">Loading playbooks…</div>
     </div>
     <div class="panel">
       <h2>Economic calendar · filter available</h2>
@@ -1912,9 +1915,7 @@
           <h2>Market conditions
             <span class="head-act" style="display:flex;gap:6px;align-items:center">
               <select id="brainSym" style="width:auto;padding:4px 8px;font-size:11.5px;height:26px">
-                <option>XAUUSD</option><option>NASDAQ</option><option>EURUSD</option><option>GBPUSD</option>
-                <option>USDJPY</option><option>AUDUSD</option><option>USDCAD</option><option>USDCHF</option>
-                <option>AUDJPY</option><option>NZDJPY</option><option>BTCUSD</option>
+                <option>XAUUSD</option><option>NASDAQ</option><option>BTCUSD</option>
               </select>
               <button class="quiet tiny" id="brainRun">Test now</button>
             </span>
@@ -2455,7 +2456,7 @@
         <input type="checkbox" id="corrEnabled" style="width:auto" />
         Send only one alert per group
       </label>
-      <textarea id="corrGroups" rows="5" spellcheck="false" placeholder="EURUSD, GBPUSD"></textarea>
+      <textarea id="corrGroups" rows="5" spellcheck="false" placeholder="XAUUSD, NASDAQ"></textarea>
       <div class="row" style="margin-top:10px">
         <button class="act" id="saveCorr">Save groups</button>
         <button class="ghost" id="resetCorr">Reset to defaults</button>
@@ -2973,8 +2974,8 @@ async function loadPerformance() {
 function contractValue(symbol, usdjpyRate) {
   if (symbol === "XAUUSD") return { perUnit: 1, lot: 100, unit: "oz" };
   if (symbol === "NASDAQ") return { perUnit: 1, lot: 1, unit: "contract" };
-  if (symbol.endsWith("JPY")) return { perUnit: 1 / (usdjpyRate || 150), lot: 100000, unit: "units" };
-  return { perUnit: 1, lot: 100000, unit: "units" };
+  if (symbol === "BTCUSD") return { perUnit: 1, lot: 1, unit: "coin" };
+  return { perUnit: 1, lot: 100, unit: "oz" };
 }
 
 function recalcSize() {
@@ -2990,8 +2991,7 @@ function recalcSize() {
     return;
   }
 
-  const jpy = (window.__quotes && window.__quotes.USDJPY) || 150;
-  const { perUnit, lot, unit } = contractValue(symbol, jpy);
+  const { perUnit, lot, unit } = contractValue(symbol, 150);
   const riskMoney = (bal * riskPct) / 100;
   const distance = Math.abs(entry - stop);
   const units = riskMoney / (distance * perUnit);
@@ -3333,7 +3333,7 @@ function renderQuotes(quotes, nearest) {
 
 // Plain words for the pause state, in one place. The state itself is unchanged.
 function plainPausedText(text) {
-  return String(text == null ? "" : text).replace(/paused by the edge test/ig, "live testing paused until 9 Jan");
+  return String(text == null ? "" : text).replace(/paused by the edge test/ig, "demo trading is on until 9 Jan");
 }
 
 function renderLocks(summary) {
@@ -3417,15 +3417,22 @@ function renderSignals(signals, stats) {
     const buy = s.side === "BUY";
     const colour = buy ? "var(--demand)" : "var(--supply)";
     const badge = s.confidence === "high" ? "b-inside" : s.confidence === "medium" ? "b-approaching" : "b-near";
+    const tp1 = s.tp1 != null ? s.tp1 : s.target;
+    const tp2 = s.tp2 != null ? s.tp2 : "—";
+    const expiry = s.expiresAt
+      ? new Date(s.expiresAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+      : "—";
     return `<div class="card" style="border-color:${buy ? "rgba(95,211,163,.5)" : "rgba(255,122,122,.5)"};margin-bottom:10px">
       <div class="row">
         <strong style="font-size:16px;color:${colour}">${s.side} ${s.symbol}</strong>
-        <span class="badge ${badge}">${s.confidence} confidence</span>
+        <span class="badge ${badge}" title="${s.confidenceNote || "estimate from this setup's own confluence"}">~${s.confidencePct != null ? s.confidencePct + "%" : "—"} confidence (estimate)</span>
         ${s.timeframe ? `<span class="sub">${s.timeframe} entries</span>` : ""}
         <span class="sub">${s.score}/${s.maxScore} conditions</span>
+        ${s.demo ? `<span class="badge b-inside">demo · live rule</span>` : ""}
         ${s.riskMultiplier && s.riskMultiplier < 1 ? `<span class="badge b-approaching" title="Nothing is proven for this market's current condition; the proof comes from the next-door condition, so the risk is cut to ${Math.round(s.riskMultiplier * 100)}%.">half size</span>` : ""}
       </div>
-      <div class="sub mono">entry ${s.entry} · stop ${s.stop} · target ${s.target}</div>
+      <div class="sub mono">entry ${s.entry} · stop ${s.stop} · TP1 ${tp1} · TP2 ${tp2}</div>
+      <div class="hint" style="margin-top:3px">Confidence ~${s.confidencePct != null ? s.confidencePct + "%" : "—"} (estimate, not a win probability) · valid until ${expiry}</div>
       <ul style="margin:8px 0 0;padding-left:18px;font-size:12px;color:var(--muted);line-height:1.7">
         ${(s.reasons || []).map(r => `<li>${r}</li>`).join("")}
       </ul>
@@ -3721,8 +3728,15 @@ async function loadHero() {
 
     const pauseNotice = document.getElementById("watchPauseNotice");
     if (pauseNotice) {
+      const demoOn = Boolean(money && money.account && money.account.demoWindow && money.account.demoWindow.active);
       const paused = (lab && lab.paused) || [];
-      if (paused.length) {
+      if (demoOn) {
+        const dw = money.account.demoWindow;
+        pauseNotice.style.display = "";
+        pauseNotice.innerHTML =
+          '<strong style="font-size:13px;color:#7ff0cf">Demo trading is on · paper · current live rule until 9 January 2027</strong>' +
+          `<div class="hint">4× spread minimum stop and targetR 1 on XAUUSD, Nasdaq and Bitcoin. Daily limits are unchanged. ${Math.ceil((dw.minutesLeft || 0) / 60)} hours left in the window.</div>`;
+      } else if (paused.length) {
         pauseNotice.style.display = "";
         pauseNotice.innerHTML =
           '<strong style="font-size:13px;color:#f5b942">Live testing paused until 9 Jan</strong>' +
@@ -3741,7 +3755,7 @@ async function loadHero() {
     }
 
     if (lab && lab.results) {
-      const g = lab.results.GBPUSD;
+      const g = lab.results.XAUUSD;
       const badge = document.getElementById("heroRuleBadge");
       const detail = document.getElementById("heroRuleDetail");
       if (g) {
@@ -3763,7 +3777,7 @@ async function loadHero() {
         }
       } else {
         if (badge) { badge.className = "badge b-far"; badge.textContent = "not measured"; }
-        if (detail) detail.textContent = "no lab verdict for GBPUSD yet";
+        if (detail) detail.textContent = "no lab verdict for XAUUSD yet";
       }
     }
   } catch {
@@ -3783,7 +3797,7 @@ async function loadMoney() {
     const a = d.account || {};
     const s = d.shadow || {};
     const meta = document.getElementById("moneyMeta");
-    if (meta) meta.textContent = a.enabled ? `auto-trading on · ${a.mode}` : "auto-trading off";
+    if (meta) meta.textContent = a.enabled ? `auto-trading on · ${a.mode}${a.demoWindow && a.demoWindow.active ? " · demo live rule until 9 Jan" : ""}` : "auto-trading off";
     const row = (label, o, note) => {
       const tone = (o.dayRealized || 0) < 0 ? "#ff9a9a" : "#7ff0cf";
       const record = o.dayClosed ? ` · today ${o.dayWins}W/${o.dayLosses}L` : "";
@@ -3858,6 +3872,7 @@ async function loadExec() {
       <div style="color:${tone};font-weight:600;margin-bottom:6px">
         ${d.killSwitch ? "STOPPED — " + (d.killReason || "by hand") : d.enabled ? `running in ${d.mode} mode` : "switched off"}
       </div>
+      ${d.demoWindow && d.demoWindow.active ? `<div class="hint" style="margin-bottom:6px;color:#7ff0cf">Demo window active: paper trading on the current live rule (4× spread floor, targetR 1) until 9 January 2027. Daily limits are unchanged.</div>` : ""}
       <div>Equity <strong>${d.equity == null ? "—" : "$" + d.equity.toFixed(2)}</strong> ·
         closed today <strong style="color:${d.dayRealized < 0 ? "#ff9a9a" : "#7ff0cf"}">${d.dayRealized > 0 ? "+" : ""}$${d.dayRealized.toFixed(2)}</strong>
         (${d.dayRealizedPct}%) · ${d.openCount} open · ${d.closedCount} closed</div>
@@ -4903,6 +4918,32 @@ async function loadNews() {
     document.getElementById("newsMeta").textContent =
       (data.calendarError ? "calendar issue: " + data.calendarError + " · " : "") +
       "checked " + new Date(data.checkedAt).toLocaleTimeString();
+
+    const pbEl = document.getElementById("newsPlaybooks");
+    if (pbEl) {
+      const books = data.playbooks || [];
+      pbEl.className = books.length ? "" : "hint";
+      pbEl.innerHTML = books.length
+        ? books.map((b) => {
+            const when = new Date(b.date).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+            const mins = b.minutesUntil >= 0 ? `in ${b.minutesUntil} min` : `${Math.abs(b.minutesUntil)} min ago`;
+            const caseHtml = (c, tone) => `<div style="margin-top:8px;padding:10px;border-radius:8px;border:1px solid ${tone}44;background:${tone}0f">
+              <strong style="color:${tone};font-size:13px">${macroEsc(c.title)}</strong>
+              <div style="margin-top:4px">${macroEsc(c.read)}</div>
+              <div class="hint" style="margin-top:4px">Watch: ${(c.whatToWatch || []).map((x) => macroEsc(x)).join(" ")}</div>
+              <div class="hint" style="margin-top:4px">Level that matters: ${macroEsc(c.level)}</div>
+              <div style="margin-top:4px">Paper trade plan: <strong>${macroEsc(c.trade)}</strong></div>
+            </div>`;
+            return `<div class="card" style="margin-bottom:10px">
+              <div class="row"><strong>${macroEsc(b.title)}</strong><span class="badge b-approaching">${macroEsc(b.label)}</span><span class="sub">${when} · ${mins}</span></div>
+              <div class="hint" style="margin-top:4px">Forecast ${macroEsc(b.forecast)} · Previous ${macroEsc(b.previous)} · ${macroEsc(b.level)}</div>
+              ${caseHtml(b.cases.beat, "#ff8b8b")}
+              ${caseHtml(b.cases.miss, "#7ff0cf")}
+              <div class="hint" style="margin-top:6px">${macroEsc(b.disclaimer)}</div>
+            </div>`;
+          }).join("")
+        : "No CPI, NFP or FOMC release is in the calendar yet. Both beat and miss cases appear here as soon as the release is listed.";
+    }
 
     if (!events.length) {
       cal.className = "empty";

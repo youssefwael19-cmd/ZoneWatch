@@ -28,6 +28,7 @@ const experimentsMod = require("./experiments");
 const rulesample = require("./rulesample");
 const brokerProfiles = require("./brokerprofiles");
 const settings = require("./settings");
+const marketscope = require("./marketscope");
 
 const FILE = require("./stateDir").file("journal.json");
 const MAX_ENTRIES = 3000;
@@ -207,7 +208,7 @@ function modelledBook(rows, key = activeCostModel()) {
   };
 }
 
-function readJournal() {
+function readJournalRaw() {
   try {
     const raw = stateFiles.text("journal.json").trim();
     if (!raw) return { entries: [] };
@@ -216,6 +217,11 @@ function readJournal() {
   } catch {
     return { entries: [] };
   }
+}
+
+/** Only the three approved app markets are shown. Raw FX rows stay on disk. */
+function readJournal() {
+  return { entries: marketscope.filterBySymbol(readJournalRaw().entries) };
 }
 
 function writeJournal(journal) {
@@ -244,7 +250,8 @@ function entryId(signal) {
  * @param {object} extras  { status: "sent"|"held", heldReason, regime, atrPercentile, newsNear }
  */
 function record(signal, extras = {}) {
-  const journal = readJournal();
+  if (!marketscope.isAppMarket(signal && signal.symbol)) return null;
+  const journal = readJournalRaw();
   const id = entryId(signal);
   // One row per signal, not one per status: an approved signal is written down
   // at the moment of the decision and upgraded to "sent" if a channel actually
@@ -375,7 +382,7 @@ function nearestEntry(entries, r, want = "open") {
  * as what they are — a tracked result with no recorded context.
  */
 function backfill(resolvedSignals) {
-  const journal = readJournal();
+  const journal = readJournalRaw();
   let added = 0;
   for (const r of resolvedSignals || []) {
     if (!r || r.outcome == null) continue;
@@ -413,7 +420,7 @@ function backfill(resolvedSignals) {
  * Ids match the tracker's, so no lookup table is needed.
  */
 function resolve(resolvedSignals) {
-  const journal = readJournal();
+  const journal = readJournalRaw();
   let changed = 0;
 
   for (const r of resolvedSignals) {

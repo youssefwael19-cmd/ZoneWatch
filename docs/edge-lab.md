@@ -1336,3 +1336,691 @@ The early half of the earlier period is positive (63 trades, t 2.02/2.00, 3/3 bl
 - **Series type note:** this confirmation used COMEX gold futures (`GC=F`), not spot XAU/USD. Round 9 used the same futures series, so the comparison is like-for-like.
 - **No live change.** The live rule and GBPUSD-only edge stay as they are. BTCUSD d3 stays unpromoted. The sealed hold-out is untouched. No new variant was started and no product code changed.
 - For Youssef to decide: stop the XAUUSD t2 family here, or allow a different pre-registered test on spot gold data if a reliable earlier source is found. No live promotion.
+
+## Round 13 (18 December 2026) — reopen-hour entry filter (pre-registered before running)
+
+**Question.** Do trades opened in the first hour after the daily market reopen do worse than other trades, and does blocking new entries in that hour help the current live strategy? The market has a one-hour break and reopens at 22:00 UTC (00:00 Cairo).
+
+**Rule under test (unchanged live rule).** `zone-limit-edge-wide-1r-7d`: 15m entries, limit at the zone far edge, stop 1.5×ATR(14) beyond the far side, 1R target, 7-day hold, live 1h trend filter and live checklist, one position at a time, 30-minute cooldown, live resolver. Nothing about the rule is changed for this test.
+
+**Data.** Pre-holdout only. All bars at or after 2026-12-10T00:00:00Z are cut from the entry, trend, daily-bias and exit series before any bar is read. The sealed hold-out (2026-12-10 to 2027-01-09) is not touched. Same feeds the live lab uses: Deriv 15m for XAUUSD and the eight FX pairs, and the 60-day Yahoo 15m for NASDAQ and BTCUSD. A market that cannot be measured pre-holdout is recorded with its reason and left out of the gate.
+
+**Markets (fixed).** The 11 markets the live lab currently measures: XAUUSD, NASDAQ, BTCUSD, EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, USDCHF, AUDJPY, NZDJPY. No VCG.
+
+**Arms (fixed).**
+
+- **Baseline:** the live rule, no entry-hour filter.
+- **Variant:** skip new entries when the signal bar starts 22:00–22:59 UTC (UTC hour 22). A skipped signal does not take the market's slot; the next qualifying bar can still trade. Everything else is unchanged.
+
+**Cost profiles (fixed).** Exness Standard and JustMarkets Standard only. No VCG. Each arm is measured under each profile.
+
+**Measures (fixed).**
+
+- **Baseline split:** every baseline trade is classified by its signal bar UTC hour: 22:00–22:59 vs all other hours. For each side report trade count, win rate, net R per trade after costs, total R, t-statistic, total USD and USD per trade.
+- **Arms and gate:** baseline and variant report trade count, win rate, net R per trade after costs, total R, t-statistic, 3 chronological time blocks of equal length in measured bars (trades assigned by entry bar), total USD and USD per trade.
+- **USD:** use $2.50 per 1R, the paper account's planned risk (0.5% of $500). Total USD = total R × $2.50; USD per trade = net R per trade × $2.50.
+
+**Pass gate (fixed).** The variant passes only if, on **both** cost profiles:
+
+- at least 100 pooled trades across all measured markets,
+- net expectancy above **+0.08R** per trade after costs,
+- t-statistic **2.0 or more**,
+- at least **2 of 3** chronological time blocks positive.
+
+**Pooling (fixed).** The gate is read on the pooled trades across all measured markets, because the question is about the strategy's entry filter, not one market. Per-market rows are reported for information only and do not decide the gate.
+
+**Cells fixed before running.** 11 markets × 2 arms × 2 profiles = 44 per-market cells, plus 2 arms × 2 profiles = 4 pooled gate cells, for **48 measured cells**. Counted as **1 new variant/rule row** (the reopen-hour filter). No other hour, market, cost profile or split is run.
+
+**No live change.** Whatever the result, no live rule or setting moves.
+
+### Results
+
+Run with `scripts/reopen-hour-lab.js` on the pre-holdout series only (15m data to 2026-12-09T23:45Z; latest trade signal 2026-12-09T12:00Z, latest fill 2026-12-09T15:00Z). No bar at or after the hold-out cut was read. **48 cells measured (44 per-market + 4 pooled), 0 errors.**
+
+#### Pooled arms (the pre-registered gate)
+
+| Profile | Arm | Trades | Win rate | Net R/trade | USD/trade | Total R | Total USD | t-stat | Blocks positive | Gate |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|
+| Exness Standard | Baseline | 793 | 59.4% | +0.114R | $0.29 | +90.73R | $226.84 | 3.22 | 3/3 (+0.075/+0.051/+0.223) | pass |
+| Exness Standard | Skip 22:00–22:59 | 786 | 59.7% | +0.119R | $0.30 | +93.65R | $234.13 | 3.34 | 3/3 (+0.078/+0.063/+0.224) | **pass** |
+| JustMarkets Standard | Baseline | 793 | 59.4% | +0.112R | $0.28 | +88.61R | $221.53 | 3.14 | 3/3 (+0.073/+0.049/+0.220) | pass |
+| JustMarkets Standard | Skip 22:00–22:59 | 786 | 59.7% | +0.116R | $0.29 | +91.50R | $228.76 | 3.26 | 3/3 (+0.076/+0.060/+0.221) | **pass** |
+
+#### Baseline trades split by signal-bar UTC hour
+
+| Profile | Signal-bar hour | Trades | Win rate | Net R/trade | USD/trade | Total R | Total USD | t-stat |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Exness Standard | 22:00–22:59 | 23 | 60.9% | +0.149R | $0.37 | +3.42R | $8.54 | 0.72 |
+| Exness Standard | all other hours | 770 | 59.4% | +0.113R | $0.28 | +87.32R | $218.29 | 3.14 |
+| JustMarkets Standard | 22:00–22:59 | 23 | 60.9% | +0.148R | $0.37 | +3.40R | $8.51 | 0.72 |
+| JustMarkets Standard | all other hours | 770 | 59.4% | +0.111R | $0.28 | +85.21R | $213.02 | 3.06 |
+
+#### Per-market detail (information only; does not decide the gate)
+
+**Exness Standard**
+
+| Market | Arm | Trades | Win rate | Net R/trade | USD/trade | Total R | Total USD | t-stat | Blocks positive |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| XAUUSD | Baseline | 86 | 66.3% | +0.301R | $0.75 | +25.90R | $64.75 | 2.85 | 2/3 (0.25/-0.03/0.61) |
+| XAUUSD | Skip 22 | 85 | 65.9% | +0.293R | $0.73 | +24.92R | $62.30 | 2.75 | 2/3 (0.25/-0.06/0.61) |
+| NASDAQ | Baseline | 1 | 0.0% | -1.008R | -$2.52 | -1.01R | -$2.52 | n/a | 0/3 (n/a/n/a/-1.01) |
+| NASDAQ | Skip 22 | 1 | 0.0% | -1.008R | -$2.52 | -1.01R | -$2.52 | n/a | 0/3 (n/a/n/a/-1.01) |
+| BTCUSD | Baseline | 21 | 71.4% | +0.419R | $1.05 | +8.79R | $21.97 | 2.07 | 3/3 (0.19/0.99/0.49) |
+| BTCUSD | Skip 22 | 21 | 71.4% | +0.419R | $1.05 | +8.79R | $21.97 | 2.07 | 3/3 (0.19/0.99/0.49) |
+| EURUSD | Baseline | 74 | 55.4% | +0.056R | $0.14 | +4.18R | $10.45 | 0.48 | 3/3 (0.01/0.15/0.01) |
+| EURUSD | Skip 22 | 75 | 56.0% | +0.069R | $0.17 | +5.18R | $12.95 | 0.59 | 3/3 (0.05/0.15/0.01) |
+| GBPUSD | Baseline | 97 | 69.1% | +0.326R | $0.82 | +31.60R | $79.00 | 3.41 | 3/3 (0.33/0.32/0.32) |
+| GBPUSD | Skip 22 | 96 | 68.8% | +0.320R | $0.80 | +30.69R | $76.73 | 3.31 | 3/3 (0.33/0.32/0.30) |
+| USDJPY | Baseline | 84 | 50.0% | -0.058R | -$0.15 | -4.83R | -$12.07 | -0.52 | 0/3 (-0.02/-0.16/-0.02) |
+| USDJPY | Skip 22 | 84 | 50.0% | -0.058R | -$0.15 | -4.83R | -$12.07 | -0.52 | 0/3 (-0.02/-0.16/-0.02) |
+| AUDUSD | Baseline | 92 | 58.7% | +0.092R | $0.23 | +8.46R | $21.15 | 0.86 | 2/3 (0.23/-0.03/0.10) |
+| AUDUSD | Skip 22 | 92 | 58.7% | +0.092R | $0.23 | +8.46R | $21.15 | 0.86 | 2/3 (0.23/-0.03/0.10) |
+| USDCAD | Baseline | 76 | 63.2% | +0.146R | $0.36 | +11.11R | $27.77 | 1.28 | 2/3 (0.12/-0.17/0.48) |
+| USDCAD | Skip 22 | 75 | 62.7% | +0.136R | $0.34 | +10.18R | $25.45 | 1.18 | 2/3 (0.09/-0.17/0.48) |
+| USDCHF | Baseline | 72 | 55.6% | +0.031R | $0.08 | +2.25R | $5.63 | 0.26 | 2/3 (0.11/-0.20/0.12) |
+| USDCHF | Skip 22 | 75 | 58.7% | +0.077R | $0.19 | +5.81R | $14.52 | 0.67 | 2/3 (0.13/-0.02/0.12) |
+| AUDJPY | Baseline | 83 | 55.4% | +0.051R | $0.13 | +4.21R | $10.53 | 0.46 | 2/3 (-0.05/0.19/0.02) |
+| AUDJPY | Skip 22 | 82 | 56.1% | +0.065R | $0.16 | +5.35R | $13.38 | 0.59 | 2/3 (-0.05/0.25/0.02) |
+| NZDJPY | Baseline | 107 | 57.0% | +0.001R | $0.00 | +0.08R | $0.20 | 0.01 | 2/3 (-0.26/0.16/0.16) |
+| NZDJPY | Skip 22 | 100 | 57.0% | +0.001R | $0.00 | +0.11R | $0.28 | 0.01 | 2/3 (-0.26/0.16/0.18) |
+
+**JustMarkets Standard**
+
+| Market | Arm | Trades | Win rate | Net R/trade | USD/trade | Total R | Total USD | t-stat | Blocks positive |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| XAUUSD | Baseline | 86 | 66.3% | +0.298R | $0.74 | +25.61R | $64.03 | 2.82 | 2/3 (0.25/-0.04/0.61) |
+| XAUUSD | Skip 22 | 85 | 65.9% | +0.290R | $0.72 | +24.63R | $61.57 | 2.72 | 2/3 (0.25/-0.07/0.61) |
+| NASDAQ | Baseline | 1 | 0.0% | -1.008R | -$2.52 | -1.01R | -$2.52 | n/a | 0/3 (n/a/n/a/-1.01) |
+| NASDAQ | Skip 22 | 1 | 0.0% | -1.008R | -$2.52 | -1.01R | -$2.52 | n/a | 0/3 (n/a/n/a/-1.01) |
+| BTCUSD | Baseline | 21 | 71.4% | +0.419R | $1.05 | +8.79R | $21.97 | 2.07 | 3/3 (0.19/0.99/0.49) |
+| BTCUSD | Skip 22 | 21 | 71.4% | +0.419R | $1.05 | +8.79R | $21.97 | 2.07 | 3/3 (0.19/0.99/0.49) |
+| EURUSD | Baseline | 74 | 55.4% | +0.056R | $0.14 | +4.18R | $10.45 | 0.48 | 3/3 (0.01/0.15/0.01) |
+| EURUSD | Skip 22 | 75 | 56.0% | +0.069R | $0.17 | +5.18R | $12.95 | 0.59 | 3/3 (0.05/0.15/0.01) |
+| GBPUSD | Baseline | 97 | 69.1% | +0.320R | $0.80 | +31.06R | $77.65 | 3.34 | 3/3 (0.33/0.31/0.32) |
+| GBPUSD | Skip 22 | 96 | 68.8% | +0.314R | $0.79 | +30.15R | $75.38 | 3.25 | 3/3 (0.33/0.31/0.29) |
+| USDJPY | Baseline | 84 | 50.0% | -0.073R | -$0.18 | -6.16R | -$15.40 | -0.66 | 0/3 (-0.03/-0.18/-0.04) |
+| USDJPY | Skip 22 | 84 | 50.0% | -0.073R | -$0.18 | -6.16R | -$15.40 | -0.66 | 0/3 (-0.03/-0.18/-0.04) |
+| AUDUSD | Baseline | 92 | 58.7% | +0.092R | $0.23 | +8.46R | $21.15 | 0.86 | 2/3 (0.23/-0.03/0.10) |
+| AUDUSD | Skip 22 | 92 | 58.7% | +0.092R | $0.23 | +8.46R | $21.15 | 0.86 | 2/3 (0.23/-0.03/0.10) |
+| USDCAD | Baseline | 76 | 63.2% | +0.153R | $0.38 | +11.66R | $29.15 | 1.34 | 2/3 (0.13/-0.16/0.49) |
+| USDCAD | Skip 22 | 75 | 62.7% | +0.143R | $0.36 | +10.73R | $26.83 | 1.24 | 2/3 (0.10/-0.16/0.49) |
+| USDCHF | Baseline | 72 | 55.6% | +0.024R | $0.06 | +1.74R | $4.35 | 0.20 | 2/3 (0.10/-0.20/0.11) |
+| USDCHF | Skip 22 | 75 | 58.7% | +0.070R | $0.18 | +5.26R | $13.15 | 0.60 | 2/3 (0.12/-0.02/0.11) |
+| AUDJPY | Baseline | 83 | 55.4% | +0.051R | $0.13 | +4.21R | $10.53 | 0.46 | 2/3 (-0.05/0.19/0.02) |
+| AUDJPY | Skip 22 | 82 | 56.1% | +0.065R | $0.16 | +5.35R | $13.38 | 0.59 | 2/3 (-0.05/0.25/0.02) |
+| NZDJPY | Baseline | 107 | 57.0% | +0.001R | $0.00 | +0.08R | $0.20 | 0.01 | 2/3 (-0.26/0.16/0.16) |
+| NZDJPY | Skip 22 | 100 | 57.0% | +0.001R | $0.00 | +0.11R | $0.28 | 0.01 | 2/3 (-0.26/0.16/0.18) |
+
+### What this says
+
+- **The variant clears the pre-registered absolute gate on both profiles.** Skip 22:00–22:59: 786 pooled trades, +0.119R / +0.116R net per trade, t 3.34 / 3.26, 3/3 blocks positive, USD +$234.13 / +$228.76 at $2.50 per R.
+- **The baseline already clears it too.** No filter: 793 trades, +0.114R / +0.112R net per trade, t 3.22 / 3.14, 3/3 blocks positive, USD +$226.84 / +$221.53. The filter adds only +0.005R / +0.004R per trade (about +$0.01 per trade), removes 7 trades, and adds +$7.29 / +$7.23 total USD. The gain is tiny and comes mostly from the slot a skipped signal frees, not from removing bad trades.
+- **The 22:00–22:59 trades were not worse.** In the baseline, the 23 trades with a signal bar in that hour won 60.9% and made +0.149R / +0.148R per trade (+$0.37 each, +$8.54 / +$8.51 total) against +0.113R / +0.111R (+$0.28 each) in all other hours. The difference is not significant: t = 0.72 on 23 trades. **The sample for that one hour is too small to decide whether it is better or worse.**
+- **No market has 100 pre-holdout trades on its own** (largest: NZDJPY 107; GBPUSD 97; XAUUSD 86). Per-market rows are information only; the pooled result is the pre-registered test.
+- **No live change.** The live rule stays as it is. No setting moved, no live state was written, and the sealed hold-out was not read. The new `signalAt` field on research-only trade records is not read by the live rule.
+- **Cell count:** 48 new cells measured (44 per-market + 4 pooled), 1 new variant/rule row. Edge-lab now has 52 idea rows and 534 idea-test cells.
+
+### Paper trades in the live state since 2 December
+
+- The live public API exposes only the **last 10 closed paper signals** (`/api/signal-results`), the **last 8 journal rows** (`/api/journal?full=1`), and per-market totals (`/api/paper-review`). The full 182-trade signal history since 2 December and the 14-trade account book are not per-trade public, so a full hour-by-hour count cannot be made from the live state.
+- In the last 10 closed paper signals, **1 opened at 22:00–22:59 UTC**: NZDJPY SELL, opened 2026-12-17T22:00:00Z (limit filled; signal bar 21:45 UTC), closed 2026-12-17T22:15:09Z, **loss, −1.28R** on $2.76 risk (about **−$3.53**).
+- The other 9 recent closed signals opened outside that hour. The full live paper history would need the locked account panel or the full signal log.
+
+## Round 14 (18 December 2026) — retracement zone, sweep, retest, confirmation (pre-registered before running)
+
+**Question.** Does a discretionary-style method — sharp impulse, zone at the origin of the move, liquidity sweep, retest of the zone, confirmation — have a measurable edge on the 11 live-lab markets, net of broker costs, on data before the sealed hold-out?
+
+**Rule set v1 (fixed before running).** Name `retest-sweep-v1`. This is a new strategy family, not the live zone rule. The live paper rule is not changed.
+
+**Indicator.** ATR(14) is the simple average of true range over the last 14 bars on the tested timeframe.
+
+**1. Sharp impulse leg (size and speed).** At each bar `e`, test legs of `L = 2` to `8` bars starting at `s = e − L + 1`.
+
+- **Bullish leg:** `low[s]` is the lowest low in `s..e`; `high[e]` is the highest high in `s..e`; `close[e] > close[s]`; leg range `= high[e] − low[s] ≥ 2.0 × ATR(14)` at `e`; speed `= leg range ÷ L ≥ 0.35 × ATR(14)` per bar; net progress `= close[e] − close[s] ≥ 0.70 × leg range`.
+- **Bearish leg:** mirror image: `high[s]` is the highest high in `s..e`; `low[e]` is the lowest low in `s..e`; `close[e] < close[s]`; leg range `= high[s] − low[e] ≥ 2.0 × ATR(14)`; speed `= leg range ÷ L ≥ 0.35 × ATR(14)` per bar; net progress `= close[s] − close[e] ≥ 0.70 × leg range`.
+- If more than one `L` qualifies at `e`, take the shortest `L` (the fastest leg). If both directions qualify at the same `L`, skip `e`.
+
+**2. Zone at the origin of the move.** Origin bar `o = s − 1`.
+
+- **Demand zone (bullish leg):** top `= max(open[o], close[o])`, bottom `= low[o]`.
+- **Supply zone (bearish leg):** bottom `= min(open[o], close[o])`, top `= high[o]`.
+- Require `0 < zone width ≤ 1.0 × ATR(14)` at `o`.
+- Require `close[e]` beyond the zone's near edge: `close[e] > zone top` for demand, `close[e] < zone bottom` for supply.
+
+**3. Retest.** Window: bars `e+1` through `e+40` (40 bars). The retest bar `r` is the first bar in the window that touches the zone: `low[r] ≤ zone top` and `high[r] ≥ zone bottom` for demand; `high[r] ≥ zone bottom` and `low[r] ≤ zone top` for supply.
+
+- **Invalidation:** any bar between `e+1` and `r−1` that closes below the zone bottom (demand) or above the zone top (supply) kills the zone.
+- If no retest in 40 bars, the setup is dropped.
+
+**4. Liquidity sweep.** Sweep window: bars `r` through `r+2`. A sweep bar `w` is the first bar in that window where:
+
+- **Demand:** (`low[w] < zone bottom` and `close[w] > zone bottom`) OR (`low[w] < recent swing low` and `close[w] > recent swing low`), where recent swing low `= lowest low of bars r−10..r−1`.
+- **Supply:** (`high[w] > zone top` and `close[w] < zone top`) OR (`high[w] > recent swing high` and `close[w] < recent swing high`), where recent swing high `= highest high of bars r−10..r−1`.
+- If no sweep bar, the setup is dropped.
+
+**5. Confirmation and entry.** Confirmation bar `c` is the first bar in `w+1..w+3` that closes in the expected direction:
+
+- **BUY:** `close[c] > open[c]`, `close[c] > close[w]`, `close[c] ≥ zone bottom`.
+- **SELL:** `close[c] < open[c]`, `close[c] < close[w]`, `close[c] ≤ zone top`.
+- If no confirmation bar, the setup is dropped.
+- **Entry** `= close[c]` (market entry; the resolver charges half-spread and slippage on entry).
+
+**6. Stop, target, hold.**
+
+- **BUY stop** `= min(low[w], zone bottom) − 0.25 × ATR(14)` at `c`. **SELL stop** `= max(high[w], zone top) + 0.25 × ATR(14)` at `c`.
+- **Risk** `= |entry − stop|`. Refuse the trade if `risk < 4 × spread` (the live thin-stop rule).
+- **Target** `= entry ± 1.0 × risk` (1R, same style as the live ZoneWatch rule).
+- **Hold:** 7 days (168 hours = 672 bars on 15m, 168 bars on 1h). Resolver: the live `strategies.resolve` with the live stop ladder (break-even at +1R, trail above 1.5R). One position at a time per market, 30-minute cooldown after a trade closes (2 bars on 15m, 1 bar on 1h). A dropped setup does not take the slot.
+
+**Timeframes.** 15m first. If pooled 15m trades are fewer than 100, also run 1h with the same bar-count rules and ATR(14) on 1h. The report says which timeframe was used.
+
+**Markets (fixed).** The 11 markets the live lab measures: XAUUSD, NASDAQ, BTCUSD, EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, USDCHF, AUDJPY, NZDJPY. No VCG.
+
+**Cost profiles (fixed).** Exness Standard and JustMarkets Standard only. No VCG. Spread from `server/brokerprofiles.js`; slippage `= 0.25 × spread` (the live model); commission 0 (standard accounts).
+
+**Data.** Pre-holdout only. All bars at or after 2026-12-10T00:00:00Z are cut before any bar is read. The sealed hold-out (2026-12-10 to 2027-01-09) is not touched. Same feeds as the live lab (`CANDLE_PROVIDER=auto`): Deriv 15m for XAUUSD and the eight FX pairs, Yahoo 60-day 15m for NASDAQ and BTCUSD; 1h uses Yahoo 2-year bars. A market that cannot be measured is recorded with its reason and left out of the gate.
+
+**Pass gate (fixed).** Pooled across all measured markets, on **both** cost profiles:
+
+- at least 100 pooled trades,
+- net expectancy above **+0.08R** per trade after costs,
+- t-statistic **2.0 or more**,
+- at least **2 of 3** chronological time blocks positive.
+
+**USD:** $2.50 per 1R (paper account: 0.5% of $500). Total USD = total R × $2.50; USD per trade = net R per trade × $2.50.
+
+**Blocks (fixed).** Each market's measured bars are split into three equal chronological thirds; a trade belongs to the third its entry bar sits in. Pooled blocks combine the same-numbered third from every market (same method as Round 13).
+
+**Versions.** At most 2 versions of the rule set may be tried after the first run (v1). Any change is written down here before it is run, and the report says clearly that it was tried. No tuning loop.
+
+**Rule set v2 (pre-registered 18 December 2026, after seeing v1 only).** v1 took 2,513 pooled trades with a 49.6% win rate and gross expectancy of −0.014R before costs, so the entry was too loose. v2 keeps the same method and makes three stricter changes, fixed here before v2 is run:
+
+1. **Impulse leg:** minimum size `2.5 × ATR(14)` (was 2.0) and minimum speed `0.50 × ATR(14)` per bar (was 0.35). Length 2–8 bars and net progress 0.70 unchanged.
+2. **Sweep:** the sweep must take out the 10-bar swing extreme (`low[w] < recent swing low` and `close[w] > recent swing low` for demand; mirror for supply). A zone-edge wick alone no longer counts.
+3. **Confirmation:** the confirmation bar must close beyond the zone's near edge: BUY `close[c] > zone top`, SELL `close[c] < zone bottom` (was only `≥ zone bottom` / `≤ zone top`). Close direction and close beyond the sweep bar still hold.
+
+Everything else is unchanged: zone placement, retest window 40 bars, sweep window `r..r+2`, confirmation window `w+1..w+3`, stop, 1R target, 7-day hold, markets, costs, data cut, blocks and gate. v2 is the last version tried (v1 and v2 are the two allowed).
+
+**Cells fixed before running.** 11 markets × 2 profiles = 22 per-market cells, plus 2 pooled gate cells = 24 cells for 15m. If 1h is needed, 24 more cells. Counted as **1 new strategy family row**.
+
+**No live change.** Whatever the result, no live rule or setting moves. Nothing is deployed.
+
+### Results
+
+### Results (Round 14)
+
+Run with `scripts/retest-sweep-lab.js` on the pre-holdout 15m series only (bars to 2026-12-09T23:45Z; hold-out cut at 2026-12-10T00:00Z). **15m was used**; the sample was far above 100 trades, so 1h was not run. **24 cells per version (22 per-market + 2 pooled), 0 errors.**
+
+Data note: Deriv's page boundary sometimes returns a partial bar whose epoch is not on the 15m grid (17 such bars in a year). Those partial bars were dropped before measuring. v1 was re-run on the same cleaned bars as v2, so both versions use the identical series; the first uncleaned v1 run (2,513 trades, −0.154R) differed only by those partial bars. Bars measured: XAUUSD 22,555; each FX pair about 23,600; NASDAQ 1,367 (60d); BTCUSD 4,896 (60d, 66 trades).
+
+#### Pooled gate (the pre-registered test)
+
+| Version | Profile | Trades | Win rate | Net R/trade | USD/trade | Total R | Total USD | t-stat | Blocks positive | Gross R/trade | Avg cost R | Gate |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|---|
+| v1 | Exness Standard | 2,511 | 49.4% | −0.158R | −$0.39 | −396.28R | −$990.70 | −7.66 | 0/3 (−0.179/−0.197/−0.099) | −0.018 | 0.1014 | **fail** |
+| v1 | JustMarkets Standard | 2,495 | 49.2% | −0.166R | −$0.41 | −414.00R | −$1,035.01 | −8.02 | 0/3 (−0.183/−0.207/−0.110) | −0.022 | 0.1048 | **fail** |
+| v2 | Exness Standard | 1,177 | 50.1% | −0.131R | −$0.33 | −154.73R | −$386.84 | −4.38 | 0/3 (−0.144/−0.193/−0.057) | 0.000 | 0.0955 | **fail** |
+| v2 | JustMarkets Standard | 1,170 | 50.2% | −0.135R | −$0.34 | −157.39R | −$393.48 | −4.47 | 0/3 (−0.148/−0.198/−0.056) | +0.001 | 0.0984 | **fail** |
+
+#### v1 per-market detail (information only)
+
+**Exness Standard**
+
+| Market | Trades | Win rate | Net R/trade | USD/trade | Total R | Total USD | t-stat | Blocks positive | Gross R/trade | Avg cost R |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|
+| XAUUSD | 281 | 47% | −0.108R | −$0.27 | −30.33R | −$75.83 | −1.71 | 0/3 (−0.21/−0.11/−0.03) | −0.083 | 0.018 |
+| NASDAQ | 9 | 11.1% | −0.815R | −$2.04 | −7.33R | −$18.33 | −3.62 | 0/3 (−0.66/−1.01/−1.01) | −0.798 | 0.0112 |
+| BTCUSD | 66 | 43.9% | −0.135R | −$0.34 | −8.88R | −$22.19 | −1.09 | 1/3 (−0.26/−0.23/+0.07) | −0.106 | 0.0204 |
+| EURUSD | 286 | 46.9% | −0.217R | −$0.54 | −62.12R | −$155.31 | −3.52 | 0/3 (−0.14/−0.25/−0.26) | −0.075 | 0.103 |
+| GBPUSD | 284 | 50% | −0.136R | −$0.34 | −38.52R | −$96.30 | −2.23 | 1/3 (−0.17/−0.23/+0.01) | 0.000 | 0.0988 |
+| USDJPY | 302 | 52% | −0.089R | −$0.22 | −26.97R | −$67.41 | −1.49 | 1/3 (−0.18/−0.22/+0.14) | +0.027 | 0.0849 |
+| AUDUSD | 290 | 49.3% | −0.182R | −$0.45 | −52.71R | −$131.78 | −2.95 | 0/3 (−0.24/−0.22/−0.07) | −0.023 | 0.1157 |
+| USDCAD | 227 | 52% | −0.168R | −$0.42 | −38.10R | −$95.26 | −2.47 | 0/3 (−0.22/−0.01/−0.23) | +0.040 | 0.1514 |
+| USDCHF | 253 | 48.2% | −0.222R | −$0.55 | −56.12R | −$140.30 | −3.46 | 0/3 (−0.03/−0.39/−0.26) | −0.032 | 0.1379 |
+| AUDJPY | 295 | 50.2% | −0.134R | −$0.34 | −39.66R | −$99.16 | −2.24 | 0/3 (−0.12/−0.12/−0.16) | −0.004 | 0.0948 |
+| NZDJPY | 218 | 52.3% | −0.163R | −$0.41 | −35.53R | −$88.82 | −2.38 | 0/3 (−0.26/−0.13/−0.10) | +0.050 | 0.1566 |
+
+**JustMarkets Standard**
+
+| Market | Trades | Win rate | Net R/trade | USD/trade | Total R | Total USD | t-stat | Blocks positive | Gross R/trade | Avg cost R |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|
+| XAUUSD | 281 | 47% | −0.117R | −$0.29 | −32.87R | −$82.16 | −1.85 | 0/3 (−0.21/−0.12/−0.04) | −0.083 | 0.0245 |
+| NASDAQ | 9 | 11.1% | −0.815R | −$2.04 | −7.33R | −$18.33 | −3.62 | 0/3 (−0.66/−1.01/−1.01) | −0.798 | 0.0112 |
+| BTCUSD | 66 | 43.9% | −0.135R | −$0.34 | −8.88R | −$22.19 | −1.09 | 1/3 (−0.26/−0.23/+0.07) | −0.106 | 0.0204 |
+| EURUSD | 286 | 46.9% | −0.217R | −$0.54 | −62.12R | −$155.31 | −3.52 | 0/3 (−0.14/−0.25/−0.26) | −0.075 | 0.103 |
+| GBPUSD | 279 | 50.5% | −0.133R | −$0.33 | −37.08R | −$92.71 | −2.17 | 1/3 (−0.18/−0.25/+0.06) | +0.011 | 0.1048 |
+| USDJPY | 292 | 51.4% | −0.125R | −$0.31 | −36.38R | −$90.95 | −2.03 | 1/3 (−0.19/−0.26/+0.07) | +0.014 | 0.1009 |
+| AUDUSD | 290 | 49.3% | −0.182R | −$0.45 | −52.71R | −$131.78 | −2.95 | 0/3 (−0.24/−0.22/−0.07) | −0.023 | 0.1157 |
+| USDCAD | 239 | 50.6% | −0.190R | −$0.47 | −45.30R | −$113.26 | −2.86 | 0/3 (−0.22/−0.05/−0.26) | +0.013 | 0.147 |
+| USDCHF | 240 | 47.9% | −0.234R | −$0.58 | −56.13R | −$140.34 | −3.54 | 0/3 (−0.02/−0.39/−0.29) | −0.037 | 0.1422 |
+| AUDJPY | 295 | 50.2% | −0.134R | −$0.34 | −39.66R | −$99.16 | −2.24 | 0/3 (−0.12/−0.12/−0.16) | −0.004 | 0.0948 |
+| NZDJPY | 218 | 52.3% | −0.163R | −$0.41 | −35.53R | −$88.82 | −2.38 | 0/3 (−0.26/−0.13/−0.10) | +0.050 | 0.1566 |
+
+#### v2 per-market detail (information only)
+
+**Exness Standard**
+
+| Market | Trades | Win rate | Net R/trade | USD/trade | Total R | Total USD | t-stat | Blocks positive | Gross R/trade | Avg cost R |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|
+| XAUUSD | 109 | 47.7% | −0.066R | −$0.17 | −7.19R | −$17.98 | −0.68 | 0/3 (−0.09/−0.06/−0.05) | −0.047 | 0.014 |
+| NASDAQ | 3 | 33.3% | −0.346R | −$0.87 | −1.04R | −$2.60 | −0.52 | 1/3 (−0.35/n/a/n/a) | −0.333 | 0.0088 |
+| BTCUSD | 23 | 30.4% | −0.411R | −$1.03 | −9.45R | −$23.63 | −2.09 | 0/3 (−0.62/−0.73/+0.12) | −0.391 | 0.0139 |
+| EURUSD | 139 | 44.6% | −0.231R | −$0.58 | −32.10R | −$80.25 | −2.61 | 0/3 (−0.09/−0.32/−0.28) | −0.111 | 0.0867 |
+| GBPUSD | 123 | 59.3% | +0.083R | +$0.21 | +10.21R | +$25.53 | 0.93 | 2/3 (+0.24/+0.14/−0.13) | +0.195 | 0.0831 |
+| USDJPY | 144 | 54.2% | −0.021R | −$0.05 | −3.01R | −$7.53 | −0.25 | 2/3 (+0.11/−0.22/+0.05) | +0.083 | 0.0752 |
+| AUDUSD | 126 | 49.2% | −0.187R | −$0.47 | −23.56R | −$58.90 | −1.92 | 0/3 (−0.21/−0.21/−0.14) | −0.044 | 0.1039 |
+| USDCAD | 128 | 50% | −0.202R | −$0.51 | −25.85R | −$64.63 | −2.23 | 0/3 (−0.27/−0.08/−0.25) | 0.000 | 0.1468 |
+| USDCHF | 131 | 51.1% | −0.142R | −$0.36 | −18.63R | −$46.58 | −1.60 | 1/3 (+0.08/−0.37/−0.14) | +0.031 | 0.126 |
+| AUDJPY | 131 | 44.3% | −0.245R | −$0.61 | −32.10R | −$80.25 | −2.69 | 0/3 (−0.03/−0.21/−0.50) | −0.132 | 0.0814 |
+| NZDJPY | 120 | 55% | −0.100R | −$0.25 | −12.00R | −$30.00 | −1.08 | 0/3 (−0.22/−0.16/+0.08) | +0.108 | 0.1534 |
+
+**JustMarkets Standard**
+
+| Market | Trades | Win rate | Net R/trade | USD/trade | Total R | Total USD | t-stat | Blocks positive | Gross R/trade | Avg cost R |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|
+| XAUUSD | 109 | 47.7% | −0.073R | −$0.18 | −7.96R | −$19.90 | −0.75 | 0/3 (−0.10/−0.07/−0.05) | −0.047 | 0.019 |
+| NASDAQ | 3 | 33.3% | −0.346R | −$0.87 | −1.04R | −$2.60 | −0.52 | 1/3 (−0.35/n/a/n/a) | −0.333 | 0.0088 |
+| BTCUSD | 23 | 30.4% | −0.411R | −$1.03 | −9.45R | −$23.63 | −2.09 | 0/3 (−0.62/−0.73/+0.12) | −0.391 | 0.0139 |
+| EURUSD | 139 | 44.6% | −0.231R | −$0.58 | −32.10R | −$80.25 | −2.61 | 0/3 (−0.09/−0.32/−0.28) | −0.111 | 0.0867 |
+| GBPUSD | 122 | 59% | +0.067R | +$0.17 | +8.17R | +$20.43 | 0.74 | 2/3 (+0.23/+0.12/−0.14) | +0.189 | 0.0901 |
+| USDJPY | 141 | 54.6% | −0.036R | −$0.09 | −5.08R | −$12.70 | −0.41 | 2/3 (+0.10/−0.24/+0.03) | +0.092 | 0.0922 |
+| AUDUSD | 126 | 49.2% | −0.187R | −$0.47 | −23.56R | −$58.90 | −1.92 | 0/3 (−0.21/−0.21/−0.14) | −0.044 | 0.1039 |
+| USDCAD | 130 | 50% | −0.191R | −$0.48 | −24.83R | −$62.08 | −2.13 | 0/3 (−0.26/−0.08/−0.24) | 0.000 | 0.1392 |
+| USDCHF | 126 | 51.6% | −0.138R | −$0.35 | −17.39R | −$43.48 | −1.52 | 0/3 (+0.09/−0.36/−0.12) | +0.040 | 0.1298 |
+| AUDJPY | 131 | 44.3% | −0.245R | −$0.61 | −32.10R | −$80.25 | −2.69 | 0/3 (−0.03/−0.21/−0.50) | −0.132 | 0.0814 |
+| NZDJPY | 120 | 55% | −0.100R | −$0.25 | −12.00R | −$30.00 | −1.08 | 0/3 (−0.22/−0.16/+0.08) | +0.108 | 0.1534 |
+
+#### What Round 14 says
+
+- **Both versions fail the gate clearly on both profiles.** v1: 2,511 / 2,495 trades, 49.4% / 49.2% win, −0.158R / −0.166R per trade, −$990.70 / −$1,035.01 total, t −7.66 / −8.02, 0/3 blocks positive. v2: 1,177 / 1,170 trades, 50.1% / 50.2% win, −0.131R / −0.135R per trade, −$386.84 / −$393.48 total, t −4.38 / −4.47, 0/3 blocks positive.
+- **The sample is not too small.** 2,511 trades in v1 and 1,177 in v2. The losses are statistically clear (t −4.4 to −8.0).
+- **There is no gross edge before costs.** v1 gross −0.018R / −0.022R per trade; v2 gross 0.000R / +0.001R. The broker cost of about 0.10R per trade turns that into the net loss. Stricter filters halved the trade count and kept gross at about zero.
+- **No market passes on its own either.** The best v2 market is GBPUSD at +0.083R / +0.067R net (t 0.93 / 0.74, 2/3 blocks), which is far below the gate. Eleven of eleven markets are negative in v1.
+- **Two versions were tried (v1 and v2), and that is the limit.** No live rule or setting changed; the hold-out was not read.
+- **Example trade (v1, XAUUSD, Exness Standard):** SELL at 2025-12-31 02:00 UTC, entry 4361.89, stop 4375.94, target 4347.84, risk 14.05. Origin bar 12-30 19:15 (O 4366.84, H 4367.64, L 4364.28, C 4366.08) gave the supply zone 4366.08–4367.64. The 6-bar drop 19:30–20:45 (high 4366.59 to low 4338.21, range 28.38 ≈ 2.6 ATR) was the sharp leg. Price came back and touched the zone at 12-31 01:30 (H 4369.66), then the 01:45 bar swept the zone top (H 4373.20) and closed back at 4366.06. The 02:00 bearish candle closed at 4361.89, confirming the short. The 02:45 bar reached the 4347.84 target: **+0.98R, +$2.45** at $2.50/R.
+
+## Round 15 (18 December 2026) — session opening-range breakout with pullback and engulfing confirmation (pre-registered before running)
+
+**Question.** Does the session opening-range breakout from Youssef's own strategy video have a measurable edge on the 11 live-lab markets, net of broker costs, on data before the sealed hold-out?
+
+**Rule set v1 (fixed before running).** Name `session-orb-v1`. This is a second new strategy family, not the live zone rule. The live paper rule is not changed.
+
+**Timeframe and indicator.** 15m bars. EMA 50 on 15m closes (standard EMA, multiplier `2 ÷ 51`). ATR(14) is the simple average true range over the last 14 bars.
+
+**Sessions (fixed).** London and New York, using the app's own session calendar (`server/sessions.js`, UTC with DST): London open 07:00 UTC in EU summer / 08:00 UTC in EU winter; New York open 12:00 UTC in US summer / 13:00 UTC in US winter. Monday to Friday only. Tokyo is not tested in v1.
+
+**1. Opening range.** The first 15m candle of the session (the bar whose open time equals the session open) sets the range: `range high = high` of that bar, `range low = low` of that bar. If that bar is missing (holiday or feed gap), the session is skipped.
+
+**2. Breakout.** Starting on the bar after the opening-range bar, the first bar whose **close** is above the range high (long setup) or below the range low (short setup) is the breakout bar `b`. A wick outside the range does not count. If no breakout by the session's last bar, the session is skipped.
+
+**3. Liquidity sweep (pullback inside the range).** After the breakout, the first bar `w` whose **close** is back inside the opening range (`range low ≤ close[w] ≤ range high`) is the pullback bar. If no such close by the session's last bar, the session is skipped.
+
+**4. Confirmation and entry (strong engulfing candle).** Entry bar `e` is the first bar in `w+1..w+3` (within the session) that is a strong engulfing candle in the breakout direction and agrees with the trend:
+
+- **Long:** `close[e] > open[e]`; the body engulfs the previous bar's body (`open[e] ≤ close[e−1]` and `close[e] ≥ open[e−1]`); body `= close[e] − open[e] ≥ 0.50 × ATR(14)` at `e`; `close[e] > range high` (closes back beyond the range in the breakout direction); `close[e] > EMA50[e]`.
+- **Short:** mirror image: `close[e] < open[e]`; `open[e] ≥ close[e−1]` and `close[e] ≤ open[e−1]`; body `= open[e] − close[e] ≥ 0.50 × ATR(14)`; `close[e] < range low`; `close[e] < EMA50[e]`.
+- If no entry bar in `w+1..w+3`, the session is dropped. One attempt per session: a dropped session is not re-scanned.
+- **Entry** `= close[e]` (market entry; the resolver charges half-spread and slippage on entry).
+
+**5. Stop, target, exit.**
+
+- **Long stop** `= lowest low of bars b+1..e − 0.10 × ATR(14)` at `e`. **Short stop** `= highest high of bars b+1..e + 0.10 × ATR(14)` at `e`. This is the last low/high of the breakout-and-pullback leg, with a small buffer.
+- **Risk** `= |entry − stop|`. Refuse the trade if `risk < 4 × spread` (the live thin-stop rule).
+- **Target** `= entry ± 2.0 × risk` (2R, as in the video).
+- **Exit:** fixed stop and fixed 2R target, no break-even move, no trailing and no partial (the video uses a fixed stop and a fixed 2R target). If a bar touches both stop and target, the stop is assumed first (pessimistic). If neither is hit by the session's last bar, the trade closes at that bar's close.
+- **One trade per session per market.** London and New York are separate sessions, so a market can have one London trade and one New York trade on the same day. Each trade exits inside its own session.
+
+**Markets (fixed).** The 11 markets the live lab measures: XAUUSD, NASDAQ, BTCUSD, EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, USDCHF, AUDJPY, NZDJPY. No VCG.
+
+**Cost profiles (fixed).** Exness Standard and JustMarkets Standard only. No VCG. Spread from `server/brokerprofiles.js`; slippage `= 0.25 × spread`; commission 0 (standard accounts). NASDAQ is not in the broker tables; as in Round 13/14 it uses the live cost model (spread 1.5, slippage 0.375) under both profiles.
+
+**Data.** Pre-holdout only. All bars at or after 2026-12-10T00:00:00Z are cut before any bar is read. The sealed hold-out (2026-12-10 to 2027-01-09) is not touched. Same 15m series and feeds as Round 14 (`CANDLE_PROVIDER=auto`): Deriv 15m for XAUUSD and the eight FX pairs, Yahoo 60-day 15m for NASDAQ and BTCUSD.
+
+**Pass gate (fixed).** Pooled across all measured markets, on **both** cost profiles:
+
+- at least 100 pooled trades,
+- net expectancy above **+0.08R** per trade after costs,
+- t-statistic **2.0 or more**,
+- at least **2 of 3** chronological time blocks positive.
+
+**USD:** $2.50 per 1R (paper account: 0.5% of $500). Total USD = total R × $2.50; USD per trade = net R per trade × $2.50.
+
+**Blocks (fixed).** Each market's bars after a 60-bar warm-up are split into three equal chronological thirds; a trade belongs to the third its entry bar sits in. Pooled blocks combine the same-numbered third from every market (same method as Round 13/14).
+
+**Versions.** At most 2 versions of the rule set may be tried after the first run (v1). Any change is written down here before it is run, and the report says clearly that it was tried. No tuning loop.
+
+**Rule set v2 (pre-registered 19 December 2026, after seeing v1 only).** v1 took 693 pooled trades with a 37.8% win rate and gross expectancy of +0.001R before costs (costs about 0.10R), so the entry was not selective enough. v2 keeps the same method and makes three stricter changes, fixed here before v2 is run:
+
+1. **Stronger engulfing candle:** body `≥ 0.80 × ATR(14)` (was 0.50).
+2. **Faster confirmation:** entry bar must be in `w+1..w+2` (was `w+1..w+3`).
+3. **Trend at the breakout too:** the breakout bar's close must also agree with EMA 50 (`close[b] > EMA50[b]` for long, `close[b] < EMA50[b]` for short), in addition to the entry bar's close. A breakout against the trend drops the session.
+
+Everything else is unchanged: session opens, opening-range bar, pullback close inside the range, stop, 2R target, flat at session close, markets, costs, data cut, blocks and gate. v2 is the last version tried for this strategy (v1 and v2 are the two allowed).
+
+**Cells fixed before running.** 11 markets × 2 profiles = 22 per-market cells, plus 2 pooled gate cells = 24 cells. London-only and New York-only splits are reported for information only and do not decide the gate. Counted as **1 new strategy family row**.
+
+**No live change.** Whatever the result, no live rule or setting moves. Nothing is deployed.
+
+### Results (Round 15)
+
+Run with `scripts/session-orb-lab.js` on the same cleaned pre-holdout 15m series as Round 14 (bars to 2026-12-09T23:45Z; hold-out cut at 2026-12-10T00:00Z). **15m was used.** **24 cells per version (22 per-market + 2 pooled), 0 errors.**
+
+Data note: NASDAQ has 0 trades. The app's London and New York session opens (07:00/08:00 and 12:00/13:00 UTC) do not match NASDAQ cash trading hours, so no 15m bar starts at those open times. This is expected, not a missing-data error.
+
+#### Pooled gate (the pre-registered test)
+
+| Version | Profile | Trades | Win rate | Net R/trade | USD/trade | Total R | Total USD | t-stat | Blocks positive | Gross R/trade | Avg cost R | Gate |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|---|
+| v1 | Exness Standard | 693 | 37.8% | −0.137R | −$0.34 | −94.89R | −$237.24 | −2.86 | 0/3 (−0.096/−0.128/−0.189) | +0.001 | 0.0994 | **fail** |
+| v1 | JustMarkets Standard | 689 | 38.0% | −0.143R | −$0.36 | −98.40R | −$245.99 | −2.98 | 0/3 (−0.091/−0.138/−0.201) | +0.001 | 0.1031 | **fail** |
+| v2 | Exness Standard | 270 | 38.9% | −0.079R | −$0.20 | −21.22R | −$53.05 | −1.02 | 0/3 (−0.043/−0.167/−0.036) | +0.047 | 0.0908 | **fail** |
+| v2 | JustMarkets Standard | 271 | 39.5% | −0.083R | −$0.21 | −22.51R | −$56.26 | −1.08 | 0/3 (−0.047/−0.174/−0.038) | +0.049 | 0.0955 | **fail** |
+
+#### Session split (information only)
+
+| Version | Profile | Session | Trades | Win rate | Net R/trade | USD/trade | Total R | Total USD | t-stat |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| v1 | Exness Standard | London | 359 | 35.7% | −0.145R | −$0.36 | −52.22R | −$130.56 | −2.05 |
+| v1 | Exness Standard | New York | 334 | 40.1% | −0.128R | −$0.32 | −42.67R | −$106.68 | −2.01 |
+| v1 | JustMarkets Standard | London | 354 | 36.2% | −0.149R | −$0.37 | −52.61R | −$131.51 | −2.08 |
+| v1 | JustMarkets Standard | New York | 335 | 40.0% | −0.137R | −$0.34 | −45.79R | −$114.48 | −2.15 |
+| v2 | Exness Standard | London | 130 | 36.9% | −0.048R | −$0.12 | −6.20R | −$15.49 | −0.39 |
+| v2 | Exness Standard | New York | 140 | 40.7% | −0.107R | −$0.27 | −15.02R | −$37.56 | −1.09 |
+| v2 | JustMarkets Standard | London | 130 | 38.5% | −0.042R | −$0.11 | −5.49R | −$13.74 | −0.35 |
+| v2 | JustMarkets Standard | New York | 141 | 40.4% | −0.121R | −$0.30 | −17.01R | −$42.53 | −1.24 |
+
+#### v1 per-market detail (information only)
+
+**Exness Standard**
+
+| Market | Trades | Win rate | Net R/trade | USD/trade | Total R | Total USD | t-stat | Blocks positive | Gross R/trade | Avg cost R |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|
+| XAUUSD | 63 | 39.7% | +0.025R | +$0.06 | +1.57R | +$3.93 | 0.15 | 2/3 (0.19/−0.21/0.08) | +0.045 | 0.0143 |
+| NASDAQ | 0 | n/a | n/a | n/a | 0R | $0.00 | n/a | 0/3 | n/a | n/a |
+| BTCUSD | 15 | 40% | −0.179R | −$0.45 | −2.68R | −$6.70 | −0.59 | 1/3 (−1.03/0.76/−0.62) | −0.162 | 0.0118 |
+| EURUSD | 90 | 26.7% | −0.394R | −$0.99 | −35.48R | −$88.69 | −3.21 | 0/3 (−0.36/−0.45/−0.38) | −0.271 | 0.086 |
+| GBPUSD | 90 | 41.1% | −0.046R | −$0.12 | −4.15R | −$10.39 | −0.34 | 1/3 (−0.07/0.19/−0.22) | +0.070 | 0.0834 |
+| USDJPY | 81 | 39.5% | −0.021R | −$0.05 | −1.72R | −$4.29 | −0.15 | 1/3 (−0.02/−0.09/0.06) | +0.104 | 0.0905 |
+| AUDUSD | 82 | 36.6% | −0.174R | −$0.43 | −14.23R | −$35.58 | −1.27 | 1/3 (−0.25/0.06/−0.30) | −0.018 | 0.1119 |
+| USDCAD | 80 | 40% | −0.111R | −$0.28 | −8.92R | −$22.30 | −0.79 | 1/3 (−0.26/−0.21/0.17) | +0.084 | 0.1423 |
+| USDCHF | 88 | 35.2% | −0.270R | −$0.68 | −23.78R | −$59.44 | −1.98 | 0/3 (−0.20/−0.27/−0.37) | −0.075 | 0.1378 |
+| AUDJPY | 64 | 46.9% | +0.090R | +$0.23 | +5.78R | +$14.45 | 0.55 | 1/3 (0.48/−0.21/−0.10) | +0.213 | 0.0896 |
+| NZDJPY | 40 | 37.5% | −0.282R | −$0.71 | −11.30R | −$28.24 | −1.52 | 0/3 (−0.17/−0.18/−0.49) | −0.049 | 0.1695 |
+
+**JustMarkets Standard**
+
+| Market | Trades | Win rate | Net R/trade | USD/trade | Total R | Total USD | t-stat | Blocks positive | Gross R/trade | Avg cost R |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|
+| XAUUSD | 63 | 39.7% | +0.018R | +$0.04 | +1.11R | +$2.77 | 0.11 | 2/3 (0.18/−0.22/0.08) | +0.045 | 0.0194 |
+| NASDAQ | 0 | n/a | n/a | n/a | 0R | $0.00 | n/a | 0/3 | n/a | n/a |
+| BTCUSD | 15 | 40% | −0.179R | −$0.45 | −2.68R | −$6.70 | −0.59 | 1/3 (−1.03/0.76/−0.62) | −0.162 | 0.0118 |
+| EURUSD | 90 | 26.7% | −0.394R | −$0.99 | −35.48R | −$88.69 | −3.21 | 0/3 (−0.36/−0.45/−0.38) | −0.271 | 0.086 |
+| GBPUSD | 90 | 41.1% | −0.058R | −$0.14 | −5.19R | −$12.98 | −0.42 | 1/3 (−0.08/0.18/−0.23) | +0.070 | 0.0918 |
+| USDJPY | 79 | 39.2% | −0.060R | −$0.15 | −4.73R | −$11.82 | −0.41 | 1/3 (−0.00/−0.21/0.02) | +0.094 | 0.1111 |
+| AUDUSD | 82 | 36.6% | −0.174R | −$0.43 | −14.23R | −$35.58 | −1.27 | 1/3 (−0.25/0.06/−0.30) | −0.018 | 0.1119 |
+| USDCAD | 82 | 41.5% | −0.111R | −$0.28 | −9.07R | −$22.68 | −0.80 | 1/3 (−0.24/−0.23/0.18) | +0.077 | 0.1361 |
+| USDCHF | 84 | 35.7% | −0.269R | −$0.67 | −22.61R | −$56.53 | −1.93 | 0/3 (−0.17/−0.22/−0.48) | −0.067 | 0.1432 |
+| AUDJPY | 64 | 46.9% | +0.090R | +$0.23 | +5.78R | +$14.45 | 0.55 | 1/3 (0.48/−0.21/−0.10) | +0.213 | 0.0896 |
+| NZDJPY | 40 | 37.5% | −0.282R | −$0.71 | −11.30R | −$28.24 | −1.52 | 0/3 (−0.17/−0.18/−0.49) | −0.049 | 0.1695 |
+
+#### v2 per-market detail (information only)
+
+**Exness Standard**
+
+| Market | Trades | Win rate | Net R/trade | USD/trade | Total R | Total USD | t-stat | Blocks positive | Gross R/trade | Avg cost R |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|
+| XAUUSD | 36 | 30.6% | −0.146R | −$0.37 | −5.26R | −$13.15 | −0.71 | 0/3 (−0.07/−0.26/−0.09) | −0.127 | 0.0139 |
+| NASDAQ | 0 | n/a | n/a | n/a | 0R | $0.00 | n/a | 0/3 | n/a | n/a |
+| BTCUSD | 9 | 33.3% | −0.288R | −$0.72 | −2.59R | −$6.47 | −0.73 | 1/3 (−1.04/1.19/−1.01) | −0.269 | 0.0127 |
+| EURUSD | 40 | 30% | −0.209R | −$0.52 | −8.37R | −$20.93 | −1.02 | 1/3 (−0.39/−0.20/0.03) | −0.101 | 0.0769 |
+| GBPUSD | 29 | 44.8% | +0.065R | +$0.16 | +1.90R | +$4.74 | 0.25 | 2/3 (0.20/0.29/−0.29) | +0.177 | 0.0788 |
+| USDJPY | 26 | 46.2% | +0.121R | +$0.30 | +3.15R | +$7.88 | 0.51 | 1/3 (0.32/−0.02/−0.09) | +0.236 | 0.0859 |
+| AUDUSD | 32 | 46.9% | +0.082R | +$0.21 | +2.63R | +$6.58 | 0.36 | 3/3 (0.04/0.14/0.08) | +0.221 | 0.1016 |
+| USDCAD | 29 | 31% | −0.308R | −$0.77 | −8.92R | −$22.30 | −1.38 | 1/3 (−0.31/−0.89/0.78) | −0.114 | 0.1384 |
+| USDCHF | 32 | 37.5% | −0.172R | −$0.43 | −5.52R | −$13.80 | −0.73 | 1/3 (0.13/−0.27/−0.34) | +0.028 | 0.1428 |
+| AUDJPY | 19 | 52.6% | +0.143R | +$0.36 | +2.71R | +$6.77 | 0.46 | 2/3 (0.20/−0.70/0.40) | +0.255 | 0.0817 |
+| NZDJPY | 18 | 44.4% | −0.053R | −$0.13 | −0.95R | −$2.37 | −0.19 | 1/3 (0.15/−0.61/−0.09) | +0.166 | 0.1625 |
+
+**JustMarkets Standard**
+
+| Market | Trades | Win rate | Net R/trade | USD/trade | Total R | Total USD | t-stat | Blocks positive | Gross R/trade | Avg cost R |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|
+| XAUUSD | 36 | 30.6% | −0.153R | −$0.38 | −5.52R | −$13.79 | −0.74 | 0/3 (−0.07/−0.27/−0.10) | −0.127 | 0.0189 |
+| NASDAQ | 0 | n/a | n/a | n/a | 0R | $0.00 | n/a | 0/3 | n/a | n/a |
+| BTCUSD | 9 | 33.3% | −0.288R | −$0.72 | −2.59R | −$6.47 | −0.73 | 1/3 (−1.04/1.19/−1.01) | −0.269 | 0.0127 |
+| EURUSD | 40 | 30% | −0.209R | −$0.52 | −8.37R | −$20.93 | −1.02 | 1/3 (−0.39/−0.20/0.03) | −0.101 | 0.0769 |
+| GBPUSD | 29 | 44.8% | +0.054R | +$0.14 | +1.58R | +$3.94 | 0.21 | 2/3 (0.19/0.28/−0.31) | +0.177 | 0.0867 |
+| USDJPY | 26 | 46.2% | +0.090R | +$0.22 | +2.34R | +$5.84 | 0.38 | 1/3 (0.29/−0.06/−0.12) | +0.236 | 0.1093 |
+| AUDUSD | 32 | 46.9% | +0.082R | +$0.21 | +2.63R | +$6.58 | 0.36 | 3/3 (0.04/0.14/0.08) | +0.221 | 0.1016 |
+| USDCAD | 31 | 35.5% | −0.313R | −$0.78 | −9.70R | −$24.25 | −1.48 | 1/3 (−0.30/−0.92/0.71) | −0.122 | 0.137 |
+| USDCHF | 31 | 38.7% | −0.149R | −$0.37 | −4.63R | −$11.57 | −0.62 | 1/3 (0.11/−0.17/−0.35) | +0.061 | 0.1505 |
+| AUDJPY | 19 | 52.6% | +0.143R | +$0.36 | +2.71R | +$6.77 | 0.46 | 2/3 (0.20/−0.70/0.40) | +0.255 | 0.0817 |
+| NZDJPY | 18 | 44.4% | −0.053R | −$0.13 | −0.95R | −$2.37 | −0.19 | 1/3 (0.15/−0.61/−0.09) | +0.166 | 0.1625 |
+
+#### What Round 15 says
+
+- **Both versions fail the gate clearly on both profiles.** v1: 693 / 689 trades, 37.8% / 38.0% win, −0.137R / −0.143R per trade, −$237.24 / −$245.99 total, t −2.86 / −2.98, 0/3 blocks positive. v2: 270 / 271 trades, 38.9% / 39.5% win, −0.079R / −0.083R per trade, −$53.05 / −$56.26 total, t −1.02 / −1.08, 0/3 blocks positive.
+- **The sample is not too small in v1.** 693 trades. v2 is smaller (270) but the net is still negative on both profiles and t is under 2.
+- **There is almost no gross edge before costs.** v1 gross +0.001R per trade; v2 gross +0.047R / +0.049R. Broker cost is about 0.09–0.10R per trade, so both stay net negative. The stricter v2 raised gross a little but also cut trades to 270, and it still loses after costs.
+- **Both sessions lose.** v1 London −0.145R / −0.149R; New York −0.128R / −0.137R. v2 London −0.048R / −0.042R; New York −0.107R / −0.121R.
+- **No market passes on its own.** Best v1 markets are AUDJPY +0.090R (t 0.55) and XAUUSD +0.025R / +0.018R (t 0.15 / 0.11); v2 best is AUDJPY +0.143R (t 0.46, 19 trades) and USDJPY +0.121R (t 0.51, 26 trades). None reach the gate.
+- **Two versions were tried (v1 and v2), and that is the limit.** No live rule or setting changed; the hold-out was not read.
+- **Example trade (v1, XAUUSD, Exness Standard):** BUY at 2026-01-22 14:30 UTC (New York session open 13:00 UTC, US winter). The 13:00 bar (O 4819.69, H 4827.52, L 4816.31, C 4826.93) set the range 4816.31–4827.52. The 13:15 bar closed at 4828.63, above the range high: breakout long, with EMA 50 agreement. The 13:45 bar closed back inside the range at 4822.53 (pullback/sweep). The 14:30 bar (O 4829.60, C 4845.74) was a strong bullish engulfing candle (body 16.14, about 1.8 ATR), closed above the range and above EMA 50 (4822.74): entry 4845.74. Stop 4810.07 (lowest low of the leg 4810.98 minus 0.10 ATR), target 4917.08 (2R), risk 35.67. The target was hit later that session: **+1.99R, +$4.98** at $2.50/R.
+- **Cells:** Round 14: 24 × 2 versions = 48 cells. Round 15: 24 × 2 versions = 48 cells. Total 96 new cells across 2 new strategy families, 4 rule versions (v1/v2 for each). No live change, no deploy, nothing committed or pushed.
+
+## Round 16 (19 December 2026) — Ramy Asalya rule book test on XAUUSD (pre-registered before running)
+
+**Question.** Does one codable rule set taken from the Ramy Asalya rule book (`RULES.md`, 385 rules) have a measurable edge on XAUUSD, net of broker costs, on data before the sealed hold-out?
+
+**One market only.** XAUUSD, as asked. This is a new strategy family. It is not the live zone rule. The live paper rule is not changed.
+
+**Rule set v1 (fixed before running).** Name `asalya-xau-v1`.
+
+**Timeframe and indicators.** 15m bars. Zones are drawn from 15m candle bodies (rule 1, 2, 246, 274, 316). EMA 50 on 15m closes is the trend filter (rule 19, 20, 78). ATR(14) is the simple average true range over the last 14 bars. A close is always a 15m close; rule 324 allows a 5m or 15m close, so the simple reading uses the same 15m series for zones and confirmation. The 5m close was not added because it is a separate entry series and the rule book allows a 15m close.
+
+**Session and time window (fixed).** New York only, first two hours of the New York session (rule 69, 291, 353, 354). Session open from the app calendar (`server/sessions.js`, UTC with DST): 12:00 UTC in US summer, 13:00 UTC in US winter. Entry bar open time must be at or after the New York open and less than 120 minutes after it. Monday to Friday. London and Tokyo are not tested in v1. One session only, as the rule book asks.
+
+**1. Sharpness leg (zone formation).** A leg of `L = 2..6` consecutive 15m bars ending at bar `e`. Let `s = e - L + 1`. The move is measured from `close[s-1]` to `close[e]`.
+
+- **Bull leg:** `close[e] - close[s-1] >= 1.5 × ATR(14)[e]`; speed `>= 0.40 × ATR(14)[e]` per bar; net move `>= 0.60 × (highest high of s..e − lowest low of s..e)`; at least `L − 1` bars in the leg close at or above their open.
+- **Bear leg:** mirror image: `close[s-1] - close[e] >= 1.5 × ATR(14)[e]`; same speed and progress tests; at least `L − 1` bars close at or below their open.
+- The shortest qualifying leg ending at `e` is used. If both directions qualify, that `e` is skipped.
+
+**2. Zone from candle bodies (rules 246, 247, 316).** Use the two candles at the turn: bars `s-2` and `s-1` (the last two bars before the leg). For each bar, the body is `min(open, close)` to `max(open, close)`. The zone is the range that covers both bodies:
+
+- `zoneLow = min(body low of s-2, body low of s-1)`
+- `zoneHigh = max(body high of s-2, body high of s-1)`
+- Zone width `= zoneHigh − zoneLow`. It must be `1.2 to 3.2` USD, i.e. 12 to 32 pips at 0.1 USD per pip (rule 5: 12 to 32 pips, never wider than about 32).
+- A bull leg creates a **demand** zone and only longs are taken. A bear leg creates a **supply** zone and only shorts are taken.
+- The zone is active from `e+1`. For a demand zone, a 15m close below `zoneLow` kills the zone. For a supply zone, a 15m close above `zoneHigh` kills it (rule 7, 74, 275).
+- Zone touches are counted on bodies for validity: at least 3 earlier bars in the 80 bars before `s-2` whose body overlaps the zone (rule 4, 107, 118). This is the simple data reading of "3 touches" — no visual reaction is guessed.
+
+**3. First touch, no entry on it (rule 12, 21, 301).** The first bar `t > e` that touches the zone (`high >= zoneLow` and `low <= zoneHigh`) is the first touch. A close through the far edge before any touch kills the zone. The entry can never be the first-touch bar.
+
+**4. Liquidity sweep and close back (rule 10, 11, 13, 14, 134, 136).** After the first touch, the first bar `w` in `t..t+4` that wicks through the far edge of the zone and closes back on the other side is the sweep:
+
+- **Demand sweep:** `low[w] < zoneLow` and `close[w] >= zoneLow`.
+- **Supply sweep:** `high[w] > zoneHigh` and `close[w] <= zoneHigh`.
+- A 15m close through the far edge before the sweep kills the zone. If no sweep in `t..t+4`, the zone is dropped. The sweep is the liquidity break and it counts once (rule 373).
+
+**5. Engulfing entry at the zone with EMA 50 trend (rule 19, 20, 22, 23, 108, 172, 180).** Entry bar `c` is the first bar in `w+1..w+3` that is an engulfing candle in the zone direction, closes back outside the zone on the trade side, and agrees with EMA 50:
+
+- **Long:** `close[c] > open[c]`; `open[c] <= close[c-1]` and `close[c] >= open[c-1]` (engulfs the previous body); body `= close[c] − open[c] >= 0.50 × ATR(14)[c]`; `close[c] > zoneHigh`; `close[c] > EMA50[c]`.
+- **Short:** `close[c] < open[c]`; `open[c] >= close[c-1]` and `close[c] <= open[c-1]`; body `= open[c] − close[c] >= 0.50 × ATR(14)[c]`; `close[c] < zoneLow`; `close[c] < EMA50[c]`.
+- The entry bar must sit in the New York first-two-hour window. If no entry bar in `w+1..w+3`, the setup is dropped and the same break is not used again.
+- **Entry** `= close[c]` (market entry; the resolver charges half-spread and slippage).
+
+**6. Stop and target (rule 25, 26, 28, 328, 332, 356).**
+
+- **Long stop** `= min(lowest low of bars w..c, zoneLow) − 20 pips` (`20 × 0.10 = 2.00` USD). **Short stop** `= max(highest high of bars w..c, zoneHigh) + 2.00` USD. This is the last low/high and the last sharpness/zone plus about 20 pips.
+- **Risk** `= |entry − stop|`. Refuse the trade if `risk < 4 × spread` (the live thin-stop rule).
+- **Target** `= entry ± 2.0 × risk` (fixed 1:2, rule 332).
+- **Exit:** fixed stop and fixed 2R target. No break-even move, no trailing, no partial in v1. If a bar touches both stop and target, the stop is assumed first. If neither is hit within 7 days (672 15m bars), the trade expires at 0R (lab boundary; the rule book has no time exit).
+
+**7. One trade a day, one open trade, max 2 losses a day, break counts once (rule 27, 239, 352, 355, 373).** One entry per UTC date, the first valid setup that day. No new entry while a prior trade is still open (one open trade at a time). Both are taken on the same bars. Max 2 losses a day is automatically met by one trade a day. Each zone/sweep gives one entry attempt; if confirmation fails, that break is not reused.
+
+**8. Markets and costs (fixed).** XAUUSD only. Exness Standard and JustMarkets Standard only. No VCG. Spread from `server/brokerprofiles.js`; slippage `= 0.25 × spread`; commission 0. Same fixed stop/target resolver and cost math as Round 15: half-spread on entry and exit, adverse slippage on entry and on a stop (capped at 0.25R), gap fills at the open, stop first if both are touched.
+
+**Data.** Pre-holdout only. All bars at or after 2026-12-10T00:00:00Z are cut before any bar is read. The sealed hold-out (2026-12-10 to 2027-01-09) is not touched. Same Deriv 15m XAUUSD feed as Round 14/15 (`CANDLE_PROVIDER=auto`).
+
+**Pass gate (fixed).** On **both** cost profiles:
+
+- at least 100 trades,
+- net expectancy above **+0.08R** per trade after costs,
+- t-statistic **2.0 or more**,
+- at least **2 of 3** chronological time blocks positive.
+
+**USD:** $2.50 per 1R (paper account: 0.5% of $500). Total USD = total R × $2.50; USD per trade = net R per trade × $2.50.
+
+**Blocks (fixed).** XAUUSD bars after a 60-bar warm-up are split into three equal chronological thirds; a trade belongs to the third its entry bar sits in.
+
+**Versions.** At most 2 versions total. Run v1. Only if v1 fails, and only if there is one clear, honest fix that keeps the method, pre-register and run v2 here. No further variants. If no such fix exists, v1 is the only version.
+
+**Rule set v2 (pre-registered 19 December 2026, after seeing v1 only).** v1 took only **7 trades** in the year. The clear cause is the zone construction: 4,997 of 5,961 sharp legs were rejected because the two turn-candle bodies together were wider than 32 pips. v2 keeps the whole method and makes **one change only**: the zone is the body of the **single turn candle** (bar `s-1`, the last bar before the sharp leg) instead of the range of the two turn candles (`s-2` and `s-1`). This is the simple reading of a zone drawn from candle bodies; the 12-32 pip width rule, 3 earlier body touches, first touch, sweep, engulfing entry, EMA 50, New York first two hours, stop +20 pips, 2R target, one trade a day and costs are all unchanged. v2 is the last version tried for this strategy (v1 and v2 are the two allowed), so the optional break-even-at-50% variant is not tested.
+
+**Rules left out of the coded test, and why.**
+
+- **Personal numeric system and his posted numbers (not codable; no formula published):** the numeric price levels, repeated-digit numbers and line-chart angles (rules 8, 66, 73-87, 231-242, 248-250, 270, 282, 289-290, 321-322, 350-351, 376). We do not guess them.
+- **Posted results and risk/psychology claims (not price/time rules):** win rates, track record, account growth and daily target claims (rules 17, 45-53, 59, 141-150, 152-166, 258, 268, 284-285, 304-305, 342, 362-366, 368, 382-384). These are not inputs to a price-bar test.
+- **Red-news blackout (rules 65, 220-229, 334-335):** the repo's news calendar holds only 13-18 December 2026, which is inside or after the sealed hold-out period. It has no red-news timestamps for the pre-holdout year, so the 45-60 minute blackout cannot be tested honestly and is left out.
+- **Volume, footprint, delta, oil and dollar index (rules 70-71, 112-113, 206-207, 336-337):** the Deriv candle feed has no volume and the lab has no footprint, delta, oil or dollar-index series.
+- **Discretionary words:** "strong", "clean", "best setup", "market structure" and "liquidity" are replaced by the fixed numeric tests above (sharp leg, zone width, sweep, engulfing body, EMA side). No extra visual judgement is added.
+- **Optional break-even at 50% of target (rule 28, 333, 360):** not in v1. It is only a possible v2 variant if room remains.
+
+**No live change.** Whatever the result, no live rule or setting moves. Nothing is deployed.
+
+**Cells fixed before running.** 2 profile cells (XAUUSD on Exness Standard and JustMarkets Standard). Counted as **1 new strategy family row**.
+
+### Results (Round 16)
+
+Run with `scripts/asalya-lab.js` on pre-holdout Deriv 15m XAUUSD bars: 22,445 bars, 2025-12-19 18:45 UTC to 2026-12-09 23:45 UTC. Hold-out cut at 2026-12-10T00:00Z. 0 errors. **4 profile cells** (2 versions × 2 profiles).
+
+#### Pooled gate (the pre-registered test)
+
+| Version | Profile | Trades | Win rate | Net R/trade | USD/trade | Total R | Total USD | t-stat | Blocks positive | Gross R/trade | Avg cost R | Gate |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|---|
+| v1 | Exness Standard | 7 | 28.6% | −0.157R | −$0.39 | −1.10R | −$2.75 | −0.28 | 2/3 (+0.487/+0.481/−1.012) | −0.143 | 0.0102 | **fail** |
+| v1 | JustMarkets Standard | 7 | 28.6% | −0.163R | −$0.41 | −1.14R | −$2.85 | −0.29 | 2/3 (+0.482/+0.474/−1.017) | −0.143 | 0.0138 | **fail** |
+| v2 | Exness Standard | 6 | 33.3% | −0.018R | −$0.04 | −0.11R | −$0.27 | −0.03 | 1/3 (+0.479/−0.018/−1.012) | 0.000 | 0.0130 | **fail** |
+| v2 | JustMarkets Standard | 6 | 33.3% | −0.025R | −$0.06 | −0.15R | −$0.37 | −0.04 | 1/3 (+0.471/−0.025/−1.016) | 0.000 | 0.0177 | **fail** |
+
+#### Funnel (both profiles, before cost and open-trade filters)
+
+| Version | Sharp legs | Zone width rejected | Touch count rejected | Killed before touch | No touch | Touched zones | No sweep | No confirmation | Candidate setups | Skipped (open trade / date / thin stop) | Trades |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| v1 | 5,961 | 4,997 | 103 | 223 | 29 | 609 | 255 | 343 | 11 | 4 / 0 / 0 | 7 |
+| v2 | 5,961 | 4,327 | 218 | 414 | 37 | 965 | 389 | 566 | 10 | 4 / 0 / 0 | 6 |
+
+#### What Round 16 says
+
+- **Both versions fail the gate, mainly because the sample is far too small.** v1 took 7 trades and v2 took 6 trades in a year; the gate needs 100. Net is −0.157R / −0.163R (v1) and −0.018R / −0.025R (v2). t-stats are −0.28 to −0.04, nowhere near 2.
+- **The hard filter is the 32-pip zone-width cap.** In v1 the two turn-candle bodies were wider than 32 pips on 4,997 of 5,961 sharp legs. v2's single-candle zone still rejected 4,327 legs. Only 11 (v1) and 10 (v2) setups survived all rules, and the one-open-trade rule skipped 4 more in each version.
+- **The 3-touch and sweep rules cut the survivors hard.** Of 609 touched v1 zones, 255 had no sweep and 343 had no valid engulfing entry. v2 touched 965 zones; 389 had no sweep and 566 had no valid engulfing entry.
+- **Costs did not decide the result.** Stops are wide (zone/sweep plus 20 pips), so average cost was only 0.010–0.018R per trade on both profiles. v1 was already negative before costs (−0.143R gross). v2 gross was 0.000R, so costs moved it slightly below zero (−0.018R / −0.025R). The deciding failures are sample size and the lack of a proven gross edge.
+- **The 3 time blocks are not stable and hold only 1–3 trades each.** v1 Exness: B1 +0.487R (n=2), B2 +0.481R (n=2), B3 −1.012R (n=3). JustMarkets: +0.482R, +0.474R, −1.017R. v2 Exness: B1 +0.479R (n=2), B2 −0.018R (n=3), B3 −1.012R (n=1). JustMarkets: +0.471R, −0.025R, −1.016R. These are too small to read as evidence.
+- **Two versions were tried (v1 and v2), and that is the limit.** v2 changed only the zone construction (one turn candle body instead of two). The optional break-even-at-50% variant was not tested because the two-version limit was used. No live rule or setting changed; the hold-out was not read.
+- **Example trade (v1, XAUUSD, Exness Standard):** BUY at 2026-02-19 14:45 UTC (New York window, winter open 13:00 UTC). The two turn candles 03:00 (O 4968.28, C 4969.99) and 03:15 (O 4969.69, C 4969.78) made the demand zone 4968.28–4969.99 (17.1 pips), with 4 earlier body touches. A 2-bar sharp leg of +11.97 USD left the zone. The 14:30 bar touched and swept the zone (low 4964.21, high 4995.35, close back above 4968.28). The 14:45 engulfing bar (body 12.94, about 1.0 ATR) closed at 5005.56, above the zone and EMA 50 (4990.08). Entry 5005.56, stop 4962.21, target 5092.26, risk 43.35. Target hit 117 bars later: **+1.994R, +$4.99** at $2.50/R.
+- **Example trade (v2, XAUUSD, Exness Standard):** SELL at 2026-06-29 12:15 UTC (New York window, summer open 12:00 UTC). The single turn candle 09:15 (O 4050.21, C 4047.54) made the supply zone 4047.54–4050.21 (26.7 pips), with 15 earlier body touches. A 2-bar sharp leg of −15.87 USD left the zone. The 12:00 bar swept the zone top (high 4052.27) and closed back below 4050.21. The 12:15 bearish engulfing bar (body 9.24, about 1.0 ATR) closed at 4038.44, below the zone and EMA 50 (4051.66). Entry 4038.44, stop 4054.27, target 4006.78, risk 15.83. Target hit 8 bars later: **+1.983R, +$4.96** at $2.50/R.
+
+---
+
+## Round 17 (20 December 2026) — Ramy Asalya rule set v3 on XAUUSD (pre-registered before running)
+
+**Question.** Does the v2 Asalya rule set on XAUUSD work when the zone width limit is removed completely?
+
+**This is v3 of the Asalya rule set (name `asalya-xau-v3`), the last version for this idea.** It starts from exactly v2 from Round 16 and changes **ONE thing only: there is no zone width limit at all.** No other zone width cap is put in its place, and there is no minimum width either. The zone is the body of the single turn candle (`s-1`) and can be as wide as it comes out. The stop at the last low/high and the zone far edge already sets the risk.
+
+**Everything else is exactly v2, unchanged:**
+
+- XAUUSD only, 15m bars, pre-holdout only (all bars at or after 2026-12-10T00:00:00Z are cut before any bar is read). The sealed hold-out (2026-12-10 to 2027-01-09) is not touched.
+- Sharpness leg 2–6 bars: move ≥1.5 ATR(14), speed ≥0.40 ATR/bar, net progress ≥0.60 of leg range, at least L−1 bars closing with the move.
+- Zone = body of the single turn candle `s-1` (v2 rule), with at least 3 earlier body touches in the 80 bars before it.
+- First touch never enters; zone killed by a close through the far edge before any touch.
+- Sweep wick through the far zone edge and close back within `t..t+4`; no sweep, or no valid entry, drops the setup.
+- Engulfing entry within `w+1..w+3` (body ≥0.50 ATR, engulfs previous body, closes outside the zone), EMA 50 trend must agree, entry bar must sit in the first two hours of the New York session (12:00 UTC summer, 13:00 UTC winter, from the app session calendar).
+- Stop = lowest low / highest high of bars `w..c` and the zone far edge, ±20 pips (2.00 USD). Refuse the trade if risk < 4 × spread. Fixed 2R target. Hold max 7 days, then expire at 0R. Stop first if a bar touches both.
+- One trade per UTC date, one open trade at a time; max 2 losses a day follows from one trade a day. Each zone/sweep gives one entry attempt.
+- Costs and gate unchanged: Exness Standard and JustMarkets Standard only, no other brokers. Gate on both profiles: at least 100 trades, net expectancy above +0.08R per trade after costs, t-stat 2.0 or more, at least 2 of 3 chronological blocks positive.
+
+**Last version.** This is the last version for this idea. There will be no v4 and no extra variant. One run of v3 only.
+
+**No live change.** No live rule or setting moves. Nothing is committed, pushed or deployed. The running paper trading is left alone.
+
+**Cells fixed before running.** 2 profile cells (XAUUSD on Exness Standard and JustMarkets Standard). Counted as 1 strategy family row.
+
+### Results (Round 17)
+
+Run with `scripts/asalya-lab.js --rule v3` on pre-holdout Deriv 15m XAUUSD bars: 22,436 bars, 2025-12-22 00:00 UTC to 2026-12-09 23:45 UTC. Hold-out cut at 2026-12-10T00:00Z. 0 errors. Fresh fetch (cached bars were gone); the year series is 9 bars shorter than the Round 16 fetch. **2 profile cells** (1 strategy family row).
+
+#### Pooled gate (the pre-registered test)
+
+| Version | Profile | Trades | Win rate | Net R/trade | USD/trade | Total R | Total USD | t-stat | Blocks positive | Gross R/trade | Avg cost R | Gate |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|---|
+| v3 | Exness Standard | 26 | 38.5% | +0.139R | +$0.35 | +3.61R | +$9.02 | 0.48 | 2/3 (+0.185/+0.482/−0.262) | +0.154 | 0.0109 | **fail** |
+| v3 | JustMarkets Standard | 26 | 38.5% | +0.133R | +$0.33 | +3.47R | +$8.66 | 0.46 | 2/3 (+0.180/+0.475/−0.266) | +0.154 | 0.0149 | **fail** |
+
+#### Funnel (both profiles, before cost and open-trade filters)
+
+| Version | Sharp legs | Zone width rejected | Touch count rejected | Killed before touch | No touch | Touched zones | No sweep | No confirmation | Candidate setups | Skipped (open trade / date / thin stop) | Trades |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| v3 | 5,958 | 0 | 999 | 1,131 | 176 | 3,652 | 1,984 | 1,616 | 52 | 26 / 0 / 0 | 26 |
+
+#### What Round 17 says
+
+- **v3 fails the gate on both profiles.** It fails on sample size (26 trades, needs 100) and on t-stat (0.48 / 0.46, needs 2.0). Net is positive on paper: +0.139R / +0.133R per trade, gross +0.154R, cost only 0.0109R / 0.0149R. Blocks are 2/3 positive: Exness B1 +0.185R (n=10), B2 +0.482R (n=8), B3 −0.262R (n=8); JustMarkets +0.180R, +0.475R, −0.266R.
+- **Removing the width cap raised trades from 6 to 26 and the net turned positive, but the sample is still far too small and the t-stat is under 0.5.** 52 setups passed every rule; the one-open-trade rule skipped 26 of them, leaving 26 trades.
+- **Where setups die now:** 0 legs lost to zone width. The largest single cut is the sweep rule (1,984 of 3,652 touched zones had no sweep), then no confirmation (1,616), killed before touch (1,131) and touch count (999). At the end, the one-open-trade rule cuts the 52 candidates in half (26 skipped). The one-trade-a-day rule skipped 0 because the open-trade rule already covers it.
+- **No live change.** Nothing was committed, pushed or deployed; the paper trading was left alone. This is the last version for this idea: v1, v2, v3 done, no v4.
+
+---
+
+## Research focus plan (23 December 2026)
+
+Youssef approved a new research focus for the lab, starting now. The plan is fixed and recorded here before the first new round runs.
+
+### Scope
+
+- **Markets:** XAUUSD, NASDAQ (US100/NAS100) and BTCUSD only. Every other market is out of the app and out of the lab's new work. No more FX tests; Youssef checked the FX pairs himself and declined them.
+- **Data:** old, pre-holdout data only. The sealed hold-out 2026-12-10T00:00Z to 2027-01-09T23:59Z stays untouched: every bar at or after the cut is removed before a test reads data.
+- **Goal:** keep trying new strategy and entry ideas on these three markets until each one passes the unchanged gate and is profitable after costs. Run ideas without asking each time.
+- **No live change on a pass.** A pass is research evidence, not a reason to change the live rule, the app's settings, paper trading or the executor. The live rule changes only on a separate, explicit approval.
+
+### How each idea is tested
+
+1. Pre-register the idea in `scripts/rounds/` as a JSON definition before running it. The script writes a hash record, so the rules cannot be edited after the result is seen.
+2. One idea, at most two versions. If v1 fails, only one clear, honest fix is allowed for v2; no version spam.
+3. Same fixed gate as every normal round: **100+ trades, net expectancy above +0.08R per trade after costs, t-stat 2.0 or more, and at least 2 of 3 chronological blocks positive.** Sample size is part of the gate; a pretty average on 20 trades is not a pass.
+4. Costs use published Exness Standard spreads, 0.25× spread slippage, half-spread on entry and exit, stop slippage, and the relevant commission in price units.
+5. Old data currently available:
+   - XAUUSD: 16-year 15m HistData series and 10-year daily Gold futures series.
+   - NASDAQ: 10-year daily NDX series, plus only ~60 days of 15m.
+   - BTCUSD: 10-year daily BTC-USD series, plus only ~60 days of 15m.
+   Short intraday series on Nasdaq and Bitcoin are not enough for a 100-trade gate, so daily ideas run first on all three; 15m ideas wait until a longer old series is cached.
+
+### Queue for the next rounds
+
+- **XAUUSD:** daily trend pullback continuation; then intraday ideas on the 16-year 15m series (failed breakout reversal, volatility contraction, session pullback).
+- **NASDAQ:** daily trend pullback continuation; then opening-range and prior-day level ideas once a longer old 15m series is cached.
+- **BTCUSD:** daily trend pullback continuation; then trend and range ideas on daily data, and intraday ideas when a longer old 15m series is cached.
+- A failing market stays in the queue. A pass stops new versions of that idea for that market and goes to the next idea.
+
+### Round V (23 December 2026) — daily EMA20/50 pullback continuation
+
+**Idea.** Daily bars only. In an uptrend (`close > EMA50` and `EMA20 > EMA50`), buy the next day's open after a pullback day that touched or went below EMA20 but closed back above EMA20. Mirror for shorts. Stop = `max(1.5 × ATR14, 4 × spread)`; target = 2R; exit at stop, target, or the close after 20 bars. One open trade at a time per market. Old daily data only. Definition: `scripts/rounds/roundV-multi-market-trend.json`; script: `scripts/roundV-multi-market-trend-lab.js`.
+
+| Market | Data | Bars | Trades | Win rate | Net R/trade | Total R | Gross R/trade | Avg cost R | t-stat | Positive blocks | Gate |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|
+| XAUUSD (GC=F daily) | 2016-12-22 to 2026-12-09 | 2,506 | 118 | 37.1% | +0.1525R | +18.00R | +0.1635R | 0.0110R | 1.22 | 2/3 (40@+0.103, 40@−0.050, 38@+0.418) | **FAIL** — t 1.22 < 2 |
+| NASDAQ (NDX daily) | 2016-12-22 to 2026-12-09 | 2,504 | 108 | 45.2% | +0.3986R | +43.05R | +0.4018R | 0.0032R | 2.92 | 3/3 (34@+0.491, 38@+0.272, 36@+0.445) | **PASS** (research only) |
+| BTCUSD (BTC-USD daily) | 2016-12-22 to 2026-12-09 | 3,640 | 167 | 33.1% | +0.0151R | +2.52R | +0.0349R | 0.0199R | 0.15 | 2/3 (53@+0.143, 50@−0.104, 64@+0.002) | **FAIL** — expectancy 0.0151R ≤ 0.08R, t 0.15 < 2 |
+
+**What Round V says.**
+
+- **NASDAQ passes the unchanged gate on old daily data:** 108 trades, +0.3986R net per trade, t 2.92, all three blocks positive. This is research only; no live rule changed.
+- **XAUUSD is positive but not proven:** +0.1525R over 118 trades and 2/3 blocks positive, but t 1.22 is below 2.0. Keep the queue open.
+- **BTCUSD has no edge in this idea:** +0.0151R over 167 trades, t 0.15, with block 2 negative. Keep the queue open for other ideas.
+- **No live change.** Hold-out untouched. No app settings or live rules changed.
+
+### AI race (23 December 2026) — pre-registered, not yet run
+
+Two Groq models (`openai/gpt-oss-120b` and `llama-3.3-70b-versatile`) are pre-registered to pick BUY, SELL or NO TRADE on the same 120 old XAUUSD 15m windows (48 bars each), with identical rules, identical costs and the same unchanged gate. Separate from v1 and every live rule; hold-out untouched. Definition: `scripts/rounds/ai-race-gold.json`; runner: `scripts/ai-race-gold.js`. **Not run yet:** no Groq key is available in this environment. The runner is ready and fails closed without a key. To run it, save `GROQ_API_KEY` as a project secret and run the script.

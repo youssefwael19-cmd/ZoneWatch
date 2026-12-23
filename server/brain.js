@@ -1073,7 +1073,10 @@ async function gate(symbol, candleSymbol) {
 
 function summary() {
   const brain = readBrain();
-  const rows = Object.entries(brain.results).map(([symbol, r]) => {
+  const marketscope = require("./marketscope");
+  const rows = Object.entries(brain.results)
+    .filter(([symbol]) => marketscope.isAppMarket(symbol))
+    .map(([symbol, r]) => {
     const condition = r.current ? r.current.label : "unclear";
     const champion = r.champions ? r.champions[condition] : null;
     // A proof in the neighbouring condition is not a proof here, but it is not

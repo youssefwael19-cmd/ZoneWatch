@@ -15,6 +15,7 @@
 
 const { writeJson } = require("./atomicWrite");
 const stateFiles = require("./stateFiles");
+const marketscope = require("./marketscope");
 
 const FILE = require("./stateDir").file("botjournal.json");
 const MAX_ENTRIES = 500;
@@ -76,7 +77,10 @@ function post({ symbol = null, kind = "note", text, meta = {}, key = null }) {
 
 function list({ limit = 60 } = {}) {
   const { entries } = read();
-  return entries.slice(-Math.max(1, limit)).reverse();
+  return marketscope
+    .filterBySymbol(entries)
+    .slice(-Math.max(1, limit))
+    .reverse();
 }
 
 function fmtR(value) {

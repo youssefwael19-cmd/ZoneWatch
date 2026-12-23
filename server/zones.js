@@ -17,6 +17,7 @@ const path = require("path");
 const { writeJson: atomicWriteJson } = require("./atomicWrite");
 const cycleCache = require("./cycleCache");
 const crypto = require("crypto");
+const marketscope = require("./marketscope");
 
 const ZONES_PATH = require("./stateDir").file("zones.json");
 const ALERTS_PATH = require("./stateDir").file("alerts.json");
@@ -49,7 +50,7 @@ function writeJson(file, value) {
 
 function loadZones() {
   const zones = readJson(ZONES_PATH, []);
-  return Array.isArray(zones) ? zones : [];
+  return Array.isArray(zones) ? marketscope.filterBySymbol(zones) : [];
 }
 
 function saveZones(zones) {
@@ -67,7 +68,7 @@ function loadAlerts() {
     () => readJson(ALERTS_PATH, []),
     { ttl: ALERTS_REFRESH_MS }
   );
-  return Array.isArray(alerts) ? structuredClone(alerts).slice(-200) : [];
+  return Array.isArray(alerts) ? marketscope.filterBySymbol(structuredClone(alerts)).slice(-200) : [];
 }
 
 /**
@@ -115,6 +116,9 @@ function normaliseZone(input) {
   const type = String(input.type || "").toLowerCase();
 
   if (!symbol) errors.push("symbol is required");
+  else if (!marketscope.isAppMarket(symbol)) {
+    errors.push(`${symbol} is not an app market. Allowed: ${marketscope.APP_MARKETS.join(", ")}`);
+  }
   if (!["supply", "demand"].includes(type)) {
     errors.push('type must be "supply" or "demand"');
   }

@@ -249,6 +249,16 @@ function evaluateSignal({
   const rewardR = Number.isFinite(Number(targetR)) && Number(targetR) > 0 ? Number(targetR) : 2;
   const target =
     side === "BUY" ? price + riskPerUnit * rewardR : price - riskPerUnit * rewardR;
+  const tp2 =
+    side === "BUY" ? price + riskPerUnit * 2 : price - riskPerUnit * 2;
+  // Confidence is an estimate computed from this setup's own confluence and
+  // confirmation, not a measured win probability. 20 is the floor; each scored
+  // confluence point adds up to 55, and a confirmed bar adds 15 (cap 90).
+  const confTotal = Math.max(1, Number(conf.total) || 4);
+  const confidencePct = Math.round(
+    Math.min(90, Math.max(5, 20 + (Number(conf.score || 0) / confTotal) * 55 + (confirmation.ok ? 15 : 0)))
+  );
+  const expiresAt = new Date(atMs + LIVE_RULE.holdHours * 60 * 60 * 1000).toISOString();
   // How far past the zone the entry already is, in R. Zero or negative means
   // price is still at the level; positive means the setup is being chased.
   // The drift measurement prices what chasing costs; this is the number a
@@ -286,6 +296,11 @@ function evaluateSignal({
     chaseR,
     stop: Number(stop.toFixed(decimals)),
     target: Number(target.toFixed(decimals)),
+    tp1: Number(target.toFixed(decimals)),
+    tp2: Number(tp2.toFixed(decimals)),
+    confidencePct,
+    confidenceNote: "estimate from this setup's own confluence and last-bar confirmation",
+    expiresAt,
     riskReward: rewardR,
     htfTrend,
     dailyBias: dayBias,
@@ -389,6 +404,9 @@ function evaluateLiveSignal(args) {
     entry: round(limitPrice),
     stop: round(stop),
     target: round(target),
+    tp1: round(target),
+    tp2: round(side === "BUY" ? limitPrice + risk * 2 : limitPrice - risk * 2),
+    expiresAt,
     riskReward: LIVE_RULE.targetR,
     pendingLimit: true,
     limitEntry: true,
@@ -397,7 +415,6 @@ function evaluateLiveSignal(args) {
     wideStopAtr: LIVE_RULE.wideStopAtr,
     rule: LIVE_RULE.id,
     signalBarAt,
-    expiresAt,
   };
 }
 

@@ -19,4 +19,35 @@ const LIVE_RULE = {
   holdHours: 168,
 };
 
-module.exports = { LIVE_RULE };
+/**
+ * Temporary demo-trading window approved by Youssef on 23 December 2026.
+ *
+ * Paper auto-trading runs the current live rule (4 × spread minimum stop and
+ * targetR 1) on the three app markets until the end of 9 January 2027 UTC.
+ * It is a fixed date window in code, not a saved setting: after the window the
+ * normal settings and gates apply again. Daily limits are not changed.
+ */
+const DEMO_WINDOW = {
+  id: "demo-live-rule-until-2027-01-09",
+  from: "2026-12-23T00:00:00.000Z",
+  until: "2027-01-10T00:00:00.000Z",
+  label: "Demo trading on the live rule until 9 January 2027",
+  markets: ["XAUUSD", "NASDAQ", "BTCUSD"],
+  minStopSpreads: 4,
+  targetR: 1,
+  mode: "paper",
+};
+
+function demoWindow(now = Date.now()) {
+  const at = Number(now);
+  const fromMs = Date.parse(DEMO_WINDOW.from);
+  const untilMs = Date.parse(DEMO_WINDOW.until);
+  const active = Number.isFinite(at) && at >= fromMs && at < untilMs;
+  return {
+    ...DEMO_WINDOW,
+    active,
+    minutesLeft: active ? Math.ceil((untilMs - at) / 60000) : 0,
+  };
+}
+
+module.exports = { LIVE_RULE, DEMO_WINDOW, demoWindow };

@@ -234,7 +234,7 @@ function info(key) {
   return {
     ...profile,
     key: chosen,
-    markets: Object.keys(rows).length,
+    markets: Object.keys(rows).filter((s) => require("./marketscope").isAppMarket(s)).length,
     estimated,
     line:
       chosen === "none"

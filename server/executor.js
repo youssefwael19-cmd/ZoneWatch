@@ -1592,6 +1592,7 @@ function status(priceBySymbol) {
   return {
     enabled: Boolean(config.enabled),
     mode: config.mode,
+    demoWindow: config.demoWindow || null,
     riskPct: config.riskPct,
     dailyStop: config.dailyStop === true,
     maxDailyLossPct: config.maxDailyLossPct,

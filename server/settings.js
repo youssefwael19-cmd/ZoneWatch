@@ -9,6 +9,8 @@
 const fs = require("fs");
 const path = require("path");
 const { writeJson, realTarget } = require("./atomicWrite");
+const marketscope = require("./marketscope");
+const { demoWindow } = require("./liverule");
 
 const FILE = require("./stateDir").file("settings.json");
 
@@ -260,24 +262,31 @@ function setTradingConfig(patch) {
  * pair maps) and either can be switched back on from the dashboard, but they
  * are not watched by default.
  */
-const DEFAULT_DISABLED_MARKETS = { USDCAD: false, AUDUSD: false };
+const DEFAULT_DISABLED_MARKETS = {};
 
 function getEnabledMarkets() {
   const stored = read();
-  const m = stored.markets;
-  const base = { ...DEFAULT_DISABLED_MARKETS };
-  if (!m || typeof m !== "object") return base;
-  return { ...base, ...m };
+  const m = stored.markets && typeof stored.markets === "object" ? stored.markets : {};
+  const out = {};
+  for (const symbol of marketscope.APP_MARKETS) {
+    out[symbol] = m[symbol] !== false;
+  }
+  return out;
 }
 
 function setEnabledMarkets(patch) {
   const stored = read();
   const current = stored.markets && typeof stored.markets === "object" ? stored.markets : {};
-  const next = { ...current };
+  const next = {};
   if (patch && typeof patch === "object") {
     for (const [symbol, enabled] of Object.entries(patch)) {
-      next[String(symbol).toUpperCase()] = Boolean(enabled);
+      const sym = String(symbol).toUpperCase();
+      if (!marketscope.isAppMarket(sym)) continue;
+      next[sym] = Boolean(enabled);
     }
+  }
+  for (const symbol of marketscope.APP_MARKETS) {
+    if (next[symbol] === undefined) next[symbol] = current[symbol] !== false;
   }
   stored.markets = next;
   write(stored);
@@ -336,12 +345,7 @@ function setIvbAlerts(enabled) {
  * Markets that move together. Only one alert is sent per group, so this is the
  * list that decides what counts as "the same trade".
  */
-const DEFAULT_CORRELATION_GROUPS = [
-  ["EURUSD", "GBPUSD"],
-  ["AUDJPY", "NZDJPY"],
-  ["USDJPY", "USDCHF"],
-  ["AUDUSD", "NZDUSD"],
-];
+const DEFAULT_CORRELATION_GROUPS = [];
 
 function cleanGroups(groups) {
   if (!Array.isArray(groups)) return [];
@@ -350,7 +354,7 @@ function cleanGroups(groups) {
       if (!Array.isArray(g)) return [];
       const symbols = g
         .map((s) => String(s || "").toUpperCase().trim())
-        .filter(Boolean);
+        .filter((s) => Boolean(s) && marketscope.isAppMarket(s));
       return [...new Set(symbols)];
     })
     .filter((g) => g.length >= 2);
@@ -457,7 +461,7 @@ function getUnprovenMarkets() {
   const stored = read();
   const list = stored.unprovenMarkets;
   if (!Array.isArray(list)) return ["XAUUSD"];
-  return list.map((s) => String(s).toUpperCase()).filter(Boolean);
+  return list.map((s) => String(s).toUpperCase()).filter((s) => marketscope.isAppMarket(s));
 }
 
 function setUnprovenMarkets(list) {
@@ -805,7 +809,8 @@ const EXEC_DEFAULTS = {
 function getExecConfig() {
   const stored = read();
   const exec = stored.exec && typeof stored.exec === "object" ? stored.exec : {};
-  return {
+  const demo = demoWindow();
+  const config = {
     ...EXEC_DEFAULTS,
     ...exec,
     costModel: COST_MODELS.includes(String(exec.costModel || "").trim().toLowerCase())
@@ -834,6 +839,14 @@ function getExecConfig() {
       spreads: { ...(exec.costs && exec.costs.spreads) },
     },
   };
+  // Approved temporary demo window: paper trading runs the current live rule
+  // until 9 January 2027. Daily limits and every other saved value are kept.
+  if (demo.active) {
+    config.enabled = true;
+    config.mode = "paper";
+  }
+  config.demoWindow = demo;
+  return config;
 }
 
 function clampNumber(value, min, max, fallback) {
@@ -1116,9 +1129,10 @@ function setExecConfig(patch = {}) {
     next.ea = ea;
   }
 
+  delete next.demoWindow;
   stored.exec = next;
   write(stored);
-  return next;
+  return getExecConfig();
 }
 
 /** Masked broker API token, the same way the bridge secret is masked. */

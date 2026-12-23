@@ -1,0 +1,38 @@
+{
+  "round": "AI race — two Groq models on old XAUUSD 15m candles",
+  "note": "Pre-registered 23 December 2026. Separate from v1 and every live rule. Old pre-holdout XAUUSD 15m HistData bars only; sealed hold-out untouched. Both models receive the exact same pre-registered windows, in the same order, with the same rules and the same scoring. At each decision point the model chooses BUY, SELL or NO TRADE. Entry is fixed at the next bar open. Stop is max(1.5 × ATR14, 4 × spread). Target is 2R. Time exit is 672 bars (7 days). One decision per pre-registered point, no overlapping points. Costs use Exness Standard spread 0.22 USD, slippage 0.055 USD (0.25 × spread), half-spread on entry and exit, stop slippage, zero commission. No break-even move and no trail: fixed stop, fixed target, time exit. Same unchanged round gate: 100+ trades, net expectancy above +0.08R, t-stat 2.0+, at least 2 of 3 chronological blocks positive.",
+  "holdoutCut": "2026-12-10T00:00:00.000Z",
+  "data": "research/gold-long/xauusd-15m.json",
+  "decisionPoints": 120,
+  "windowBars": 48,
+  "warmupBars": 60,
+  "batchSize": 6,
+  "temperature": 0,
+  "maxOutputTokens": 500,
+  "models": [
+    { "id": "openai/gpt-oss-120b", "label": "Groq gpt-oss-120b" },
+    { "id": "llama-3.3-70b-versatile", "label": "Groq Llama 3.3 70B" }
+  ],
+  "rules": {
+    "decision": "BUY | SELL | NO TRADE",
+    "entry": "next bar open",
+    "atrBars": 14,
+    "stopAtr": 1.5,
+    "minStopSpreads": 4,
+    "targetR": 2,
+    "maxHoldBars": 672
+  },
+  "costs": {
+    "spread": 0.22,
+    "slippage": 0.055,
+    "commissionPerLot": 0,
+    "valuePerUnit": 100
+  },
+  "gate": {
+    "minTrades": 100,
+    "minExpectancyR": 0.08,
+    "minTStat": 2,
+    "minPositiveBlocks": 2,
+    "blocks": 3
+  }
+}

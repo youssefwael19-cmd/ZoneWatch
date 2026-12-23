@@ -15,6 +15,9 @@ const stateIO = require("./stateIO");
 const cycleCache = require("./cycleCache");
 
 const market = require("./market");
+const marketscope = require("./marketscope");
+const { demoWindow } = require("./liverule");
+const newsPlaybook = require("./newsplaybook");
 const zonesStore = require("./zones");
 const news = require("./news");
 const macroMod = require("./macro");
@@ -674,9 +677,11 @@ async function buildSnapshot() {
 
   restoreState();
 
+  const demo = demoWindow();
+  const demoActive = demo.active;
   const enabledMarkets = settings.getEnabledMarkets();
   const instruments = market.instrumentList().filter(
-    (i) => !enabledMarkets || enabledMarkets[i.symbol] !== false
+    (i) => marketscope.isAppMarket(i.symbol) && (!enabledMarkets || enabledMarkets[i.symbol] !== false)
   );
   // One plan for the whole cycle: the entry timeframe, its higher-timeframe
   // filter and the lab's timeframe can never disagree within a snapshot.
@@ -915,7 +920,10 @@ async function buildSnapshot() {
   const edgePauses = new Map(
     instruments.map((inst) => [inst.symbol, labMod.edgePauseOf(labSummary.results[inst.symbol])])
   );
-  const edgePaused = (symbol) => Boolean((edgePauses.get(symbol) || {}).paused);
+  const edgePaused = (symbol) => {
+    if (demoActive && marketscope.isAppMarket(symbol)) return false;
+    return Boolean((edgePauses.get(symbol) || {}).paused);
+  };
 
   // One read of the execution settings per cycle. The signal funnel needs the
   // exploration budget before anything is sized, and the gate reuses the same
@@ -1075,7 +1083,8 @@ async function buildSnapshot() {
     // market is on the explicit override list, in which case it goes out
     // clearly labelled as unproven.
     signal.labApproved = labMod.tradable(signal.symbol);
-    signal.unproven = !signal.labApproved && unprovenMarkets.has(signal.symbol);
+    signal.demo = demoActive && marketscope.isAppMarket(signal.symbol);
+    signal.unproven = !signal.demo && !signal.labApproved && unprovenMarkets.has(signal.symbol);
     if (signal.unproven) {
       const labResult = labSummary.results[signal.symbol];
       signal.labVerdict = labResult ? labResult.verdict : "not tested yet";
@@ -1096,12 +1105,14 @@ async function buildSnapshot() {
     const shadowWatching = shadowMod.enabled(execConfig);
     const shadowable = !signal.labApproved && shadowWatching;
 
-    const worthAsking = gateMod.worthAsking({
-      labApproved: signal.labApproved,
-      unproven: signal.unproven,
-      explorable,
-      shadowWatching: shadowable,
-    });
+    const worthAsking =
+      signal.demo ||
+      gateMod.worthAsking({
+        labApproved: signal.labApproved,
+        unproven: signal.unproven,
+        explorable,
+        shadowWatching: shadowable,
+      });
 
     if (changed && cooled && !alreadyOpen && worthAsking) {
       newSignals.push(signal);
@@ -1314,6 +1325,14 @@ async function buildSnapshot() {
   // Returns the gate verdict, so callers can also journal the condition that
   // was in force when the decision was made.
   const brainVerdict = async (symbol, setup, side, target) => {
+    if (demoActive && marketscope.isAppMarket(symbol)) {
+      return {
+        blocked: false,
+        condition: null,
+        reason: "demo window: paper trading on the current live rule until 9 January 2027",
+        demo: true,
+      };
+    }
     if (!brainGateOn) return { blocked: false, condition: null, reason: "gate off" };
     let verdict;
     try {
@@ -1414,7 +1433,7 @@ async function buildSnapshot() {
     // trade it. A refused one is still posted, labelled with the reason, but
     // stays out of approvedSignals — and is handed to the shadow book, which
     // is what measures what those refusals were worth.
-    if (unprovenMarkets.has(signal.symbol)) {
+    if (!demoActive && unprovenMarkets.has(signal.symbol)) {
       let listed;
       try {
         listed = await brainMod.gate(signal.symbol, gateCandleSymbols.get(signal.symbol));
@@ -1555,6 +1574,7 @@ async function buildSnapshot() {
     // measurements say is above normal — every one of the week's three losses
     // was exactly that trade.
     if (
+      !demoActive &&
       signal.confidence === "scalp" &&
       chopSymbols.has(signal.symbol) &&
       !chopProven.has(signal.symbol)
@@ -2354,6 +2374,7 @@ app.get("/api/money", (_req, res) => {
   const totals = (o) => ({
     enabled: Boolean(o.enabled),
     mode: o.mode || "paper",
+    demoWindow: o.demoWindow || null,
     balance: o.balance == null ? null : o.balance,
     equity: o.equity == null ? null : o.equity,
     dayRealized: Number(o.dayRealized) || 0,
@@ -3149,7 +3170,7 @@ app.get("/api/brain/gate", async (req, res) => {
 });
 
 app.post("/api/brain/run", async (req, res) => {
-  const symbol = String((req.body && req.body.symbol) || "EURUSD").toUpperCase();
+  const symbol = String((req.body && req.body.symbol) || "XAUUSD").toUpperCase();
   const inst = market.instrumentList().find((i) => i.symbol === symbol);
   if (!inst) return res.status(400).json({ ok: false, error: "Unknown market." });
   const result = await brainMod.runFor(inst.symbol, inst.candleSymbol);
@@ -3873,7 +3894,18 @@ app.post("/api/guard/enabled", (req, res) => {
 
 app.get("/api/news", async (_req, res) => {
   try {
-    res.json(await news.getNewsSummary());
+    const summary = await news.getNewsSummary();
+    let snap = null;
+    try {
+      snap = await getSnapshot();
+    } catch {}
+    const goldQuote = (snap && snap.quotes ? snap.quotes : []).find((q) => q.symbol === "XAUUSD");
+    summary.playbooks = newsPlaybook.buildPlaybooks({
+      events: summary.upcoming || [],
+      price: goldQuote ? goldQuote.price : null,
+      zones: (snap && snap.zones) || [],
+    });
+    res.json(summary);
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }

@@ -23,6 +23,7 @@ const stopsMod = require("./stops");
 const costsMod = require("./costs");
 const brokerProfiles = require("./brokerprofiles");
 const settings = require("./settings");
+const marketscope = require("./marketscope");
 
 const FILE = require("./stateDir").file("signals.json");
 
@@ -102,9 +103,9 @@ function load() {
     { ttl: SIGNALS_REFRESH_MS }
   );
   return {
-    open: state.open.map((row) => ({ ...row })),
-    history: state.history.map((row) => ({ ...stripExpiredR(row) })),
-    archive: (state.archive || []).map((row) => ({ ...row })),
+    open: marketscope.filterBySymbol(state.open).map((row) => ({ ...row })),
+    history: marketscope.filterBySymbol(state.history).map((row) => ({ ...stripExpiredR(row) })),
+    archive: marketscope.filterBySymbol((state.archive || []).map((row) => ({ ...row }))),
     archiveDropped: state.archiveDropped || 0,
   };
 }
@@ -160,6 +161,7 @@ function makeId(signal) {
 
 /** Add a freshly posted signal to the open list. */
 function add(signal, opts = {}) {
+  if (!signal || !marketscope.isAppMarket(signal.symbol)) return [];
   const state = load();
   const id = makeId(signal);
 

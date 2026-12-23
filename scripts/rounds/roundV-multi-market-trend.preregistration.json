@@ -1,0 +1,61 @@
+{
+  "type": "zonewatch-round-preregistration",
+  "round": "Round V — daily EMA20/50 pullback continuation on XAUUSD, NASDAQ and BTCUSD",
+  "registeredAt": "2026-12-23T23:05:02.562Z",
+  "definitionHash": "46cf6afba37ed7bef9e27d402bfd7400e390c1ba72e785e28b8ef150f790a586",
+  "holdoutCut": "2026-12-10T00:00:00.000Z",
+  "definition": {
+    "round": "Round V — daily EMA20/50 pullback continuation on XAUUSD, NASDAQ and BTCUSD",
+    "note": "Pre-registered 23 December 2026. Old data only, sealed hold-out untouched. One new strategy family on the three approved app markets. Idea: in a daily uptrend (close > EMA50 and EMA20 > EMA50), buy the next day's open after a pullback day that touched or went below EMA20 but closed back above EMA20. Mirror for shorts. Stop = 1.5 × ATR14 from entry, with a floor of 4 × broker spread. Target = 2R. Time exit = close after 20 bars. One open trade at a time per market, no pyramiding. Costs: Exness Standard published spread plus 0.25× spread slippage on entry and on a stop, and $4 round-turn bitcoin commission / $0.63 Nasdaq commission converted to price units. No live change.",
+    "holdoutCut": "2026-12-10T00:00:00.000Z",
+    "gate": {
+      "minTrades": 100,
+      "minExpectancyR": 0.08,
+      "minTStat": 2,
+      "minPositiveBlocks": 2,
+      "blocks": 3
+    },
+    "costs": {
+      "XAUUSD": {
+        "spread": 0.22,
+        "slippageMultiple": 0.25,
+        "commissionPrice": 0
+      },
+      "NASDAQ": {
+        "spread": 0.04,
+        "slippageMultiple": 0.25,
+        "commissionPrice": 0.63
+      },
+      "BTCUSD": {
+        "spread": 6.4,
+        "slippageMultiple": 0.25,
+        "commissionPrice": 4
+      }
+    },
+    "rule": {
+      "fastEma": 20,
+      "slowEma": 50,
+      "atrBars": 14,
+      "stopAtr": 1.5,
+      "minStopSpreads": 4,
+      "targetR": 2,
+      "maxHoldBars": 20,
+      "entry": "next open",
+      "oneOpenTrade": true
+    },
+    "data": {
+      "XAUUSD": {
+        "file": ".candle-cache/deep_yahoo_GC_F_GC_F_1d_10y_cut_1796860800000-4adb493af5b8.json",
+        "providerSymbol": "GC=F"
+      },
+      "NASDAQ": {
+        "file": ".candle-cache/deep_yahoo_NDX_NDX_1d_10y_cut_1796860800000-885d578a7f39.json",
+        "providerSymbol": "NDX"
+      },
+      "BTCUSD": {
+        "file": ".candle-cache/deep_yahoo_BTC-USD_BTC-USD_1d_10y_cut_1796860800000-44051bc63223.json",
+        "providerSymbol": "BTC-USD"
+      }
+    }
+  }
+}

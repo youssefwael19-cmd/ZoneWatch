@@ -2054,7 +2054,9 @@ function summary() {
   const lab = readLab();
   const results = {};
   const paused = [];
+  const marketscope = require("./marketscope");
   for (const [symbol, r] of Object.entries(lab.results)) {
+    if (!marketscope.isAppMarket(symbol)) continue;
     const pause = edgePauseOf(r);
     results[symbol] = { ...r, edgePaused: pause.paused, edgePause: pause };
     if (pause.paused) paused.push({ symbol, ...pause });
@@ -2070,7 +2072,9 @@ function summary() {
     researchError: state.researchError,
     bursting: state.burst,
     results,
-    research: lab.research,
+    research: Object.fromEntries(
+      Object.entries(lab.research || {}).filter(([key]) => marketscope.isAppMarket(String(key).split(":")[0]))
+    ),
     // Markets paused by the edge test: "no edge" with negative net expectancy.
     // A fresh verdict that clears the gate removes the row on its own.
     paused,
@@ -2079,7 +2083,9 @@ function summary() {
     // not a broken feed, is in play.
     pending: pendingReport(),
     gate: Object.fromEntries(
-      Object.entries(lab.results).map(([symbol, r]) => [symbol, r.tradable === true])
+      Object.entries(lab.results)
+        .filter(([symbol]) => marketscope.isAppMarket(symbol))
+        .map(([symbol, r]) => [symbol, r.tradable === true])
     ),
   };
 }

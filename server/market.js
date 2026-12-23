@@ -66,98 +66,8 @@ const DEFAULTS = {
     minUpdateMs: 30000,
   },
 
-  // ---- Currencies with the strongest published evidence ----
-  // Majors that carry trend and momentum well, plus the two classic carry
-  // pairings (AUD/JPY and NZD/JPY: high-yielder against the funding currency).
-  // All on Yahoo, so they cost no Twelve Data budget.
-  EURUSD: {
-    label: "EUR/USD",
-    provider: "yahoo",
-    twelveData: "EUR/USD",
-    yahoo: "EURUSD=X",
-    tradingView: "FX:EURUSD",
-    decimals: 5,
-    unit: "USD",
-    valuePerPointPerLot: 100000,
-    minUpdateMs: 30000,
-  },
-  GBPUSD: {
-    label: "GBP/USD",
-    provider: "yahoo",
-    twelveData: "GBP/USD",
-    yahoo: "GBPUSD=X",
-    tradingView: "FX:GBPUSD",
-    decimals: 5,
-    unit: "USD",
-    valuePerPointPerLot: 100000,
-    minUpdateMs: 30000,
-  },
-  USDJPY: {
-    label: "USD/JPY",
-    provider: "yahoo",
-    twelveData: "USD/JPY",
-    yahoo: "USDJPY=X",
-    tradingView: "FX:USDJPY",
-    decimals: 3,
-    unit: "JPY",
-    valuePerPointPerLot: 650,
-    minUpdateMs: 30000,
-  },
-  AUDUSD: {
-    label: "AUD/USD",
-    provider: "yahoo",
-    twelveData: "AUD/USD",
-    yahoo: "AUDUSD=X",
-    tradingView: "FX:AUDUSD",
-    decimals: 5,
-    unit: "USD",
-    valuePerPointPerLot: 100000,
-    minUpdateMs: 30000,
-  },
-  USDCAD: {
-    label: "USD/CAD",
-    provider: "yahoo",
-    twelveData: "USD/CAD",
-    yahoo: "USDCAD=X",
-    tradingView: "FX:USDCAD",
-    decimals: 5,
-    unit: "CAD",
-    valuePerPointPerLot: 72000,
-    minUpdateMs: 30000,
-  },
-  USDCHF: {
-    label: "USD/CHF",
-    provider: "yahoo",
-    twelveData: "USD/CHF",
-    yahoo: "USDCHF=X",
-    tradingView: "FX:USDCHF",
-    decimals: 5,
-    unit: "CHF",
-    valuePerPointPerLot: 113000,
-    minUpdateMs: 30000,
-  },
-  AUDJPY: {
-    label: "AUD/JPY · carry",
-    provider: "yahoo",
-    twelveData: "AUD/JPY",
-    yahoo: "AUDJPY=X",
-    tradingView: "FX:AUDJPY",
-    decimals: 3,
-    unit: "JPY",
-    valuePerPointPerLot: 650,
-    minUpdateMs: 30000,
-  },
-  NZDJPY: {
-    label: "NZD/JPY · carry",
-    provider: "yahoo",
-    twelveData: "NZD/JPY",
-    yahoo: "NZDJPY=X",
-    tradingView: "FX:NZDJPY",
-    decimals: 3,
-    unit: "JPY",
-    valuePerPointPerLot: 650,
-    minUpdateMs: 30000,
-  },
+  // FX pairs were removed by Youssef's 23 December 2026 decision. Only the
+  // three approved markets stay in the app.
 };
 
 const THROTTLE_MS = { twelvedata: 120000, yahoo: 5000, deriv: 5000, demo: 0 };
@@ -166,14 +76,6 @@ const TWELVE_DAILY_LIMIT = 780; // leave headroom under 800
 const demoState = {
   XAUUSD: { last: 3952.4, volatility: 1.8 },
   NASDAQ: { last: 28370.0, volatility: 24.0 },
-  EURUSD: { last: 1.085, volatility: 0.0008 },
-  GBPUSD: { last: 1.268, volatility: 0.001 },
-  USDJPY: { last: 155.2, volatility: 0.15 },
-  AUDUSD: { last: 0.652, volatility: 0.0007 },
-  USDCAD: { last: 1.388, volatility: 0.001 },
-  USDCHF: { last: 0.884, volatility: 0.0008 },
-  AUDJPY: { last: 101.2, volatility: 0.12 },
-  NZDJPY: { last: 92.4, volatility: 0.12 },
   BTCUSD: { last: 96000, volatility: 300 },
 };
 
@@ -629,6 +531,9 @@ function eaQuote(symbol) {
 }
 
 async function readQuote(symbol) {
+  if (!DEFAULTS[symbol]) {
+    return errorQuote(symbol, "unknown", `${symbol} is not an app market. The app watches XAUUSD, NASDAQ and BTCUSD.`);
+  }
   const provider = providerFor(symbol);
   const now = Date.now();
   const cfgGap = DEFAULTS[symbol] && DEFAULTS[symbol].minUpdateMs;
@@ -754,7 +659,7 @@ function openState(symbol, calendarOpen, quote = quoteInfo(symbol)) {
 }
 
 async function getQuotes(symbols) {
-  const list = symbols && symbols.length ? symbols : Object.keys(DEFAULTS);
+  const list = (symbols && symbols.length ? symbols : Object.keys(DEFAULTS)).filter((s) => DEFAULTS[s]);
   return Promise.all(list.map((s) => getQuote(s)));
 }
 
