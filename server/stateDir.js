@@ -47,6 +47,8 @@ const FILES = [
   "rulesample.json",
   "executor.json",
   "shadow.json",
+  // Silent forward logger for gold v1 (Round N); separate from the live journal.
+  "shadow-v1.json",
   "digest.json",
   "dailyrecap.json",
   "paperreview.json",

@@ -58,6 +58,7 @@ const locksMod = require("./locks");
 const tradelog = require("./tradelog");
 const executor = require("./executor");
 const shadowMod = require("./shadow");
+const shadowV1Mod = require("./shadowv1");
 const tvMod = require("./tradingview");
 const costsMod = require("./costs");
 const liveprice = require("./liveprice");
@@ -829,6 +830,26 @@ async function buildSnapshot() {
     try {
       dailyBySymbol[inst.symbol] = await candlesMod.getCandles(inst.candleSymbol, "1d", "1y");
     } catch {}
+  }
+
+  // Silent shadow logger for gold v1 (Round L: floor 24 + 07:00-21:00 UTC).
+  // Log only: it reads live bars and writes its own shadow-v1.json file. A
+  // failure here must never affect the live watcher, signals or orders.
+  try {
+    const goldInst = instruments.find((i) => i.symbol === "XAUUSD");
+    if (goldInst) {
+      let shadowBars = candleBySymbol.XAUUSD;
+      if (!shadowBars || !shadowBars.length) {
+        shadowBars = await candlesMod.getCandles(goldInst.candleSymbol, "15m", "5d");
+      }
+      shadowV1Mod.cycle({
+        bars: shadowBars,
+        dailyBars: dailyBySymbol.XAUUSD || [],
+        now: Date.now(),
+      });
+    }
+  } catch (err) {
+    console.error("shadow-v1:", err.message);
   }
 
   // Initial balance breakout watch (New York open) — Nasdaq and gold
@@ -2169,6 +2190,16 @@ app.get("/api/signals", async (_req, res) => {
 
 app.get("/api/signal-results", (_req, res) => {
   res.json({ ok: true, ...tracker.stats() });
+});
+
+// Silent forward logger for gold v1 (Round N). Read-only; its own file is
+// shadow-v1.json and it never mixes with signals.json or the live journal.
+app.get("/api/shadow-v1", (_req, res) => {
+  try {
+    res.json({ ok: true, ...shadowV1Mod.status() });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
 });
 
 /** Compact live state handed to the model — numbers come from here, never invented. */
