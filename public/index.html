@@ -1057,6 +1057,45 @@
     font-size:10.5px; line-height:1.55; color:#8fa59f;
   }
   .gc-spec .gc-ar{display:inline-block; margin-left:4px}
+  .gc-grid select{width:100%; min-width:0; padding:9px 10px; font-size:14px}
+  /* pre-trade check */
+  .pt-verdict{
+    margin-top:12px; padding:11px 13px; border-radius:13px;
+    background:rgba(5,12,11,.58); border:1px solid rgba(190,222,214,.15);
+  }
+  .pt-verdict-label{font-family:var(--display); font-size:24px; line-height:1.15; font-weight:600; letter-spacing:-.01em}
+  .pt-verdict-sub{font-size:11px; line-height:1.5; color:#a8b8b3; margin-top:3px}
+  .pt-idle .pt-verdict-label{color:#8fa59f; font-size:19px}
+  .pt-take{border-color:rgba(95,200,196,.46); background:rgba(95,200,196,.09)}
+  .pt-take .pt-verdict-label{color:#86ecc4}
+  .pt-caution{border-color:rgba(232,180,92,.46); background:rgba(232,180,92,.08)}
+  .pt-caution .pt-verdict-label{color:var(--gold-hi)}
+  .pt-skip{border-color:rgba(255,139,139,.44); background:rgba(255,139,139,.07)}
+  .pt-skip .pt-verdict-label{color:#ff9a9a}
+  .pt-checks{display:grid; gap:7px; margin-top:10px}
+  .pt-empty{font-size:12px; line-height:1.55; color:#8fa59f; padding:10px 12px; border:1px dashed rgba(190,222,214,.13); border-radius:11px}
+  .pt-row{
+    padding:8px 10px; border-radius:11px; background:rgba(5,12,11,.42);
+    border:1px solid rgba(190,222,214,.10); border-left-width:3px;
+  }
+  .pt-row.pt-pass{border-left-color:#4fd6a4}
+  .pt-row.pt-caution{border-left-color:#e8b45c}
+  .pt-row.pt-fail{border-left-color:#ff7a86}
+  .pt-row.pt-nodata{border-left-color:#5d728a}
+  .pt-row-head{display:flex; align-items:center; gap:7px; flex-wrap:wrap; font-size:11.5px; color:#dbe7e3}
+  .pt-row-head strong{font-weight:650; color:#eef5f2}
+  .pt-pill{
+    margin-left:auto; padding:1px 7px; border-radius:999px; font-size:9px; font-weight:700;
+    letter-spacing:.05em; text-transform:uppercase; white-space:nowrap;
+  }
+  .pt-pass .pt-pill{background:rgba(79,214,164,.13); color:#86ecc4; border:1px solid rgba(79,214,164,.32)}
+  .pt-caution .pt-pill{background:rgba(232,180,92,.14); color:#f6d38d; border:1px solid rgba(232,180,92,.36)}
+  .pt-fail .pt-pill{background:rgba(255,122,134,.13); color:#ff9a9a; border:1px solid rgba(255,122,134,.34)}
+  .pt-nodata .pt-pill{background:rgba(93,114,138,.16); color:#b7c6d6; border:1px solid rgba(93,114,138,.36)}
+  .pt-reason{font-size:11.5px; line-height:1.5; color:#b9c8c3; margin-top:3px}
+  .pt-reason-ar{font-size:11px; line-height:1.55; color:#8fa59f; margin-top:1px}
+  .pt-foot{margin-top:8px; font-size:10.5px; line-height:1.5; color:#8fa59f}
+  .pt-foot:empty{display:none}
   @media(max-width:900px){ .gc-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
   @media(max-width:520px){
     .gc-out{grid-template-columns:1fr; gap:7px}
@@ -1601,6 +1640,43 @@
         Exness Standard · 1 lot = 100 oz of gold · smallest lot 0.01 · 1 point = $0.01
         <span class="gc-ar" lang="ar">حساب Exness ستاندرد: 1 لوت = 100 أونصة ذهب · أصغر حجم 0.01 لوت · النقطة = 0.01 دولار</span>
       </div>
+    </div>
+
+    <div class="panel gold-calc pre-trade" id="preTradePanel">
+      <h2>Pre-trade check · <span class="gc-ar" lang="ar">فحص قبل الدخول</span></h2>
+      <p class="hint" style="margin:-6px 0 10px">
+        For your own manual XAUUSD trade. Read-only: nothing is sent or saved.
+        <span class="gc-ar" lang="ar" style="display:inline-block">لصفقاتك اليدوية على الذهب XAUUSD. للقراءة فقط: لا يُرسل أو يُحفظ شيء.</span>
+      </p>
+      <div class="gc-grid">
+        <div>
+          <label for="ptDir">Direction · <span class="gc-ar" lang="ar">الاتجاه</span></label>
+          <select id="ptDir">
+            <option value="BUY">BUY · شراء</option>
+            <option value="SELL">SELL · بيع</option>
+          </select>
+        </div>
+        <div>
+          <label for="ptEntry">Entry price · <span class="gc-ar" lang="ar">سعر الدخول</span></label>
+          <input id="ptEntry" type="number" step="any" min="0" inputmode="decimal" placeholder="3950.00" />
+        </div>
+        <div>
+          <label for="ptStop">Stop price · <span class="gc-ar" lang="ar">سعر الوقف</span></label>
+          <input id="ptStop" type="number" step="any" min="0" inputmode="decimal" placeholder="3925.00" />
+        </div>
+        <div>
+          <label for="ptTarget">Target price · <span class="gc-ar" lang="ar">سعر الهدف</span></label>
+          <input id="ptTarget" type="number" step="any" min="0" inputmode="decimal" placeholder="4010.00" />
+        </div>
+      </div>
+      <div id="ptVerdict" class="pt-verdict pt-idle" aria-live="polite">
+        <div class="pt-verdict-label" id="ptVerdictLabel">—</div>
+        <div class="pt-verdict-sub" id="ptVerdictSub">Enter direction, entry, stop and target. · أدخل الاتجاه والدخول والوقف والهدف.</div>
+      </div>
+      <div id="ptChecks" class="pt-checks">
+        <div class="pt-empty">Six checks appear here after you enter a trade. · تظهر هنا ستة فحوص بعد إدخال الصفقة.</div>
+      </div>
+      <div id="ptFoot" class="pt-foot"></div>
     </div>
 
     <div class="panel" id="autoTradePanel">
@@ -2674,6 +2750,7 @@ document.querySelectorAll("nav button").forEach(b => {
     if (b.dataset.tab === "zones") loadZones();
     if (b.dataset.tab === "risk") {
       loadGoldCalc();
+      loadPreTrade();
       if (settingsUnlocked) loadExec();
     }
     if (b.dataset.tab === "journal") {
@@ -5485,6 +5562,326 @@ async function loadGoldCalc() {
     gcRecalc();
   });
 });
+
+/* ---------- gold pre-trade check (manual trades, read-only) ---------- */
+const PT_LOOKBACK_BARS = 24;
+const PT_ADR_DAYS = 14;
+const PT_ADR_MIN_DAYS = 5;
+let ptData = {
+  loading: false,
+  loaded: false,
+  spread: null,
+  liveSpreads: null,
+  v1Spreads: null,
+  session: null,
+  zones: [],
+  intraday: [],
+  daily: [],
+};
+
+function ptMoney(n) {
+  const v = Number(n);
+  return "$" + (Number.isFinite(v) ? v : 0).toFixed(2);
+}
+function ptStatusBadge(status) {
+  if (status === "pass") return "PASS · ناجح";
+  if (status === "caution") return "CAUTION · انتبه";
+  if (status === "fail") return "FAIL · فشل";
+  return "NO DATA · لا بيانات";
+}
+function ptRow(c) {
+  return `<div class="pt-row pt-${c.status}">
+    <div class="pt-row-head"><strong>${c.title} · <span class="gc-ar" lang="ar">${c.titleAr}</span></strong><span class="pt-pill">${ptStatusBadge(c.status)}</span></div>
+    <div class="pt-reason">${c.reason}</div>
+    <div class="pt-reason-ar gc-ar" lang="ar">${c.reasonAr}</div>
+  </div>`;
+}
+function ptNoData(title, titleAr, whatEn, whatAr) {
+  return {
+    title,
+    titleAr,
+    status: "nodata",
+    reason: `no data — ${whatEn}`,
+    reasonAr: `لا توجد بيانات — ${whatAr}`,
+  };
+}
+function ptZoneType(type) {
+  return type === "supply" ? "supply" : "demand";
+}
+function ptZoneTypeAr(type) {
+  return type === "supply" ? "عرض" : "طلب";
+}
+
+async function loadPreTrade() {
+  if (ptData.loading) return;
+  ptData.loading = true;
+  renderPreTrade();
+  try {
+    const [watch, be, zres, gold] = await Promise.all([
+      fetch("/api/watch").then(r => r.json()).catch(() => null),
+      fetch("/api/costs/breakeven").then(r => r.json()).catch(() => null),
+      fetch("/api/zones").then(r => r.json()).catch(() => null),
+      fetch("/api/gold/candles").then(r => r.json()).catch(() => null),
+    ]);
+    let spread = null;
+    const q = ((watch && watch.quotes) || []).find(x => x && x.symbol === "XAUUSD");
+    if (q && Number.isFinite(Number(q.bid)) && Number.isFinite(Number(q.ask))) {
+      const units = Number(q.ask) - Number(q.bid);
+      if (units > 0 && units < 50) {
+        spread = { units, source: "feed", label: "app feed bid/ask" + (q.source ? " · " + q.source : "") };
+      }
+    }
+    if (!spread && be && Array.isArray(be.rows)) {
+      const row = be.rows.find(r => r.symbol === "XAUUSD");
+      if (row && Number.isFinite(Number(row.spreadUnits)) && Number(row.spreadUnits) > 0) {
+        spread = {
+          units: Number(row.spreadUnits),
+          source: "model",
+          label: row.spreadSource === "broker" ? "app live broker spread" : "app cost model",
+        };
+      }
+    }
+    const liveSpreads = Number(be && be.minStop && be.minStop.liveRule && be.minStop.liveRule.spreads);
+    const v1Spreads = Number(be && be.minStop && be.minStop.v1Candidate && be.minStop.v1Candidate.spreads);
+    let zones = ((watch && watch.zones) || []).filter(z => z && z.symbol === "XAUUSD" && z.active !== false);
+    if (!zones.length && zres && Array.isArray(zres.zones)) {
+      zones = zres.zones.filter(z => z && z.symbol === "XAUUSD" && z.active !== false);
+    }
+    const intraday = gold && gold.intraday && Array.isArray(gold.intraday.bars) ? gold.intraday.bars : [];
+    const daily = gold && gold.daily && Array.isArray(gold.daily.bars) ? gold.daily.bars : [];
+    ptData = {
+      loading: false,
+      loaded: true,
+      spread,
+      liveSpreads: Number.isFinite(liveSpreads) && liveSpreads > 0 ? liveSpreads : null,
+      v1Spreads: Number.isFinite(v1Spreads) && v1Spreads > 0 ? v1Spreads : null,
+      session: be && be.session && be.session.v1Candidate ? be.session.v1Candidate : null,
+      zones,
+      intraday,
+      daily,
+    };
+  } catch {
+    ptData = {
+      loading: false,
+      loaded: true,
+      spread: null,
+      liveSpreads: null,
+      v1Spreads: null,
+      session: null,
+      zones: [],
+      intraday: [],
+      daily: [],
+    };
+  }
+  renderPreTrade();
+}
+
+function renderPreTrade() {
+  const panel = document.getElementById("preTradePanel");
+  if (!panel) return;
+  const dirEl = document.getElementById("ptDir");
+  const entryEl = document.getElementById("ptEntry");
+  const stopEl = document.getElementById("ptStop");
+  const targetEl = document.getElementById("ptTarget");
+  const verdictEl = document.getElementById("ptVerdict");
+  const labelEl = document.getElementById("ptVerdictLabel");
+  const subEl = document.getElementById("ptVerdictSub");
+  const checksEl = document.getElementById("ptChecks");
+  const footEl = document.getElementById("ptFoot");
+  const dir = dirEl.value === "SELL" ? "SELL" : "BUY";
+  const entryRaw = entryEl.value.trim();
+  const stopRaw = stopEl.value.trim();
+  const targetRaw = targetEl.value.trim();
+  const entry = Number(entryRaw);
+  const stop = Number(stopRaw);
+  const target = Number(targetRaw);
+  const filled = entryRaw !== "" && stopRaw !== "" && targetRaw !== "";
+  const valid = filled && entry > 0 && stop > 0 && target > 0 && Number.isFinite(entry) && Number.isFinite(stop) && Number.isFinite(target) && entry !== stop && entry !== target;
+  if (!valid) {
+    verdictEl.className = "pt-verdict pt-idle";
+    labelEl.textContent = "—";
+    subEl.textContent = filled
+      ? "Entry, stop and target must be different positive prices. · يجب أن تكون أسعار الدخول والوقف والهدف موجبة ومختلفة."
+      : "Enter direction, entry, stop and target. · أدخل الاتجاه والدخول والوقف والهدف.";
+    checksEl.innerHTML = `<div class="pt-empty">Six checks appear here after you enter a trade. · تظهر هنا ستة فحوص بعد إدخال الصفقة.</div>`;
+    footEl.textContent = ptData.loading ? "Loading app gold data… · جاري تحميل بيانات الذهب" : "";
+    return;
+  }
+
+  const checks = [];
+  const dist = Math.abs(entry - stop);
+  const risk = dist;
+  const reward = Math.abs(target - entry);
+  const dirAr = dir === "BUY" ? "شراء" : "بيع";
+  let geometryError = null;
+  let geometryErrorAr = null;
+  if (dir === "BUY") {
+    if (!(stop < entry)) { geometryError = "For a BUY, the stop must be below the entry."; geometryErrorAr = "في الشراء، يجب أن يكون الوقف أقل من الدخول."; }
+    else if (!(target > entry)) { geometryError = "For a BUY, the target must be above the entry."; geometryErrorAr = "في الشراء، يجب أن يكون الهدف أعلى من الدخول."; }
+  } else {
+    if (!(stop > entry)) { geometryError = "For a SELL, the stop must be above the entry."; geometryErrorAr = "في البيع، يجب أن يكون الوقف أعلى من الدخول."; }
+    else if (!(target < entry)) { geometryError = "For a SELL, the target must be below the entry."; geometryErrorAr = "في البيع، يجب أن يكون الهدف أقل من الدخول."; }
+  }
+
+  // 1. Reward to risk.
+  if (geometryError) {
+    checks.push({ title: "Reward to risk", titleAr: "الربح إلى المخاطرة", status: "fail", reason: geometryError, reasonAr: geometryErrorAr });
+  } else {
+    const ratio = reward / risk;
+    const rtxt = ratio.toFixed(2) + ":1";
+    if (ratio >= 2.5) {
+      checks.push({ title: "Reward to risk", titleAr: "الربح إلى المخاطرة", status: "pass", reason: `Reward/risk is ${rtxt}, at or above 2.5:1.`, reasonAr: `نسبة الربح إلى المخاطرة ${rtxt}، عند 2.5:1 أو أعلى.` });
+    } else if (ratio >= 2) {
+      checks.push({ title: "Reward to risk", titleAr: "الربح إلى المخاطرة", status: "caution", reason: `Reward/risk is ${rtxt}, between 2:1 and 2.5:1.`, reasonAr: `نسبة الربح إلى المخاطرة ${rtxt}، بين 2:1 و2.5:1.` });
+    } else {
+      checks.push({ title: "Reward to risk", titleAr: "الربح إلى المخاطرة", status: "fail", reason: `Reward/risk is ${rtxt}, below your 2:1 minimum.`, reasonAr: `نسبة الربح إلى المخاطرة ${rtxt}، أقل من الحد الأدنى 2:1.` });
+    }
+  }
+
+  // 2. Stop distance against both runtime floors.
+  if (!(ptData.spread && ptData.spread.units > 0) || !ptData.liveSpreads || !ptData.v1Spreads) {
+    checks.push(ptNoData("Stop distance vs floors", "مسافة الوقف مقابل الحدود", "the app cost settings did not return the gold spread and stop floors.", "لم ترجع إعدادات التكلفة السبريد وحدود الوقف للذهب."));
+  } else {
+    const spread = ptData.spread.units;
+    const liveFloor = ptData.liveSpreads * spread;
+    const v1Floor = ptData.v1Spreads * spread;
+    const floorsEn = `live rule ${ptData.liveSpreads} × spread = ${ptMoney(liveFloor)} and v1 candidate ${ptData.v1Spreads} × spread = ${ptMoney(v1Floor)}`;
+    const floorsAr = `القاعدة الحية ${ptData.liveSpreads} × السبريد = ${ptMoney(liveFloor)} ومرشح v1 ${ptData.v1Spreads} × السبريد = ${ptMoney(v1Floor)}`;
+    if (dist >= v1Floor - 1e-9) {
+      checks.push({ title: "Stop distance vs floors", titleAr: "مسافة الوقف مقابل الحدود", status: "pass", reason: `Stop is ${ptMoney(dist)}, above both floors: ${floorsEn}.`, reasonAr: `الوقف ${ptMoney(dist)}، أعلى من الحدين: ${floorsAr}.` });
+    } else if (dist >= liveFloor - 1e-9) {
+      checks.push({ title: "Stop distance vs floors", titleAr: "مسافة الوقف مقابل الحدود", status: "caution", reason: `Stop is ${ptMoney(dist)}, above the live rule floor ${ptData.liveSpreads} × spread = ${ptMoney(liveFloor)} but below the v1 candidate floor ${ptData.v1Spreads} × spread = ${ptMoney(v1Floor)}.`, reasonAr: `الوقف ${ptMoney(dist)}، أعلى من حد القاعدة الحية ${ptData.liveSpreads} × السبريد = ${ptMoney(liveFloor)} لكنه أقل من حد مرشح v1 ${ptData.v1Spreads} × السبريد = ${ptMoney(v1Floor)}.` });
+    } else {
+      checks.push({ title: "Stop distance vs floors", titleAr: "مسافة الوقف مقابل الحدود", status: "fail", reason: `Stop is ${ptMoney(dist)}, below both floors: ${floorsEn}.`, reasonAr: `الوقف ${ptMoney(dist)}، أقل من الحدين: ${floorsAr}.` });
+    }
+  }
+
+  // 3. v1 candidate session window (UTC).
+  const now = new Date();
+  const utc = String(now.getUTCHours()).padStart(2, "0") + ":" + String(now.getUTCMinutes()).padStart(2, "0");
+  const win = ptData.session;
+  if (!win || !Number.isFinite(Number(win.startMinutes)) || !Number.isFinite(Number(win.endMinutes))) {
+    checks.push(ptNoData("Session window", "نافذة الجلسة", `the v1 session window was not returned; now ${utc} UTC.`, `لم تُرجع نافذة جلسة v1؛ الوقت الآن ${utc} UTC.`));
+  } else {
+    const mins = now.getUTCHours() * 60 + now.getUTCMinutes();
+    const inside = mins >= Number(win.startMinutes) && (win.endExclusive === false ? mins <= Number(win.endMinutes) : mins < Number(win.endMinutes));
+    const range = `${win.startUtc || ""}–${win.endUtc || ""} UTC`;
+    if (inside) {
+      checks.push({ title: "Session window", titleAr: "نافذة الجلسة", status: "pass", reason: `Now ${utc} UTC. Inside the v1 candidate session ${range}.`, reasonAr: `الوقت الآن ${utc} UTC. داخل نافذة مرشح v1 ${range}.` });
+    } else {
+      checks.push({ title: "Session window", titleAr: "نافذة الجلسة", status: "caution", reason: `Now ${utc} UTC. Outside the v1 candidate session ${range}.`, reasonAr: `الوقت الآن ${utc} UTC. خارج نافذة مرشح v1 ${range}.` });
+    }
+  }
+
+  // 4. Zone proximity using the app's watched gold zones.
+  const zones = (ptData.zones || []).filter(z => z && Number.isFinite(Number(z.low)) && Number.isFinite(Number(z.high)));
+  if (!zones.length) {
+    checks.push(ptNoData("Zone proximity", "القرب من المنطقة", "no watched XAUUSD zone came back from the app.", "لم تصل أي منطقة XAUUSD مراقبة من التطبيق."));
+  } else {
+    let best = null;
+    let bestGap = Infinity;
+    for (const z of zones) {
+      const low = Number(z.low);
+      const high = Number(z.high);
+      const gap = entry < low ? low - entry : entry > high ? entry - high : 0;
+      if (gap < bestGap) { bestGap = gap; best = z; }
+    }
+    const low = Number(best.low);
+    const high = Number(best.high);
+    const alert = Number(best.alertDistance) > 0 ? Number(best.alertDistance) : entry * 0.001;
+    const zType = ptZoneType(best.type);
+    const zTypeAr = ptZoneTypeAr(best.type);
+    const rangeTxt = `${low.toFixed(2)}–${high.toFixed(2)}`;
+    const behindType = dir === "BUY" ? "demand" : "supply";
+    const behindTypeAr = dir === "BUY" ? "طلب" : "عرض";
+    const behind = zones.some(z => {
+      const lo = Number(z.low);
+      const hi = Number(z.high);
+      if (ptZoneType(z.type) !== behindType) return false;
+      return dir === "BUY" ? hi <= entry + 1e-9 : lo >= entry - 1e-9;
+    });
+    if (bestGap <= 1e-9) {
+      checks.push({ title: "Zone proximity", titleAr: "القرب من المنطقة", status: "pass", reason: `Entry is inside the ${zType} zone ${rangeTxt}.`, reasonAr: `الدخول داخل منطقة ${zTypeAr} ${rangeTxt}.` });
+    } else if (bestGap <= alert + 1e-9) {
+      checks.push({ title: "Zone proximity", titleAr: "القرب من المنطقة", status: "pass", reason: `Entry is ${ptMoney(bestGap)} from the ${zType} zone ${rangeTxt}, close and inside the app alert distance ${ptMoney(alert)}.`, reasonAr: `الدخول يبعد ${ptMoney(bestGap)} عن منطقة ${zTypeAr} ${rangeTxt}، قريب وداخل مسافة تنبيه التطبيق ${ptMoney(alert)}.` });
+    } else if (bestGap <= alert * 3 + 1e-9) {
+      checks.push({ title: "Zone proximity", titleAr: "القرب من المنطقة", status: "caution", reason: `Entry is ${ptMoney(bestGap)} from the nearest ${zType} zone ${rangeTxt}, near and within 3× the app alert distance ${ptMoney(alert)}.`, reasonAr: `الدخول يبعد ${ptMoney(bestGap)} عن أقرب منطقة ${zTypeAr} ${rangeTxt}، قريب وضمن 3 أضعاف مسافة تنبيه التطبيق ${ptMoney(alert)}.` });
+    } else if (behind) {
+      checks.push({ title: "Zone proximity", titleAr: "القرب من المنطقة", status: "caution", reason: `Entry is ${ptMoney(bestGap)} from the nearest zone ${rangeTxt}, but a ${behindType} zone is behind the trade.`, reasonAr: `الدخول يبعد ${ptMoney(bestGap)} عن أقرب منطقة ${rangeTxt}، لكن توجد منطقة ${behindTypeAr} خلف الصفقة.` });
+    } else {
+      checks.push({ title: "Zone proximity", titleAr: "القرب من المنطقة", status: "fail", reason: `Entry is ${ptMoney(bestGap)} from the nearest zone ${rangeTxt} and no ${behindType} zone is behind it.`, reasonAr: `الدخول يبعد ${ptMoney(bestGap)} عن أقرب منطقة ${rangeTxt} ولا توجد منطقة ${behindTypeAr} خلفه.` });
+    }
+  }
+
+  // 5. Day's range: target distance against average daily range from app gold candles.
+  const daily = (ptData.daily || []).filter(b => b && Number.isFinite(Number(b.t)) && Number.isFinite(Number(b.h)) && Number.isFinite(Number(b.l)));
+  const dayStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const completed = daily.filter(b => Number(b.t) < dayStart);
+  const adrBars = completed.slice(-PT_ADR_DAYS);
+  if (adrBars.length < PT_ADR_MIN_DAYS) {
+    checks.push(ptNoData("Day's range", "نطاق اليوم", "gold daily candles were not returned for the average daily range.", "لم ترجع شموع الذهب اليومية لحساب متوسط النطاق اليومي."));
+  } else {
+    const adr = adrBars.reduce((a, b) => a + (Number(b.h) - Number(b.l)), 0) / adrBars.length;
+    const targetDist = Math.abs(target - entry);
+    if (targetDist > adr) {
+      checks.push({ title: "Day's range", titleAr: "نطاق اليوم", status: "caution", reason: `Target is ${ptMoney(targetDist)} away, more than the ${adrBars.length}-day average daily range ${ptMoney(adr)}.`, reasonAr: `الهدف يبعد ${ptMoney(targetDist)}، أكثر من متوسط النطاق اليومي خلال ${adrBars.length} يوماً ${ptMoney(adr)}.` });
+    } else {
+      checks.push({ title: "Day's range", titleAr: "نطاق اليوم", status: "pass", reason: `Target is ${ptMoney(targetDist)} away, inside the ${adrBars.length}-day average daily range ${ptMoney(adr)}.`, reasonAr: `الهدف يبعد ${ptMoney(targetDist)}، داخل متوسط النطاق اليومي خلال ${adrBars.length} يوماً ${ptMoney(adr)}.` });
+    }
+  }
+
+  // 6. Momentum from recent app gold candles.
+  const bars = (ptData.intraday || []).filter(b => b && Number.isFinite(Number(b.c)));
+  if (bars.length < 6) {
+    checks.push(ptNoData("Momentum", "الزخم", "recent gold candles were not returned by the app.", "لم ترجع شموع الذهب الأخيرة من التطبيق."));
+  } else {
+    const look = Math.min(PT_LOOKBACK_BARS, bars.length - 1);
+    const from = Number(bars[bars.length - 1 - look].c);
+    const last = Number(bars[bars.length - 1].c);
+    const change = last - from;
+    if (!Number.isFinite(change) || Math.abs(change) < 1e-9) {
+      checks.push({ title: "Momentum", titleAr: "الزخم", status: "caution", reason: `Recent 15m candles are flat over the last ${look} bars; no clear trend.`, reasonAr: `شموع 15 دقيقة الأخيرة ثابتة خلال ${look} شمعة؛ لا يوجد اتجاه واضح.` });
+    } else {
+      const up = change > 0;
+      const withTrend = (dir === "BUY" && up) || (dir === "SELL" && !up);
+      const pct = from ? Math.abs((change / from) * 100) : 0;
+      const moveEn = `Last ${look} × 15m candles moved ${up ? "up" : "down"} ${ptMoney(Math.abs(change))} (${pct.toFixed(2)}%).`;
+      const moveAr = `آخر ${look} شمعة 15 دقيقة تحركت ${up ? "لأعلى" : "لأسفل"} بمقدار ${ptMoney(Math.abs(change))} (${pct.toFixed(2)}%).`;
+      if (withTrend) {
+        checks.push({ title: "Momentum", titleAr: "الزخم", status: "pass", reason: `${moveEn} A ${dir} is with the trend.`, reasonAr: `${moveAr} ${dirAr} مع الاتجاه.` });
+      } else {
+        checks.push({ title: "Momentum", titleAr: "الزخم", status: "fail", reason: `${moveEn} A ${dir} is against the trend.`, reasonAr: `${moveAr} ${dirAr} ضد الاتجاه.` });
+      }
+    }
+  }
+
+  const counts = { pass: 0, caution: 0, fail: 0, nodata: 0 };
+  for (const c of checks) counts[c.status]++;
+  let verdict = "CAUTION";
+  if (counts.fail > 0) verdict = "SKIP";
+  else if (counts.caution > 0) verdict = "CAUTION";
+  else if (counts.pass > 0) verdict = "TAKE";
+  verdictEl.className = "pt-verdict " + (verdict === "TAKE" ? "pt-take" : verdict === "SKIP" ? "pt-skip" : "pt-caution");
+  labelEl.textContent = verdict === "TAKE" ? "TAKE · نفّذ" : verdict === "SKIP" ? "SKIP · تجاوز" : "CAUTION · انتبه";
+  const countEn = `${counts.pass} pass · ${counts.caution} caution · ${counts.fail} fail · ${counts.nodata} no data`;
+  const countAr = `${counts.pass} ناجح · ${counts.caution} انتبه · ${counts.fail} فشل · ${counts.nodata} لا بيانات`;
+  subEl.textContent = `${countEn} · ${countAr}`;
+  checksEl.innerHTML = checks.map(ptRow).join("");
+  if (ptData.loading) footEl.textContent = "Loading app gold data… · جاري تحميل بيانات الذهب";
+  else if (counts.nodata > 0) footEl.textContent = "Some data is missing. Lines marked no data did not count against the verdict. · بعض البيانات ناقصة. البنود التي لا توجد لها بيانات لم تُحسب ضد القرار.";
+  else footEl.textContent = "";
+}
+
+["ptDir", "ptEntry", "ptStop", "ptTarget"].forEach(id => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener("input", renderPreTrade);
+  el.addEventListener("change", renderPreTrade);
+});
+setInterval(() => {
+  const tab = document.getElementById("tab-risk");
+  if (tab && tab.style.display !== "none") renderPreTrade();
+}, 30000);
 
 /* ---------- journal ---------- */
 document.getElementById("loadExample").addEventListener("click", async () => {

@@ -2644,6 +2644,36 @@ app.post("/api/exec/spreads", async (_req, res) => {
  * assumption — and the answer says which, because a break-even computed from a
  * guessed stop is a guess too.
  */
+/** Recent gold candles for the read-only pre-trade check (15m momentum, 1d average range). */
+app.get("/api/gold/candles", async (_req, res) => {
+  try {
+    const inst = market.instrumentList().find((i) => i.symbol === "XAUUSD");
+    if (!inst) return res.json({ ok: false, error: "XAUUSD instrument is not configured" });
+    const [intra, daily] = await Promise.all([
+      candlesMod.getCandles(inst.candleSymbol, "15m", "5d").catch(() => []),
+      candlesMod.getCandles(inst.candleSymbol, "1d", "1mo").catch(() => []),
+    ]);
+    const slim = (bars) =>
+      (Array.isArray(bars) ? bars : []).slice(-120).map((b) => ({
+        t: b.t,
+        o: b.o,
+        h: b.h,
+        l: b.l,
+        c: b.c,
+      }));
+    res.json({
+      ok: true,
+      symbol: "XAUUSD",
+      candleSymbol: inst.candleSymbol,
+      intraday: { interval: "15m", bars: slim(intra), feed: candlesMod.feedInfo(inst.candleSymbol, "15m") },
+      daily: { interval: "1d", bars: slim(daily), feed: candlesMod.feedInfo(inst.candleSymbol, "1d") },
+      at: new Date().toISOString(),
+    });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
 app.get("/api/costs/breakeven", (_req, res) => {
   try {
     const config = settings.getExecConfig();
@@ -2733,6 +2763,13 @@ app.get("/api/costs/breakeven", (_req, res) => {
       };
     });
 
+    // v1 candidate session window, read from the same runtime rule string.
+    const v1Rule = (shadowV1Mod && shadowV1Mod.RULE) || {};
+    const windowText = String(v1Rule.entryWindowUtc || "");
+    const windowMatch = windowText.match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/);
+    const utcLabel = windowMatch
+      ? `${windowMatch[1].padStart(2, "0")}:${windowMatch[2]}-${windowMatch[3].padStart(2, "0")}:${windowMatch[4]}`
+      : null;
     res.json({
       ok: true,
       ...table,
@@ -2747,6 +2784,20 @@ app.get("/api/costs/breakeven", (_req, res) => {
           spreads: Number(shadowV1Mod.RULE && shadowV1Mod.RULE.minStopSpreads) || null,
           source: "shadowv1.js RULE.minStopSpreads (v1 candidate)",
         },
+      },
+      session: {
+        v1Candidate: windowMatch
+          ? {
+              startUtc: `${windowMatch[1].padStart(2, "0")}:${windowMatch[2]}`,
+              endUtc: `${windowMatch[3].padStart(2, "0")}:${windowMatch[4]}`,
+              startMinutes: Number(windowMatch[1]) * 60 + Number(windowMatch[2]),
+              endMinutes: Number(windowMatch[3]) * 60 + Number(windowMatch[4]),
+              endExclusive: true,
+              text: windowText,
+              label: utcLabel,
+              source: "shadowv1.js RULE.entryWindowUtc (v1 candidate)",
+            }
+          : null,
       },
       spreadSource: spreadState.spreadSource,
       // What the app's own quotes have measured, per market and UTC hour. The
