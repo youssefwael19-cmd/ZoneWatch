@@ -1,0 +1,23 @@
+{
+  "round": "Round L secondary read — Round L v1 (07:00-21:00 UTC) on the 2026 live-feed XAUUSD slice",
+  "note": "Pre-registered after Round L finished and before this secondary test runs. This is not a new search: Round L selected v1 as the better version (higher net R per trade, higher t-stat and more trades than v2), both versions having passed the gate on the 16-year HistData series. This read runs only v1 on the same 2026 live-feed XAUUSD 15m slice used in Round K: Deriv frxXAUUSD 15m bars from 2026-01-01T00:00:00Z through 2026-12-09T23:45:00Z at the latest (21,821 bars, already 15m, no aggregation). All bars at or after the sealed hold-out cut 2026-12-10T00:00:00Z are excluded. Rule, costs and gate are unchanged: minStopSpreads 24, targetR 1, Exness Standard costs; 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Research only: no live rule, setting, journal or deploy change.",
+  "profiles": ["exness-standard"],
+  "ideas": [
+    {
+      "id": "gold-stop-floor-24-window-v1-live",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": ["XAUUSD"],
+      "dataFile": "research/gold-live-2026/xauusd-15m.json",
+      "hypothesis": "Round L showed that the 07:00-21:00 UTC entry window (v1) on top of floor 24 and targetR 1 passed the gate on the 16-year HistData series with 276 trades, +0.190R net, t 3.19 and 3/3 positive blocks, better than the 12:00-17:00 UTC window and the unfiltered floor 24 baseline. As a secondary read, this test asks whether v1 still agrees on the unseen 2026 live-feed XAUUSD slice used in Round K, where the unfiltered floor 24 rule had 86 trades, +0.301R, t 2.85 and 2/3 positive blocks with a negative middle block.",
+      "versions": {
+        "v1": {
+          "liveRule": true,
+          "minStopSpreads": 24,
+          "targetR": 1,
+          "hours": [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        }
+      }
+    }
+  ]
+}

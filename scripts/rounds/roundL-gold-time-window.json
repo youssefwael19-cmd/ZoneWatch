@@ -1,0 +1,29 @@
+{
+  "round": "Round L (gold) — time-of-day entry windows on top of Round C stop floor 24",
+  "note": "Pre-registered before any test runs. XAUUSD only, on the 16-year HistData XAUUSD 15m series in research/gold-long/xauusd-15m.json (2010-2025, 376,837 bars, all bars before the sealed hold-out cut at 2026-12-10T00:00:00Z). Exness Standard costs only. Base rule fixed to Round C floor 24: live 15m gold zone rule with minStopSpreads 24, targetR 1. Two versions differ only in the UTC entry-hour window, applied to the entry signal bar start hour: v1 allows 07:00 to 21:00 UTC (hours 07 through 20; 07:00 inclusive, 21:00 exclusive), which skips the Asian hours; v2 allows 12:00 to 17:00 UTC (hours 12 through 16; 12:00 inclusive, 17:00 exclusive), the London and New York overlap. Gate unchanged: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Research only: no live rule, setting, journal or deploy change.",
+  "profiles": ["exness-standard"],
+  "ideas": [
+    {
+      "id": "gold-stop-floor-24-time-window",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": ["XAUUSD"],
+      "dataFile": "research/gold-long/xauusd-15m.json",
+      "hypothesis": "Round K agreed in direction with Round C floor 24 on 86 unseen 2026 live-feed trades (+0.301R, t 2.85), but the unfiltered 16-year Round C baseline and the 2026 live stretch both had mixed blocks, with the middle block negative in Round K. This round tests whether restricting entries by UTC time of day fixes weak blocks while keeping floor 24 and targetR 1 fixed. v1 keeps 07:00-21:00 UTC to skip the Asian hours. v2 keeps only 12:00-17:00 UTC, the London and New York overlap. Both are compared with the unfiltered floor 24 baseline (+0.152R, t 2.77, 327 trades, 3/3 blocks). A second read may run the better version on the 2026 live slice, only after this round finishes and without touching the sealed hold-out.",
+      "versions": {
+        "v1": {
+          "liveRule": true,
+          "minStopSpreads": 24,
+          "targetR": 1,
+          "hours": [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        },
+        "v2": {
+          "liveRule": true,
+          "minStopSpreads": 24,
+          "targetR": 1,
+          "hours": [12, 13, 14, 15, 16]
+        }
+      }
+    }
+  ]
+}
