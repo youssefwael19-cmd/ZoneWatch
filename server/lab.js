@@ -1083,6 +1083,7 @@ function simulateBlock({ symbol, bars, from, to, plan, decimals, trading, exec, 
       maxHoldBars: plan.maxHoldBars,
       ...(plan.partialAtR ? { partialAtR: plan.partialAtR } : {}),
       ...(plan.breakeven === false ? { breakeven: false } : {}),
+      ...(plan.breakevenAtR ? { breakevenAtR: plan.breakevenAtR } : {}),
     };
 
     // Research-only limit entry: a resting limit at the zone's far edge
@@ -1185,6 +1186,9 @@ function simulateBlock({ symbol, bars, from, to, plan, decimals, trading, exec, 
       grossR: expired ? 0 : result.grossR,
       bars: result.bars,
       at: new Date((bars[fillIndex] || bar).t).toISOString(),
+      // The signal bar's time, kept for research-only entry-hour studies. The
+      // live rule does not read it.
+      signalAt: new Date(bar.t).toISOString(),
       side: signal.side,
       risk: Number(risk.toFixed(8)),
       spreadR,
@@ -1303,6 +1307,9 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
   const partialWanted = Number(opts.partialAtR);
   const partialAtR = Number.isFinite(partialWanted) && partialWanted > 0 ? partialWanted : null;
   const breakevenOff = opts.breakeven === false;
+  const breakevenAtRWanted = Number(opts.breakevenAtR);
+  const breakevenAtR =
+    Number.isFinite(breakevenAtRWanted) && breakevenAtRWanted > 0 ? breakevenAtRWanted : null;
   // Research-only entry variants. Each changes the entry, not the gate, and
   // none is written to the live results: `runFor` never passes them.
   const sweepWanted = Number(opts.sweepBars);
@@ -1365,6 +1372,7 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
   plan.session = session;
   plan.partialAtR = partialAtR;
   plan.breakeven = !breakevenOff;
+  plan.breakevenAtR = breakevenAtR;
   plan.sweepBars = sweepBars;
   plan.require4hZone = require4hZone;
   plan.limitEntry = limitEntry;
@@ -1385,6 +1393,7 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
   if (session) variant.session = session;
   if (partialAtR) variant.partialAtR = partialAtR;
   if (breakevenOff) variant.breakeven = false;
+  if (breakevenAtR) variant.breakevenAtR = breakevenAtR;
   if (sweepBars) variant.sweepBars = sweepBars;
   if (require4hZone) variant.require4hZone = true;
   if (limitEntry) variant.limitEntry = true;
@@ -1556,6 +1565,7 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
           trades: all.map((t) => ({
             entryIndex: t.entryIndex,
             at: t.at,
+            signalAt: t.signalAt,
             outcome: t.outcome,
             r: t.r,
             grossR: t.grossR,

@@ -1,0 +1,45 @@
+{
+  "round": "Round O (gold) — trade management changes on top of Round L v1",
+  "note": "Pre-registered before any test runs. XAUUSD only, on the 16-year HistData XAUUSD 15m series in research/gold-long/xauusd-15m.json (2010-2025, 376,837 bars, all bars before the sealed hold-out cut at 2026-12-10T00:00:00Z). Exness Standard costs only. Entry, stop floor 24 and the 07:00-21:00 UTC entry window stay fixed exactly as in Round L v1. Only trade management changes. baseline = plain Round L v1: live limit entry at the zone far edge, wide stop 1.5 ATR, target 1R, 168-hour hold, live stop ladder (break-even at +1R, trail 0.5R behind the best price from +1.5R). v1a = same as baseline, except the stop moves to break-even once the trade is +0.5R in favour. v1b = same as baseline, except half the position is closed at +1R and the rest runs to a +2R target (the live stop ladder still moves the stop to break-even at +1R and trails from +1.5R). Gate unchanged: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Clear-win rule, fixed here before any test: a version clearly beats plain v1 only if it passes the unchanged gate AND has higher net R per trade AND higher t-stat AND higher total R AND at least as many positive blocks as plain v1. If no version meets that rule, no secondary read is run. If exactly one version meets it, a separate secondary registration runs only that version on the 2026 live-feed XAUUSD 15m slice (research/gold-live-2026/xauusd-15m.json, bars before the sealed hold-out cut only). Research only: no live rule, setting, journal or deploy change.",
+  "profiles": ["exness-standard"],
+  "clearWinRule": "passes unchanged gate AND expectancy > baseline expectancy AND tStat > baseline tStat AND totalR > baseline totalR AND positiveFolds >= baseline positiveFolds",
+  "ideas": [
+    {
+      "id": "gold-v1-management",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": ["XAUUSD"],
+      "dataFile": "research/gold-long/xauusd-15m.json",
+      "hypothesis": "Round L v1 (floor 24, targetR 1, 07:00-21:00 UTC) passed the gate on 16 years of gold data with 276 trades, +0.190R net, t 3.19 and 3/3 positive blocks, and it also agreed on the 2026 live slice. This round asks whether changing only trade management improves the trades v1 already takes: moving the stop to break-even earlier at +0.5R (v1a), or banking half at +1R and letting the rest run to +2R (v1b). Both are compared with the plain v1 baseline.",
+      "versions": {
+        "baseline": {
+          "liveRule": true,
+          "minStopSpreads": 24,
+          "targetR": 1,
+          "hours": [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+          "note": "plain Round L v1"
+        },
+        "v1a": {
+          "liveRule": true,
+          "minStopSpreads": 24,
+          "targetR": 1,
+          "hours": [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+          "breakevenAtR": 0.5,
+          "note": "v1 with stop to break-even at +0.5R"
+        },
+        "v1b": {
+          "liveRule": false,
+          "limitEntry": true,
+          "limitDepth": 0,
+          "wideStopAtr": 1.5,
+          "maxHoldHours": 168,
+          "minStopSpreads": 24,
+          "targetR": 2,
+          "hours": [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+          "partialAtR": 1,
+          "note": "v1 with half closed at +1R and the rest to +2R"
+        }
+      }
+    }
+  ]
+}

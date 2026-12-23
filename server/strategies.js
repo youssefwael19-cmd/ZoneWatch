@@ -715,8 +715,15 @@ function resolve(bars, i, trade, to, costs = null, opts = {}) {
   let stop = Number(trade.stop);
   let peakR = 0;
   // Research-only counterfactual: `breakeven: false` drops the step that moves
-  // the stop to entry at +1R, keeping the trail above 1.5R.
+  // the stop to entry at +1R, keeping the trail above 1.5R. `breakevenAtR`
+  // moves that break-even step to another open profit; the live rule never
+  // sets it, so the default ladder stays at 1R.
   const breakeven = opts.breakeven !== false;
+  const breakevenAtRWanted = Number(opts.breakevenAtR);
+  const breakevenAtR =
+    Number.isFinite(breakevenAtRWanted) && breakevenAtRWanted > 0
+      ? breakevenAtRWanted
+      : undefined;
 
   for (let j = entryBar; j < limit; j++) {
     const b = bars[j];
@@ -755,6 +762,7 @@ function resolve(bars, i, trade, to, costs = null, opts = {}) {
       // collapses it to zero once the stop reaches entry.
       initialStop: Number(trade.stop),
       breakeven,
+      ...(breakevenAtR ? { breakevenAtR } : {}),
     });
   }
   if (closeAtEnd && limit > i + 1) {

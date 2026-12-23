@@ -47,8 +47,20 @@ const KEEP_R = 0.5;
  * -1 means "still risking the original stop".
  */
 function protectedR(peakR) {
+  return protectedRAt(peakR, BREAKEVEN_AT_R);
+}
+
+/**
+ * Research-only counterfactual: the same ladder with the break-even step at a
+ * chosen open profit instead of the fixed 1R. The live ladder always calls
+ * `protectedR` above; this only lets a pre-registered management test measure
+ * a different break-even trigger without changing the live rule.
+ */
+function protectedRAt(peakR, breakevenAtR = BREAKEVEN_AT_R) {
   const peak = Number(peakR);
-  if (!Number.isFinite(peak) || peak < BREAKEVEN_AT_R) return -1;
+  const beWanted = Number(breakevenAtR);
+  const be = Number.isFinite(beWanted) && beWanted > 0 ? beWanted : BREAKEVEN_AT_R;
+  if (!Number.isFinite(peak) || peak < be) return -1;
   if (peak < LOCK_FROM_R) return 0;
   return Number((peak - KEEP_R).toFixed(4));
 }
@@ -78,7 +90,7 @@ function trailOnlyR(peakR) {
  *   break-even instead of letting it trail the rest of the move.
  * @returns {number} the stop to hold now — never worse than the one passed in
  */
-function protect({ side, entry, stop, peakR, initialStop, breakeven = true }) {
+function protect({ side, entry, stop, peakR, initialStop, breakeven = true, breakevenAtR = BREAKEVEN_AT_R }) {
   const openedWith = Number(initialStop == null ? stop : initialStop);
   const risk = Math.abs(Number(entry) - openedWith);
   if (!(risk > 0)) return stop;
@@ -86,7 +98,8 @@ function protect({ side, entry, stop, peakR, initialStop, breakeven = true }) {
   // to entry at +1R. That is the audit's counterfactual: same ladder, one rule
   // missing, so what the break-even step was worth can be measured instead of
   // assumed.
-  const keep = breakeven === false ? trailOnlyR(peakR) : protectedR(peakR);
+  const keep =
+    breakeven === false ? trailOnlyR(peakR) : protectedRAt(peakR, breakevenAtR);
   if (keep < 0) return stop;
   const locked = side === "BUY" ? entry + keep * risk : entry - keep * risk;
   // The stop only moves forwards. A trailing rule that could give capital back
@@ -189,6 +202,7 @@ module.exports = {
   protect,
   advance,
   protectedR,
+  protectedRAt,
   trailOnlyR,
   partialLevel,
   partialRules,
