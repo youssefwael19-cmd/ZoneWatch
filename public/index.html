@@ -1002,6 +1002,54 @@
   .macro-therm:hover .macro-explain, .macro-therm:focus-visible .macro-explain, .macro-therm.open .macro-explain{display:block}
   .macro-note{font-size:11.5px; color:#7c90a6; line-height:1.55; margin-top:10px}
   .macro-src-list{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+  /* ---------- gold lot size & risk calculator (Trading tab) ---------- */
+  .gold-calc{
+    background:
+      radial-gradient(520px 220px at 100% 0%, rgba(232,180,92,.10), transparent 68%),
+      linear-gradient(180deg, rgba(17,27,24,.94), rgba(8,15,14,.96));
+    border:1px solid rgba(232,180,92,.30);
+    box-shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 22px 48px -30px rgba(0,0,0,.95);
+  }
+  .gold-calc h2{color:var(--gold-hi)}
+  .gold-calc .hint{max-width:92ch}
+  .gc-ar{direction:rtl; unicode-bidi:plaintext; font-family:inherit}
+  .gc-grid{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:10px}
+  .gc-grid label{display:block; font-size:10px; letter-spacing:.02em; color:#a8b8b3; margin-bottom:4px}
+  .gc-grid input{width:100%; min-width:0; padding:9px 10px; font-size:14px; font-variant-numeric:tabular-nums}
+  .gc-out{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:12px}
+  .gc-card{
+    min-width:0; padding:11px 12px; border-radius:13px;
+    background:rgba(5,12,11,.58); border:1px solid rgba(232,180,92,.17);
+  }
+  .gc-label{font-size:9.5px; text-transform:uppercase; letter-spacing:.09em; font-weight:700; color:#9aa9a3}
+  .gc-value{font-family:var(--display); font-size:25px; line-height:1.15; margin-top:4px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere}
+  .gc-lots .gc-value{color:var(--gold-hi)}
+  .gc-money .gc-value{color:#f3cd85}
+  .gc-points .gc-value{color:#86ecc4}
+  .gc-sub{font-size:10.5px; color:#8fa59f; line-height:1.45; margin-top:3px}
+  .gc-lines{margin-top:10px; display:grid; gap:4px; font-size:12px; line-height:1.55; color:#c6d3ce}
+  .gc-lines strong{color:#f7fbf9; font-variant-numeric:tabular-nums}
+  .gc-src{color:#8fa59f}
+  .gc-warn{
+    margin-top:10px; padding:9px 11px; border-radius:11px; font-size:12px; line-height:1.55;
+    background:rgba(232,180,92,.10); border:1px solid rgba(232,180,92,.42); color:#fbe4b4;
+  }
+  .gc-warn strong{color:#fff1d0}
+  .gc-note{margin-top:8px; font-size:11px; line-height:1.55; color:#8fa59f}
+  .gc-note:empty{display:none}
+  .gc-spec{
+    margin-top:10px; padding-top:9px; border-top:1px solid rgba(190,222,214,.09);
+    font-size:10.5px; line-height:1.55; color:#8fa59f;
+  }
+  .gc-spec .gc-ar{display:inline-block; margin-left:4px}
+  @media(max-width:900px){ .gc-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  @media(max-width:520px){
+    .gc-out{grid-template-columns:1fr; gap:7px}
+    .gc-card{display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:9px 11px}
+    .gc-value{font-size:20px; margin-top:0; text-align:right}
+    .gc-sub{display:none}
+    .gc-label{font-size:9.5px; min-width:0}
+  }
   @media(max-width:680px){
     .macro-bar-row{grid-template-columns:minmax(0,1fr) auto; gap:6px 10px}
     .macro-bar-row .macro-track{grid-column:1 / -1; grid-row:2}
@@ -1479,6 +1527,61 @@
         </div>
       </div>
       <div class="hint">Gold: 1 lot = 100 oz, so value per 1.0 price ≈ 100. Nasdaq CFDs are usually ~1 per point — check your broker.</div>
+    </div>
+
+    <div class="panel gold-calc" id="goldCalcPanel">
+      <h2>Gold lot size &amp; risk · <span class="gc-ar" lang="ar">حجم العقد والمخاطرة للذهب</span></h2>
+      <p class="hint" style="margin:-6px 0 10px">
+        For your own manual XAUUSD trade on Exness Standard. Read-only, nothing is saved.
+        <span class="gc-ar" lang="ar" style="display:inline-block">
+          لصفقاتك اليدوية على الذهب XAUUSD في حساب Exness Standard. للقراءة فقط، لا يتم حفظ شيء.
+        </span>
+      </p>
+      <div class="gc-grid">
+        <div>
+          <label for="gcBal">Account balance (USD) · <span class="gc-ar" lang="ar">رصيد الحساب</span></label>
+          <input id="gcBal" type="number" step="any" min="0" inputmode="decimal" value="5000" />
+        </div>
+        <div>
+          <label for="gcRiskPct">Risk per trade (%) · <span class="gc-ar" lang="ar">نسبة المخاطرة</span></label>
+          <input id="gcRiskPct" type="number" step="any" min="0" inputmode="decimal" value="1" />
+        </div>
+        <div>
+          <label for="gcEntry">Entry price · <span class="gc-ar" lang="ar">سعر الدخول</span></label>
+          <input id="gcEntry" type="number" step="any" min="0" inputmode="decimal" placeholder="3950.00" />
+        </div>
+        <div>
+          <label for="gcStop">Stop price · <span class="gc-ar" lang="ar">سعر الوقف</span></label>
+          <input id="gcStop" type="number" step="any" min="0" inputmode="decimal" placeholder="3945.00" />
+        </div>
+      </div>
+      <div class="gc-out" aria-live="polite">
+        <div class="gc-card gc-lots">
+          <div class="gc-label">Lot size · <span class="gc-ar" lang="ar">حجم العقد</span></div>
+          <div class="gc-value mono" id="gcLots">—</div>
+          <div class="gc-sub" id="gcLotsSub"></div>
+        </div>
+        <div class="gc-card gc-money">
+          <div class="gc-label">Money at risk · <span class="gc-ar" lang="ar">المال المعرض للخطر</span></div>
+          <div class="gc-value mono" id="gcMoney">—</div>
+          <div class="gc-sub" id="gcMoneySub"></div>
+        </div>
+        <div class="gc-card gc-points">
+          <div class="gc-label">Stop distance · <span class="gc-ar" lang="ar">مسافة الوقف (نقطة)</span></div>
+          <div class="gc-value mono" id="gcPoints">—</div>
+          <div class="gc-sub" id="gcPointsSub"></div>
+        </div>
+      </div>
+      <div class="gc-lines">
+        <div id="gcRiskLine">Enter balance, risk %, entry and stop.</div>
+        <div id="gcSpreadLine"></div>
+      </div>
+      <div id="gcWarn" class="gc-warn" role="status" style="display:none"></div>
+      <div id="gcNote" class="gc-note"></div>
+      <div class="gc-spec">
+        Exness Standard · 1 lot = 100 oz of gold · smallest lot 0.01 · 1 point = $0.01
+        <span class="gc-ar" lang="ar">حساب Exness ستاندرد: 1 لوت = 100 أونصة ذهب · أصغر حجم 0.01 لوت · النقطة = 0.01 دولار</span>
+      </div>
     </div>
 
     <div class="panel" id="autoTradePanel">
@@ -2550,7 +2653,10 @@ document.querySelectorAll("nav button").forEach(b => {
     if (b.dataset.tab === "news") loadNews();
     if (b.dataset.tab === "macro") loadMacro();
     if (b.dataset.tab === "zones") loadZones();
-    if (b.dataset.tab === "risk" && settingsUnlocked) loadExec();
+    if (b.dataset.tab === "risk") {
+      loadGoldCalc();
+      if (settingsUnlocked) loadExec();
+    }
     if (b.dataset.tab === "journal") {
       loadBotFeed();
       loadLaneReport();
@@ -5167,6 +5273,162 @@ function calcRisk() {
 }
 ["rBal","rPct","rStop","rVal"].forEach(id =>
   document.getElementById(id).addEventListener("input", calcRisk));
+
+/* ---------- gold lot size & risk (manual trades, Exness Standard) ---------- */
+const GOLD_SPEC = Object.freeze({
+  symbol: "XAUUSD",
+  contractOz: 100,
+  minLot: 0.01,
+  lotStep: 0.01,
+  point: 0.01,
+  stopFloorUsd: 24,
+});
+let gcSpread = { units: 0.3, source: "model", label: "app default model" };
+let gcBalTouched = false;
+let gcLoading = false;
+
+function gcMoneyText(n) {
+  const v = Number(n);
+  return "$" + (Number.isFinite(v) ? v : 0).toFixed(2);
+}
+function gcPointsText(points) {
+  return Number(points).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " points";
+}
+function gcSpreadText() {
+  const n = Number(gcSpread.units);
+  return "$" + (Number.isFinite(n) ? n : 0).toFixed(2);
+}
+function gcPaintSpreadLine() {
+  const el = document.getElementById("gcSpreadLine");
+  if (!el) return;
+  const src = gcSpread.source === "feed" ? "app feed bid/ask" : gcSpread.label;
+  el.innerHTML =
+    `Gold spread now: <strong>${gcSpreadText()}</strong> <span class="gc-src">(${src})</span> · ` +
+    `<span class="gc-ar" lang="ar">سبريد الذهب الآن</span>`;
+}
+function gcRecalc() {
+  const balEl = document.getElementById("gcBal");
+  const pctEl = document.getElementById("gcRiskPct");
+  const entryEl = document.getElementById("gcEntry");
+  const stopEl = document.getElementById("gcStop");
+  if (!balEl || !pctEl || !entryEl || !stopEl) return;
+  const bal = Number(balEl.value);
+  const pct = Number(pctEl.value);
+  const entry = Number(entryEl.value);
+  const stop = Number(stopEl.value);
+  const lotsOut = document.getElementById("gcLots");
+  const moneyOut = document.getElementById("gcMoney");
+  const pointsOut = document.getElementById("gcPoints");
+  const lotsSub = document.getElementById("gcLotsSub");
+  const moneySub = document.getElementById("gcMoneySub");
+  const pointsSub = document.getElementById("gcPointsSub");
+  const riskLine = document.getElementById("gcRiskLine");
+  const warn = document.getElementById("gcWarn");
+  const note = document.getElementById("gcNote");
+  gcPaintSpreadLine();
+  if (warn) { warn.style.display = "none"; warn.innerHTML = ""; }
+  if (note) note.textContent = "";
+  const ok = bal > 0 && pct > 0 && entry > 0 && stop > 0 && entry !== stop;
+  if (!ok) {
+    lotsOut.textContent = "—"; moneyOut.textContent = "—"; pointsOut.textContent = "—";
+    lotsSub.textContent = ""; moneySub.textContent = ""; pointsSub.textContent = "";
+    riskLine.innerHTML = "Enter balance, risk %, entry and stop. · <span class=\"gc-ar\" lang=\"ar\">أدخل الرصيد ونسبة المخاطرة والدخول والوقف.</span>";
+    return;
+  }
+  const dist = Math.abs(entry - stop);
+  const points = dist / GOLD_SPEC.point;
+  const budget = (bal * pct) / 100;
+  const perLotStop = dist * GOLD_SPEC.contractOz;
+  const rawLots = budget / perLotStop;
+  const underFloor = dist < GOLD_SPEC.stopFloorUsd - 1e-9;
+  let lots = Math.floor((rawLots + 1e-9) / GOLD_SPEC.lotStep) * GOLD_SPEC.lotStep;
+  lots = Number(lots.toFixed(2));
+  let lotMode = "risk";
+  if (underFloor || !(lots >= GOLD_SPEC.minLot)) {
+    lots = GOLD_SPEC.minLot;
+    lotMode = underFloor ? "floor" : "min";
+  }
+  const stopRisk = lots * perLotStop;
+  const spreadCost = lots * gcSpread.units * GOLD_SPEC.contractOz;
+  const realRisk = stopRisk + spreadCost;
+  const realPct = (realRisk / bal) * 100;
+  lotsOut.textContent = lots.toFixed(2) + " lots";
+  moneyOut.textContent = gcMoneyText(realRisk);
+  pointsOut.textContent = gcPointsText(points);
+  lotsSub.textContent = lotMode === "risk"
+    ? "rounded down to the 0.01 lot step"
+    : "smallest allowed lot · أقل حجم مسموح";
+  moneySub.textContent = realPct.toFixed(2) + "% of balance";
+  pointsSub.textContent = gcMoneyText(dist) + " price move · 1 point = $0.01";
+  riskLine.innerHTML =
+    `Raw stop risk <strong>${gcMoneyText(stopRisk)}</strong> + spread <strong>${gcMoneyText(spreadCost)}</strong> = ` +
+    `<strong>${gcMoneyText(realRisk)}</strong> real risk (<strong>${realPct.toFixed(2)}%</strong> of balance) · ` +
+    `<span class="gc-ar" lang="ar">مخاطرة الوقف + السبريد = المخاطرة الفعلية</span>`;
+  if (underFloor) {
+    warn.style.display = "";
+    warn.innerHTML =
+      `<strong>Stop is ${gcMoneyText(dist)}, under the app's ${gcMoneyText(GOLD_SPEC.stopFloorUsd)} minimum stop floor.</strong> ` +
+      `Smallest allowed lot is <strong>${GOLD_SPEC.minLot.toFixed(2)} lots</strong>: at this stop it risks ` +
+      `<strong>${gcMoneyText(realRisk)}</strong> with the spread. ` +
+      `<span class="gc-ar" lang="ar">الوقف أصغر من الحد الأدنى ${gcMoneyText(GOLD_SPEC.stopFloorUsd)}. أصغر حجم مسموح ${GOLD_SPEC.minLot.toFixed(2)} لوت، ومخاطرته ${gcMoneyText(realRisk)} مع السبريد.</span>`;
+  } else if (lotMode === "min") {
+    note.textContent =
+      `Your ${pct}% risk budget gives ${rawLots.toFixed(4)} lots, below the smallest allowed lot. ` +
+      `Shown at ${GOLD_SPEC.minLot.toFixed(2)} lots: ${gcMoneyText(realRisk)} at risk (${realPct.toFixed(2)}% of balance). ` +
+      `· الميزانية تعطي حجماً أصغر من الحد الأدنى، لذا يظهر أصغر حجم مسموح.`;
+  } else {
+    note.textContent =
+      `Lot size is sized on the raw stop and rounded down to 0.01. The spread is added on top, ` +
+      `so real risk is a little higher than ${pct}%. · الحجم محسوب على مسافة الوقف، والسبريد يضاف فوقها.`;
+  }
+}
+async function loadGoldCalc() {
+  if (gcLoading) return;
+  gcLoading = true;
+  gcRecalc();
+  try {
+    const [settings, watch, be] = await Promise.all([
+      fetch("/api/settings").then(r => r.json()).catch(() => null),
+      fetch("/api/watch").then(r => r.json()).catch(() => null),
+      fetch("/api/costs/breakeven").then(r => r.json()).catch(() => null),
+    ]);
+    const acct = settings && settings.provider && settings.provider.trading && Number(settings.provider.trading.accountSize);
+    if (acct > 0 && !gcBalTouched) {
+      const bal = document.getElementById("gcBal");
+      if (bal) bal.value = String(acct);
+    }
+    let found = null;
+    const q = ((watch && watch.quotes) || []).find(x => x.symbol === GOLD_SPEC.symbol);
+    if (q && Number.isFinite(Number(q.bid)) && Number.isFinite(Number(q.ask))) {
+      const units = Number(q.ask) - Number(q.bid);
+      if (units > 0 && units < 50) {
+        found = { units, source: "feed", label: "app feed bid/ask" + (q.source ? " · " + q.source : "") };
+      }
+    }
+    if (!found && be && Array.isArray(be.rows)) {
+      const row = be.rows.find(r => r.symbol === GOLD_SPEC.symbol);
+      if (row && Number.isFinite(Number(row.spreadUnits)) && Number(row.spreadUnits) > 0) {
+        found = {
+          units: Number(row.spreadUnits),
+          source: "model",
+          label: row.spreadSource === "broker" ? "app live broker spread" : "app cost model (feed sent no bid/ask)",
+        };
+      }
+    }
+    if (found) gcSpread = found;
+  } finally {
+    gcLoading = false;
+    gcRecalc();
+  }
+}
+["gcBal", "gcRiskPct", "gcEntry", "gcStop"].forEach(id => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener("input", () => {
+    if (id === "gcBal") gcBalTouched = true;
+    gcRecalc();
+  });
+});
 
 /* ---------- journal ---------- */
 document.getElementById("loadExample").addEventListener("click", async () => {
