@@ -2736,6 +2736,18 @@ app.get("/api/costs/breakeven", (_req, res) => {
     res.json({
       ok: true,
       ...table,
+      // The app's stop floors in spreads, read from their own runtime sources:
+      // the live watcher/thinStop constant and the silent v1 candidate rule.
+      minStop: {
+        liveRule: {
+          spreads: Number(costsMod.MIN_STOP_SPREAD_MULTIPLE),
+          source: "costs.js MIN_STOP_SPREAD_MULTIPLE (live rule)",
+        },
+        v1Candidate: {
+          spreads: Number(shadowV1Mod.RULE && shadowV1Mod.RULE.minStopSpreads) || null,
+          source: "shadowv1.js RULE.minStopSpreads (v1 candidate)",
+        },
+      },
       spreadSource: spreadState.spreadSource,
       // What the app's own quotes have measured, per market and UTC hour. The
       // guard uses it as its baseline when a bucket is full enough.
