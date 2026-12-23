@@ -60,3 +60,5 @@ keystore-password.txt
 research/gold-long/
 # 16-year FX research series (rebuild with scripts/fetch-histdata-fx.js); keep summary.json tracked
 research/fx-long/*-15m.json
+# Round K 2026 live-feed XAUUSD slice (rebuild with scripts/build-gold-live-slice.js)
+research/gold-live-2026/
