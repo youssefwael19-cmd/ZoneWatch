@@ -17,6 +17,7 @@ const cycleCache = require("./cycleCache");
 const market = require("./market");
 const zonesStore = require("./zones");
 const news = require("./news");
+const macroMod = require("./macro");
 const settings = require("./settings");
 const capitalMod = require("./capital");
 const discord = require("./discord");
@@ -3805,6 +3806,16 @@ app.post("/api/guard/enabled", (req, res) => {
 app.get("/api/news", async (_req, res) => {
   try {
     res.json(await news.getNewsSummary());
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// Gold macro panel: read-only summary from free public sources (FRED, Yahoo,
+// CFTC). Cached inside the module; never touches trading state.
+app.get("/api/macro", async (_req, res) => {
+  try {
+    res.json(await macroMod.getMacro());
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
