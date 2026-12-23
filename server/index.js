@@ -60,6 +60,7 @@ const tradelog = require("./tradelog");
 const executor = require("./executor");
 const shadowMod = require("./shadow");
 const shadowV1Mod = require("./shadowv1");
+const manualTradesMod = require("./manualtrades");
 const tvMod = require("./tradingview");
 const costsMod = require("./costs");
 const liveprice = require("./liveprice");
@@ -97,7 +98,8 @@ app.use(cors());
 // raw body is kept alongside the parsed one.
 app.use(
   express.json({
-    limit: "2mb",
+    // Screenshot imports send up to 6 compressed images as base64 JSON.
+    limit: "8mb",
     verify: (req, _res, buf) => {
       req.rawBody = buf;
     },
@@ -294,6 +296,9 @@ const AUTH_ONLY_PATHS = new Set([
 const AUTH_ONLY_METHODS = {
   "/api/alerts": ["DELETE"],
   "/api/save-log": ["POST"],
+  // Screenshot import spends the AI key and writes manual rows: owner only.
+  "/api/manual-trades/parse": ["POST"],
+  "/api/manual-trades": ["POST"],
   "/api/ai/ask": ["POST"],
   "/api/ai/agent": ["POST"],
 };
@@ -4153,6 +4158,45 @@ app.post("/api/analyze-json", (req, res) => {
     res.json({ ok: true, text: tradelog.review(raw, "pasted log") });
   } catch (err) {
     res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
+/* ---- manual trades (screenshots) ---- */
+
+// Tells the page whether the AI key can use an allowed vision model, before
+// any screenshot is sent. No key value leaves this module.
+app.get("/api/manual-trades/status", async (_req, res) => {
+  try {
+    res.json(await manualTradesMod.status());
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// Read MT5 screenshots into candidate rows. Writes nothing; the owner confirms
+// and saves through POST /api/manual-trades.
+app.post("/api/manual-trades/parse", async (req, res) => {
+  try {
+    res.json(await manualTradesMod.parseImages(req.body && req.body.images));
+  } catch (err) {
+    res.status(err.status || 500).json({ ok: false, error: err.message });
+  }
+});
+
+// Saved manual rows live in manual-trades.json, apart from the bot journal.
+app.get("/api/manual-trades", (_req, res) => {
+  try {
+    res.json(manualTradesMod.listManualTrades());
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.post("/api/manual-trades", (req, res) => {
+  try {
+    res.json(manualTradesMod.saveTrades(req.body && req.body.trades));
+  } catch (err) {
+    res.status(err.status || 500).json({ ok: false, error: err.message });
   }
 });
 

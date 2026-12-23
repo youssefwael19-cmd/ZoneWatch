@@ -49,6 +49,8 @@ const FILES = [
   "shadow.json",
   // Silent forward logger for gold v1 (Round N); separate from the live journal.
   "shadow-v1.json",
+  // Manual trades imported from MT5 screenshots; separate from the bot journal.
+  "manual-trades.json",
   "digest.json",
   "dailyrecap.json",
   "paperreview.json",

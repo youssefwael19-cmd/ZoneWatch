@@ -1007,6 +1007,29 @@
     .macro-bar-row .macro-track{grid-column:1 / -1; grid-row:2}
     .macro-move-pct{font-size:27px}
   }
+
+  /* ---------- manual trade screenshot import ---------- */
+  .manual-badge{
+    display:inline-flex; align-items:center; gap:4px; white-space:nowrap;
+    background:rgba(232,180,92,.14); color:#f6d38d; border:1px solid rgba(232,180,92,.42);
+  }
+  .manual-ar{direction:rtl; unicode-bidi:plaintext; font-family:inherit}
+  .manual-card{
+    background:rgba(190,222,214,.03); border:1px solid rgba(190,222,214,.1); border-radius:13px;
+    padding:12px; margin-bottom:9px;
+  }
+  .manual-card-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px}
+  .manual-card-head strong{font-size:11.5px; color:#cfe0da; letter-spacing:.02em}
+  .manual-grid{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px}
+  .manual-grid label{font-size:9.5px; color:#8fa59f; margin-bottom:3px; display:block}
+  .manual-grid input, .manual-grid select{padding:7px 9px; font-size:12.5px; min-width:0; width:100%}
+  .manual-grid .num input{font-family:var(--display); font-variant-numeric:tabular-nums}
+  .manual-preview-actions{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:4px}
+  .manual-warn{color:#f3cd85; font-size:11.5px; margin:4px 0 8px; line-height:1.5}
+  .manual-table-profit.win{color:#7fe3b8} .manual-table-profit.loss{color:#ff8b8b}
+  @media(max-width:680px){
+    .manual-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
 </style>
 </head>
 <body>
@@ -1605,6 +1628,27 @@
       <div id="botFeed" style="display:grid;gap:10px">
         <div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div>
       </div>
+    </div>
+    <div class="panel" id="manualTradesPanel">
+      <h2>My manual trades · <span class="manual-ar" lang="ar">تداولاتي اليدوية</span></h2>
+      <p class="hint" style="margin:-6px 0 10px">
+        Import your own MT5 trades from screenshots. The app fills the fields, you check and edit them, then you confirm to save.
+        Manual trades stay separate from the bot's own journal and signals.
+        <span class="manual-ar" lang="ar" style="display:inline-block">
+          استورد صفقاتك اليدوية من صور MT5. التطبيق يملأ الحقول، وأنت تراجعها وتعدّلها ثم تؤكد الحفظ. الصفقات اليدوية منفصلة عن إشارات البوت.
+        </span>
+      </p>
+      <div class="row" style="margin-bottom:10px">
+        <input type="file" id="manualFiles" accept="image/png,image/jpeg,image/webp" multiple style="display:none" />
+        <button class="act" id="manualImportBtn" type="button">Import screenshot · استيراد صورة</button>
+        <span class="hint" id="manualImportStatus"></span>
+      </div>
+      <div class="hint" id="manualLockHint" style="display:none;margin:-4px 0 10px">
+        Sign in on Settings to import and save manual trades.
+        <span class="manual-ar" lang="ar" style="display:inline-block">سجّل الدخول من الإعدادات للاستيراد والحفظ.</span>
+      </div>
+      <div id="manualPreview" style="display:none;margin-bottom:14px"></div>
+      <div id="manualTradesList" class="skel-wrap" aria-label="Loading manual trades"><div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div></div>
     </div>
     <div class="panel">
       <h2>Trade review</h2>
@@ -2510,6 +2554,7 @@ document.querySelectorAll("nav button").forEach(b => {
     if (b.dataset.tab === "journal") {
       loadBotFeed();
       loadLaneReport();
+      loadManualTrades();
     }
     if (b.dataset.tab === "learning") loadLearning();
     if (b.dataset.tab === "settings") {
@@ -4776,6 +4821,273 @@ async function loadMacro() {
   }
 }
 document.getElementById("refreshMacro").addEventListener("click", loadMacro);
+
+/* ---------- manual trades: screenshot import ---------- */
+let manualStatus = null;
+let manualBusy = false;
+let manualPreviewRows = [];
+
+function manualEsc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function manualNumText(n) {
+  if (n == null || n === "") return "—";
+  const v = Number(n);
+  return Number.isFinite(v) ? String(v) : manualEsc(n);
+}
+function updateManualImportButton() {
+  const btn = document.getElementById("manualImportBtn");
+  const hint = document.getElementById("manualLockHint");
+  const status = document.getElementById("manualImportStatus");
+  if (!btn) return;
+  const locked = !settingsUnlocked;
+  const st = manualStatus;
+  const unavailable = !st || st.available !== true;
+  btn.disabled = manualBusy || locked || unavailable;
+  if (manualBusy) btn.title = "Reading screenshots…";
+  else if (locked) btn.title = "Unlock Settings with the dashboard password to use this.";
+  else if (unavailable) btn.title = (st && st.reason) || "Checking the AI vision model…";
+  else btn.removeAttribute("title");
+  if (hint) hint.style.display = locked ? "" : "none";
+  if (status && !manualBusy) {
+    if (st && st.available === true) {
+      if (!status.dataset.keep) status.textContent = `Vision model: ${st.model}`;
+    } else if (st && st.reason) {
+      status.textContent = st.reason;
+    } else {
+      status.textContent = "Checking the AI vision model…";
+    }
+  }
+}
+function renderManualTrades(d) {
+  const el = document.getElementById("manualTradesList");
+  const trades = (d && d.trades) || [];
+  if (!trades.length) {
+    el.className = "empty";
+    el.innerHTML = "No manual trades saved yet. <span class=\"manual-ar\" lang=\"ar\">لا توجد صفقات يدوية محفوظة بعد.</span>";
+    return;
+  }
+  el.className = "";
+  const total = Number(d.totalProfit) || 0;
+  el.innerHTML =
+    `<div class="hint" style="margin-bottom:2px"><strong>${d.count}</strong> manual trade${d.count === 1 ? "" : "s"} · ` +
+    `<strong>${d.wins}</strong> in profit · total profit <strong class="${total >= 0 ? "manual-table-profit win" : "manual-table-profit loss"}">${total >= 0 ? "+" : ""}${Number(total).toFixed(2)}</strong> · separate from the bot's signals</div>` +
+    `<div style="overflow-x:auto"><table><thead><tr><th>Book</th><th>Date</th><th>Symbol</th><th>Direction</th><th>Entry</th><th>Exit</th><th>Size</th><th>Profit</th><th>Source</th></tr></thead><tbody>` +
+    trades.slice().reverse().map(t => {
+      const p = Number(t.profit) || 0;
+      return `<tr>
+        <td><span class="badge manual-badge">Manual import · يدوي</span></td>
+        <td class="mono">${manualEsc(t.date)}</td>
+        <td><strong>${manualEsc(t.symbol)}</strong></td>
+        <td class="${t.direction === "BUY" ? "t-demand" : "t-supply"}">${manualEsc(t.direction)}</td>
+        <td class="mono">${manualNumText(t.entry)}</td>
+        <td class="mono">${manualNumText(t.exit)}</td>
+        <td class="mono">${manualNumText(t.size)}</td>
+        <td class="mono manual-table-profit ${p >= 0 ? "win" : "loss"}">${p >= 0 ? "+" : ""}${p.toFixed(2)}</td>
+        <td class="hint">${manualEsc(t.sourceImage || "—")}</td>
+      </tr>`;
+    }).join("") +
+    `</tbody></table></div>`;
+}
+async function loadManualTrades() {
+  const el = document.getElementById("manualTradesList");
+  if (!el) return;
+  try {
+    const [list, st] = await Promise.all([
+      api("/api/manual-trades"),
+      api("/api/manual-trades/status").catch(() => null),
+    ]);
+    renderManualTrades(list);
+    if (st) manualStatus = st;
+  } catch (err) {
+    el.className = "empty";
+    el.textContent = "Could not load manual trades: " + err.message;
+  }
+  updateManualImportButton();
+}
+function renderManualPreview() {
+  const box = document.getElementById("manualPreview");
+  if (!manualPreviewRows.length) {
+    box.style.display = "none";
+    box.innerHTML = "";
+    return;
+  }
+  box.style.display = "";
+  const field = (idx, key, label, labelAr, type, value, extra) =>
+    `<div class="${key === "entry" || key === "exit" || key === "size" || key === "profit" ? "num" : ""}">` +
+    `<label for="mp-${idx}-${key}">${label} · ${labelAr}</label>` +
+    (type === "select"
+      ? `<select id="mp-${idx}-${key}" data-field="${key}">${(extra || []).map(o => `<option value="${o}"${String(value) === o ? " selected" : ""}>${o}</option>`).join("")}</select>`
+      : `<input id="mp-${idx}-${key}" data-field="${key}" type="${type}" step="any" value="${manualEsc(value == null ? "" : value)}" placeholder="${manualEsc(extra || "")}" />`) +
+    `</div>`;
+  box.innerHTML =
+    `<div class="row" style="margin-bottom:10px"><strong style="font-size:12px;color:#f6d38d">Review before saving · راجع قبل الحفظ</strong>` +
+    `<span class="hint">Nothing is saved until you press Confirm.</span></div>` +
+    `<div class="manual-warn" id="manualPreviewMsg"></div>` +
+    manualPreviewRows.map((t, idx) => `<div class="manual-card" data-row="${idx}">
+      <div class="manual-card-head"><strong>Trade ${idx + 1} · صفقة</strong><button class="quiet tiny" type="button" data-remove-row="${idx}">Remove · حذف</button></div>
+      <div class="manual-grid">
+        ${field(idx, "date", "Date", "التاريخ", "text", t.date || "", "2026-12-18 14:35")}
+        ${field(idx, "symbol", "Symbol", "الرمز", "text", t.symbol || "", "XAUUSD")}
+        ${field(idx, "direction", "Direction", "الاتجاه", "select", t.direction || "BUY", ["BUY", "SELL"])}
+        ${field(idx, "size", "Size", "الحجم", "number", t.size, "lots")}
+        ${field(idx, "entry", "Entry", "الدخول", "number", t.entry, "price")}
+        ${field(idx, "exit", "Exit", "الخروج", "number", t.exit, "price")}
+        ${field(idx, "profit", "Profit", "الربح", "number", t.profit, "account currency")}
+        <div><label>Source · المصدر</label><div class="hint" style="padding-top:7px">${manualEsc(t.sourceImage || "screenshot")}</div></div>
+      </div>
+    </div>`).join("") +
+    `<div class="manual-preview-actions">
+      <button class="act" id="manualConfirmBtn" type="button">Confirm &amp; save · تأكيد وحفظ</button>
+      <button class="ghost" id="manualCancelBtn" type="button">Cancel · إلغاء</button>
+      <span class="hint" id="manualSaveMsg"></span>
+    </div>`;
+}
+function collectManualPreview() {
+  const rows = [];
+  document.querySelectorAll("#manualPreview .manual-card").forEach(card => {
+    const row = {};
+    card.querySelectorAll("[data-field]").forEach(inp => { row[inp.dataset.field] = inp.value.trim(); });
+    const src = manualPreviewRows[Number(card.dataset.row)];
+    row.sourceImage = src ? src.sourceImage || null : null;
+    rows.push(row);
+  });
+  return rows;
+}
+function readManualFile(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result || ""));
+    r.onerror = () => reject(new Error("Could not read " + file.name));
+    r.readAsDataURL(file);
+  });
+}
+function shrinkManualImage(file) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      try {
+        const max = 1800;
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve({ name: file.name, dataUrl: canvas.toDataURL("image/jpeg", 0.9) });
+      } catch { resolve(null); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+    img.src = url;
+  });
+}
+async function prepareManualImage(file) {
+  if (!/^image\/(png|jpe?g|webp)$/i.test(file.type || "")) throw new Error(`${file.name} is not a PNG, JPEG or WebP image.`);
+  const raw = await readManualFile(file);
+  if (file.size <= 1.5 * 1024 * 1024) return { name: file.name, dataUrl: raw };
+  const small = await shrinkManualImage(file);
+  if (small) return small;
+  if (raw.length > 6 * 1024 * 1024) throw new Error(`${file.name} is too large.`);
+  return { name: file.name, dataUrl: raw };
+}
+document.getElementById("manualImportBtn").addEventListener("click", () => {
+  if (manualBusy || !settingsUnlocked || !(manualStatus && manualStatus.available)) return;
+  document.getElementById("manualFiles").click();
+});
+document.getElementById("manualFiles").addEventListener("change", async (event) => {
+  const files = Array.from(event.target.files || []);
+  event.target.value = "";
+  if (!files.length) return;
+  const status = document.getElementById("manualImportStatus");
+  if (files.length > 6) { status.textContent = "Pick at most 6 screenshots at a time. · اختر 6 صور كحد أقصى."; return; }
+  manualBusy = true;
+  delete status.dataset.keep;
+  status.textContent = `Reading ${files.length} screenshot${files.length === 1 ? "" : "s"}… · جاري قراءة الصور`;
+  updateManualImportButton();
+  try {
+    const images = [];
+    for (const f of files) images.push(await prepareManualImage(f));
+    const d = await api("/api/manual-trades/parse", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ images }),
+    });
+    manualPreviewRows = Array.isArray(d.trades) ? d.trades : [];
+    renderManualPreview();
+    if (manualPreviewRows.length) {
+      const msg = document.getElementById("manualPreviewMsg");
+      if (msg && d.warnings && d.warnings.length) msg.textContent = "Some images could not be read: " + d.warnings.join("; ");
+    }
+    status.dataset.keep = "1";
+    status.textContent = d.message || `Found ${manualPreviewRows.length} trade(s).`;
+  } catch (err) {
+    status.dataset.keep = "1";
+    status.textContent = "Import failed: " + err.message;
+  }
+  manualBusy = false;
+  updateManualImportButton();
+});
+document.getElementById("manualPreview").addEventListener("click", async (event) => {
+  const rm = event.target.closest && event.target.closest("[data-remove-row]");
+  if (rm) {
+    const idx = Number(rm.dataset.removeRow);
+    manualPreviewRows = collectManualPreview();
+    manualPreviewRows.splice(idx, 1);
+    renderManualPreview();
+    if (!manualPreviewRows.length) {
+      manualPreviewRows = [];
+      renderManualPreview();
+      const status = document.getElementById("manualImportStatus");
+      status.dataset.keep = "1";
+      status.textContent = "Preview cleared. · تم مسح المعاينة.";
+    }
+    return;
+  }
+  if (event.target.id === "manualCancelBtn") {
+    manualPreviewRows = [];
+    renderManualPreview();
+    const status = document.getElementById("manualImportStatus");
+    status.dataset.keep = "1";
+    status.textContent = "Cancelled. Nothing was saved. · تم الإلغاء. لم يتم حفظ شيء.";
+    return;
+  }
+  if (event.target.id === "manualConfirmBtn") {
+    const msg = document.getElementById("manualSaveMsg");
+    const btn = event.target;
+    const rows = collectManualPreview();
+    const bad = [];
+    rows.forEach((r, i) => {
+      if (!r.date) bad.push(`row ${i + 1} date`);
+      if (!r.symbol) bad.push(`row ${i + 1} symbol`);
+      if (!(Number(r.entry) > 0)) bad.push(`row ${i + 1} entry`);
+      if (!(Number(r.exit) > 0)) bad.push(`row ${i + 1} exit`);
+      if (!(Number(r.size) > 0)) bad.push(`row ${i + 1} size`);
+      if (r.profit === "" || !Number.isFinite(Number(r.profit))) bad.push(`row ${i + 1} profit`);
+    });
+    if (!rows.length) { msg.textContent = "No trades to save."; return; }
+    if (bad.length) { msg.textContent = "Fix these fields first: " + bad.join(", "); return; }
+    btn.disabled = true;
+    msg.textContent = "Saving…";
+    try {
+      const d = await api("/api/manual-trades", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ trades: rows }),
+      });
+      manualPreviewRows = [];
+      renderManualPreview();
+      const status = document.getElementById("manualImportStatus");
+      status.dataset.keep = "1";
+      status.textContent = `Saved ${d.count} manual trade${d.count === 1 ? "" : "s"}. · تم حفظ ${d.count} صفقة.`;
+      loadManualTrades();
+    } catch (err) {
+      msg.textContent = "Save failed: " + err.message;
+      btn.disabled = false;
+    }
+  }
+});
 document.getElementById("macroTherms").addEventListener("click", (event) => {
   const card = event.target.closest && event.target.closest(".macro-therm");
   if (!card) return;
@@ -6448,6 +6760,7 @@ function paintSettingsGate() {
   const btn = document.getElementById("gateLogin");
   if (title) title.textContent = gateConfigured ? "Settings are locked" : "Create the dashboard password";
   if (btn) btn.textContent = gateConfigured ? "Unlock" : "Set password";
+  if (typeof updateManualImportButton === "function") updateManualImportButton();
   paintRecoveryHint();
 }
 
