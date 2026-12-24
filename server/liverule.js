@@ -20,6 +20,27 @@ const LIVE_RULE = {
 };
 
 /**
+ * Per-market live-rule changes that passed the unchanged lab gate on old data.
+ *
+ * XAUUSD: stop floor 24× spread (Round C v2: 327 trades, +0.152R net, t 2.77,
+ * 3/3 blocks) and entries only 07:00–21:00 UTC (Round L v1: 276 trades,
+ * +0.190R net, t 3.19, 3/3 blocks). NASDAQ and BTCUSD keep the base rule.
+ */
+const MARKET_RULES = {
+  XAUUSD: {
+    minStopSpreads: 24,
+    hours: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+    entryWindowUtc: "07:00-21:00",
+  },
+};
+
+function liveRuleFor(symbol) {
+  const key = String(symbol || "").toUpperCase();
+  const extra = MARKET_RULES[key] || null;
+  return extra ? { ...LIVE_RULE, ...extra } : { ...LIVE_RULE };
+}
+
+/**
  * Temporary demo-trading window approved by Youssef on 23 December 2026.
  *
  * Demo auto-trading runs the current live rule (4 × spread minimum stop and
@@ -37,6 +58,9 @@ const DEMO_WINDOW = {
   markets: ["XAUUSD", "NASDAQ", "BTCUSD"],
   minStopSpreads: 4,
   targetR: 1,
+  marketRules: {
+    XAUUSD: { minStopSpreads: 24, entryWindowUtc: "07:00-21:00" },
+  },
   mode: "direct",
   broker: "tickerall",
 };
@@ -53,4 +77,4 @@ function demoWindow(now = Date.now()) {
   };
 }
 
-module.exports = { LIVE_RULE, DEMO_WINDOW, demoWindow };
+module.exports = { LIVE_RULE, MARKET_RULES, liveRuleFor, DEMO_WINDOW, demoWindow };

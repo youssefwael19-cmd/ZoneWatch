@@ -67,7 +67,7 @@ const LAB_REFRESH_MS = 5 * 60 * 1000;
 // before it were measured on 60 days, which cannot reach the trade gate, so
 // they are retired rather than left standing as if they were evidence.
 const LAB_RULES_VERSION = "live-rules-v4";
-const { LIVE_RULE } = require("./liverule");
+const { LIVE_RULE, liveRuleFor } = require("./liverule");
 const BLOCKS = 3;
 const MIN_TEST_TRADES = 100;
 const MIN_EXPECTANCY = 0.08; // R per trade, net of modelled costs
@@ -125,9 +125,10 @@ const state = {
   errors: {},
 };
 
-function liveRuleState() {
+function liveRuleState(symbol) {
   const t = settings.getTradingConfig();
-  return {
+  const rule = liveRuleFor(symbol || "");
+  const out = {
     mtfFilter: t.mtfFilter === true,
     minConfluence: Number(t.minConfluence) || 0,
     rule: LIVE_RULE.id,
@@ -137,6 +138,9 @@ function liveRuleState() {
     targetR: LIVE_RULE.targetR,
     holdHours: LIVE_RULE.holdHours,
   };
+  if (Number(rule.minStopSpreads) > 0) out.minStopSpreads = Number(rule.minStopSpreads);
+  if (rule.entryWindowUtc) out.entryWindowUtc = rule.entryWindowUtc;
+  return out;
 }
 
 /* -------------------------- evidence gate -------------------------- */
@@ -341,7 +345,7 @@ function evidenceFor(symbol, plan, entryRange = plan.labRange) {
   return {
     rulesVersion: LAB_RULES_VERSION,
     timeframe: plan.timeframe,
-    rules: liveRuleState(),
+    rules: liveRuleState(symbol),
     gate: gateBar(),
     cost: currentCost(symbol),
     entry: seriesIdentity(ticker, plan.timeframe, entryRange),
@@ -1876,7 +1880,16 @@ async function runFor(symbol, candleSymbol, timeframe = timeframes.entry()) {
   state.running = true;
   state.lastSymbol = symbol;
   try {
-    const result = await evaluateMarket(symbol, candleSymbol, timeframe, { liveRule: true });
+    const rule = liveRuleFor(symbol);
+    const opts = { liveRule: true };
+    if (Number(rule.minStopSpreads) > 0) opts.minStopSpreads = Number(rule.minStopSpreads);
+    if (Array.isArray(rule.hours) && rule.hours.length) opts.hours = [...rule.hours];
+    const result = await evaluateMarket(symbol, candleSymbol, timeframe, opts);
+    // Store the exact per-market live rule in the verdict evidence so it can
+    // only be reused while the same market rule is active.
+    const liveRules = liveRuleState(symbol);
+    result.rules = liveRules;
+    if (result.evidence) result.evidence.rules = liveRules;
     const lab = readLab();
     lab.results[symbol] = result;
     lab.updatedAt = new Date().toISOString();

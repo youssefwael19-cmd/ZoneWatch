@@ -2024,3 +2024,60 @@ Youssef approved a new research focus for the lab, starting now. The plan is fix
 ### AI race (23 December 2026) — pre-registered, not yet run
 
 Two Groq models (`openai/gpt-oss-120b` and `llama-3.3-70b-versatile`) are pre-registered to pick BUY, SELL or NO TRADE on the same 120 old XAUUSD 15m windows (48 bars each), with identical rules, identical costs and the same unchanged gate. Separate from v1 and every live rule; hold-out untouched. Definition: `scripts/rounds/ai-race-gold.json`; runner: `scripts/ai-race-gold.js`. **Not run yet:** no Groq key is available in this environment. The runner is ready and fails closed without a key. To run it, save `GROQ_API_KEY` as a project secret and run the script.
+
+---
+
+## Round 20 (24 December 2026) — one-change-at-a-time improvements on the three markets
+
+**Definition and registration.** `scripts/rounds/round20-three-market-improvements.json`; registration record `scripts/rounds/round20-three-market-improvements-results.preregistration.json` (hash `0b5e3dd9e652`); full results `scripts/rounds/round20-three-market-improvements-results.json`. All tests ran before any result was seen. The sealed hold-out 2026-12-10T00:00Z to 2027-01-09T23:59Z was cut at the candle layer and was not read.
+
+**Data and costs.** XAUUSD used the 16-year old 15m file `research/gold-long/xauusd-15m.json` (376,837 bars, 2010-01-03 to 2025-12-31). NASDAQ and BTCUSD used the only old 15m series in the repo: cached Yahoo 60-day series (1,289 bars for NASDAQ, 4,320 bars for BTCUSD, both ending 2026-12-09). Costs used the Exness Standard profile already in the repo: XAUUSD spread 0.22 USD, slippage 0.055; BTCUSD spread 6.4 USD, slippage 1.6; NASDAQ has no Exness row in `brokerprofiles.js`, so it used the app cost model for that profile (spread 1.5, slippage 0.375). Gate fixed and unchanged: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, at least 2 of 3 chronological blocks positive.
+
+**Baseline (current live rule: 4× spread stop floor, targetR 1).** XAUUSD: 1,309 trades, +0.046R net, t 1.64, 3/3 blocks positive (435@+0.022 / 404@+0.087 / 470@+0.033) — fails net and t. A cross-check on the extended old XAUUSD cache through 2026-12-09 gave 1,395 trades, +0.063R, t 2.33 — also fails the net threshold. NASDAQ: 1 trade, −1.008R — fails sample size, t and blocks. BTCUSD: 16 trades, +0.365R net, t 1.52, 2/3 blocks — fails sample size and t.
+
+**XAUUSD baseline entry-hour expectancy (descriptive, net R/trade).** Positive hours: 01 +0.100 (61), 04 +0.027 (22), 05 +0.051 (43), 07 +0.162 (62), 08 +0.037 (71), 09 +0.167 (72), 12 +0.165 (125), 13 +0.097 (116), 14 +0.122 (137), 15 +0.153 (84), 16 +0.181 (56), 19 +0.296 (30), 20 +0.691 (15), 23 +0.031 (27). Negative hours: 00 −0.278 (28), 02 −0.078 (41), 03 −0.240 (39), 06 −0.174 (38), 10 −0.037 (67), 11 −0.237 (61), 17 −0.005 (44), 18 −0.187 (44), 21 −0.557 (8), 22 −0.475 (18). NASDAQ (1 trade) and BTCUSD (16 trades) are too small for a useful hourly split.
+
+**Round 20 results (Exness Standard costs, old data).**
+
+| Idea | Version | Market | Trades | Net R/trade | t-stat | Blocks positive (trades@R) | Gate |
+|---|---|---|---:|---:|---:|---|---|
+| stop-floor | v1 (8×) | XAUUSD | 1,081 | +0.070R | 2.29 | 3/3 (368@+0.056 / 273@+0.147 / 440@+0.035) | FAIL — net ≤ 0.08R |
+| stop-floor | v2 (12×) | XAUUSD | 799 | +0.056R | 1.57 | 3/3 (257@+0.017 / 174@+0.064 / 368@+0.080) | FAIL — net, t |
+| stop-floor | v1 (8×) | NASDAQ | 1 | −1.008R | — | 0/3 | FAIL — sample, net, t, blocks |
+| stop-floor | v2 (12×) | NASDAQ | 1 | −1.008R | — | 0/3 | FAIL — sample, net, t, blocks |
+| stop-floor | v1 (8×) | BTCUSD | 15 | +0.324R | 1.28 | 2/3 (5@−0.210 / 4@+0.492 / 6@+0.656) | FAIL — sample, t |
+| stop-floor | v2 (12×) | BTCUSD | 14 | +0.276R | 1.04 | 2/3 (5@−0.210 / 3@+0.327 / 6@+0.656) | FAIL — sample, t |
+| target-size | v1 (1.5R) | XAUUSD | 1,276 | +0.012R | 0.39 | 2/3 (423@−0.036 / 394@+0.056 / 459@+0.019) | FAIL — net, t |
+| target-size | v2 (2R) | XAUUSD | 1,271 | −0.034R | −1.05 | 1/3 (421@−0.060 / 394@+0.001 / 456@−0.039) | FAIL — net, t, blocks |
+| target-size | v1 (1.5R) | NASDAQ | 1 | −1.008R | — | 0/3 | FAIL — sample, net, t, blocks |
+| target-size | v2 (2R) | NASDAQ | 1 | −1.008R | — | 0/3 | FAIL — sample, net, t, blocks |
+| target-size | v1 (1.5R) | BTCUSD | 16 | +0.419R | 1.45 | 2/3 (6@−0.012 / 4@+0.461 / 6@+0.822) | FAIL — sample, t |
+| target-size | v2 (2R) | BTCUSD | 16 | +0.227R | 0.81 | 2/3 (6@−0.440 / 4@+0.483 / 6@+0.724) | FAIL — sample, t |
+| trailing-exit | v1 (no fixed target) | XAUUSD | 1,273 | −0.064R | −2.00 | 0/3 (426@−0.098 / 393@−0.029 / 454@−0.061) | FAIL — net, t, blocks |
+| trailing-exit | v1 (no fixed target) | NASDAQ | 1 | −1.008R | — | 0/3 | FAIL — sample, net, t, blocks |
+| trailing-exit | v1 (no fixed target) | BTCUSD | 16 | +0.002R | 0.01 | 1/3 (6@−0.440 / 4@−0.197 / 6@+0.576) | FAIL — sample, net, t, blocks |
+| trading-hours | v1 (07-21 UTC) | NASDAQ | 1 | −1.008R | — | 0/3 | FAIL — sample, net, t, blocks |
+| trading-hours | v2 (12-17 UTC) | NASDAQ | 1 | −1.008R | — | 0/3 | FAIL — sample, net, t, blocks |
+| trading-hours | v1 (07-21 UTC) | BTCUSD | 11 | +0.262R | 0.86 | 2/3 (3@−0.346 / 3@+0.324 / 5@+0.589) | FAIL — sample, t |
+| trading-hours | v2 (12-17 UTC) | BTCUSD | 4 | −0.010R | −0.02 | 1/3 (1@+0.990 / 1@−1.009 / 2@−0.011) | FAIL — sample, net, t, blocks |
+| reopen-hour | v1 (skip 22 UTC) | XAUUSD | 1,296 | +0.045R | 1.59 | 3/3 (428@+0.016 / 400@+0.094 / 468@+0.029) | FAIL — net, t |
+| reopen-hour | v1 (skip 22 UTC) | NASDAQ | 1 | −1.008R | — | 0/3 | FAIL — sample, net, t, blocks |
+| reopen-hour | v1 (skip 22 UTC) | BTCUSD | 16 | +0.365R | 1.52 | 2/3 (6@−0.011 / 4@+0.492 / 6@+0.656) | FAIL — sample, t |
+
+**What Round 20 says.** None of the new one-change tests passed the gate. XAUUSD stop-floor 8× came closest (+0.070R, t 2.29, 3/3 blocks) but stayed under the +0.08R net threshold. Higher floors, 1.5R/2R targets, trailing exit and the reopen skip all reduced net expectancy on XAUUSD. NASDAQ and BTCUSD cannot get a verdict on 15m ideas from only 60 days of old 15m data: NASDAQ produced 1 trade and BTCUSD 16, far from 100. XAUUSD time windows already had two versions in Round L; no new XAUUSD time-window version was added. Stop-floor versions 8×/12× reuse Round 19; no new stop-floor version was added.
+
+**Earlier pre-registered XAUUSD passes that apply the same live rule.** Re-run unchanged definitions on the same old data to confirm the recorded results:
+
+| Existing test | Version | Trades | Net R/trade | t-stat | Blocks | Gate |
+|---|---|---:|---:|---:|---|---|
+| Round C stop floor (`roundC-gold-stop-floor.json`) | v1 (16×) | 589 | +0.094R | 2.25 | 3/3 | PASS |
+| Round C stop floor | v2 (24×) | 327 | +0.152R | 2.77 | 3/3 | PASS |
+| Round L time window on floor 24 (`roundL-gold-time-window.json`) | v1 (07-21 UTC) | 276 | +0.190R | 3.19 | 3/3 | PASS |
+| Round L time window on floor 24 | v2 (12-17 UTC) | 173 | +0.181R | 2.41 | 3/3 | PASS |
+
+**Winner per market and live change applied.**
+
+- **XAUUSD:** stop floor 24× spread (Round C v2) plus the 07:00-21:00 UTC entry window (Round L v1) is the best passing change: 276 trades, +0.190R net, t 3.19, 3/3 blocks positive. This is now applied to the XAUUSD live rule in `server/liverule.js` (`MARKET_RULES.XAUUSD`) and used by the live signal, the lab verdict (`runFor`) and the stop-floor guard. Target stays 1R, stop stays 1.5 ATR, hold stays 7 days.
+- **NASDAQ:** no change passed; keep the base live rule (4× spread floor, targetR 1, no hour window).
+- **BTCUSD:** no change passed; keep the base live rule (4× spread floor, targetR 1, no hour window).
+- The Exness demo order path stays on: demo mode is still direct via TickerAll, and no settings or account values were changed. The hold-out was not read.

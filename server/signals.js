@@ -4,7 +4,7 @@
  * Winrate ~63% on tested data - NOT guaranteed, use with caution.
  */
 
-const { LIVE_RULE } = require("./liverule");
+const { LIVE_RULE, liveRuleFor } = require("./liverule");
 
 function ema(values, period) {
   const k = 2 / (period + 1);
@@ -372,10 +372,11 @@ function evaluateApproach({ symbol, price, zones, candles, decimals = 2, atrMult
  * promoted rule unless it asks for liveRule: true.
  */
 function evaluateLiveSignal(args) {
-  const signal = evaluateSignal({ ...args, targetR: LIVE_RULE.targetR });
+  const rule = liveRuleFor(args.symbol);
+  const signal = evaluateSignal({ ...args, targetR: rule.targetR });
   if (!signal) return null;
   if (!signal.confirmation || signal.confirmation.ok !== true) return null;
-  if (!LIVE_RULE.limitEntry) return signal;
+  if (!rule.limitEntry) return signal;
 
   const zone = signal.zone;
   const side = signal.side;
@@ -383,21 +384,26 @@ function evaluateLiveSignal(args) {
   const pullback = side === "BUY" ? limitPrice < signal.price : limitPrice > signal.price;
   if (!(limitPrice > 0) || !pullback) return null;
 
+  // Per-market time window: the entry signal bar's UTC hour has to be allowed.
+  const signalBarAt = Number(signal.confirmation.barAt) || new Date(signal.at).getTime();
+  if (Array.isArray(rule.hours) && !rule.hours.includes(new Date(signalBarAt).getUTCHours())) {
+    return null;
+  }
+
   const atr = atrValue(args.candles, 14);
   if (!(atr > 0)) return null;
   const stop = side === "BUY"
-    ? zone.low - atr * LIVE_RULE.wideStopAtr
-    : zone.high + atr * LIVE_RULE.wideStopAtr;
+    ? zone.low - atr * rule.wideStopAtr
+    : zone.high + atr * rule.wideStopAtr;
   const risk = Math.abs(limitPrice - stop);
   if (!(risk > 0)) return null;
   const target = side === "BUY"
-    ? limitPrice + risk * LIVE_RULE.targetR
-    : limitPrice - risk * LIVE_RULE.targetR;
+    ? limitPrice + risk * rule.targetR
+    : limitPrice - risk * rule.targetR;
 
   const decimals = Number(args.decimals ?? 2);
   const round = (value) => Number(value.toFixed(decimals));
-  const signalBarAt = Number(signal.confirmation.barAt) || new Date(signal.at).getTime();
-  const expiresAt = new Date(signalBarAt + LIVE_RULE.holdHours * 60 * 60 * 1000).toISOString();
+  const expiresAt = new Date(signalBarAt + rule.holdHours * 60 * 60 * 1000).toISOString();
 
   return {
     ...signal,
@@ -407,13 +413,15 @@ function evaluateLiveSignal(args) {
     tp1: round(target),
     tp2: round(side === "BUY" ? limitPrice + risk * 2 : limitPrice - risk * 2),
     expiresAt,
-    riskReward: LIVE_RULE.targetR,
+    riskReward: rule.targetR,
     pendingLimit: true,
     limitEntry: true,
     limitPrice: round(limitPrice),
-    limitDepth: LIVE_RULE.limitDepth,
-    wideStopAtr: LIVE_RULE.wideStopAtr,
-    rule: LIVE_RULE.id,
+    limitDepth: rule.limitDepth,
+    wideStopAtr: rule.wideStopAtr,
+    rule: rule.id,
+    minStopSpreads: rule.minStopSpreads || null,
+    entryWindowUtc: rule.entryWindowUtc || null,
     signalBarAt,
   };
 }

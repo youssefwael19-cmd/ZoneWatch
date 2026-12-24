@@ -16,7 +16,7 @@ const cycleCache = require("./cycleCache");
 
 const market = require("./market");
 const marketscope = require("./marketscope");
-const { demoWindow } = require("./liverule");
+const { demoWindow, liveRuleFor } = require("./liverule");
 const newsPlaybook = require("./newsplaybook");
 const zonesStore = require("./zones");
 const news = require("./news");
@@ -1457,12 +1457,14 @@ async function buildSnapshot() {
     // right call. These two checks come after the override branch on purpose:
     // the override list is a delivery promise about the brain gate, and it is
     // still kept.
+    const liveRule = liveRuleFor(signal.symbol);
     const thin = costsMod.thinStop({
       symbol: signal.symbol,
       entry: signal.entry,
       stop: signal.stop,
       config: settings.getExecConfig(),
       live: executor.liveSpreads(),
+      multiple: Number(liveRule.minStopSpreads) || undefined,
     });
     if (thin.thin) {
       const stopPips = pipsMod.pipsOf(signal.symbol, thin.distance);
@@ -2798,8 +2800,8 @@ app.get("/api/costs/breakeven", (_req, res) => {
       // the live watcher/thinStop constant and the silent v1 candidate rule.
       minStop: {
         liveRule: {
-          spreads: Number(costsMod.MIN_STOP_SPREAD_MULTIPLE),
-          source: "costs.js MIN_STOP_SPREAD_MULTIPLE (live rule)",
+          spreads: Number(liveRuleFor("XAUUSD").minStopSpreads) || Number(costsMod.MIN_STOP_SPREAD_MULTIPLE),
+          source: "liverule.js MARKET_RULES (XAUUSD live rule)",
         },
         v1Candidate: {
           spreads: Number(shadowV1Mod.RULE && shadowV1Mod.RULE.minStopSpreads) || null,

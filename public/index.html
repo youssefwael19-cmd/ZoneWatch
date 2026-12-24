@@ -1587,44 +1587,41 @@
     </div>
 
     <div class="panel gold-calc" id="goldCalcPanel">
-      <h2>Gold lot size &amp; risk · <span class="gc-ar" lang="ar">حجم العقد والمخاطرة للذهب</span></h2>
+      <h2>Gold lot size &amp; risk</h2>
       <p class="hint" style="margin:-6px 0 10px">
         For your own manual XAUUSD trade on Exness Standard. Read-only, nothing is saved.
-        <span class="gc-ar" lang="ar" style="display:inline-block">
-          لصفقاتك اليدوية على الذهب XAUUSD في حساب Exness Standard. للقراءة فقط، لا يتم حفظ شيء.
-        </span>
       </p>
       <div class="gc-grid">
         <div>
-          <label for="gcBal">Account balance (USD) · <span class="gc-ar" lang="ar">رصيد الحساب</span></label>
+          <label for="gcBal">Account balance (USD)</label>
           <input id="gcBal" type="number" step="any" min="0" inputmode="decimal" value="5000" />
         </div>
         <div>
-          <label for="gcRiskPct">Risk per trade (%) · <span class="gc-ar" lang="ar">نسبة المخاطرة</span></label>
+          <label for="gcRiskPct">Risk per trade (%)</label>
           <input id="gcRiskPct" type="number" step="any" min="0" inputmode="decimal" value="1" />
         </div>
         <div>
-          <label for="gcEntry">Entry price · <span class="gc-ar" lang="ar">سعر الدخول</span></label>
+          <label for="gcEntry">Entry price</label>
           <input id="gcEntry" type="number" step="any" min="0" inputmode="decimal" placeholder="3950.00" />
         </div>
         <div>
-          <label for="gcStop">Stop price · <span class="gc-ar" lang="ar">سعر الوقف</span></label>
+          <label for="gcStop">Stop price</label>
           <input id="gcStop" type="number" step="any" min="0" inputmode="decimal" placeholder="3945.00" />
         </div>
       </div>
       <div class="gc-out" aria-live="polite">
         <div class="gc-card gc-lots">
-          <div class="gc-label">Lot size · <span class="gc-ar" lang="ar">حجم العقد</span></div>
+          <div class="gc-label">Lot size</div>
           <div class="gc-value mono" id="gcLots">—</div>
           <div class="gc-sub" id="gcLotsSub"></div>
         </div>
         <div class="gc-card gc-money">
-          <div class="gc-label">Money at risk · <span class="gc-ar" lang="ar">المال المعرض للخطر</span></div>
+          <div class="gc-label">Money at risk</div>
           <div class="gc-value mono" id="gcMoney">—</div>
           <div class="gc-sub" id="gcMoneySub"></div>
         </div>
         <div class="gc-card gc-points">
-          <div class="gc-label">Stop distance · <span class="gc-ar" lang="ar">مسافة الوقف (نقطة)</span></div>
+          <div class="gc-label">Stop distance</div>
           <div class="gc-value mono" id="gcPoints">—</div>
           <div class="gc-sub" id="gcPointsSub"></div>
         </div>
@@ -1641,43 +1638,41 @@
       <div id="gcNote" class="gc-note"></div>
       <div class="gc-spec">
         Exness Standard · 1 lot = 100 oz of gold · smallest lot 0.01 · 1 point = $0.01
-        <span class="gc-ar" lang="ar">حساب Exness ستاندرد: 1 لوت = 100 أونصة ذهب · أصغر حجم 0.01 لوت · النقطة = 0.01 دولار</span>
       </div>
     </div>
 
     <div class="panel gold-calc pre-trade" id="preTradePanel">
-      <h2>Pre-trade check · <span class="gc-ar" lang="ar">فحص قبل الدخول</span></h2>
+      <h2>Pre-trade check</h2>
       <p class="hint" style="margin:-6px 0 10px">
         For your own manual XAUUSD trade. Read-only: nothing is sent or saved.
-        <span class="gc-ar" lang="ar" style="display:inline-block">لصفقاتك اليدوية على الذهب XAUUSD. للقراءة فقط: لا يُرسل أو يُحفظ شيء.</span>
       </p>
       <div class="gc-grid">
         <div>
-          <label for="ptDir">Direction · <span class="gc-ar" lang="ar">الاتجاه</span></label>
+          <label for="ptDir">Direction</label>
           <select id="ptDir">
-            <option value="BUY">BUY · شراء</option>
-            <option value="SELL">SELL · بيع</option>
+            <option value="BUY">BUY</option>
+            <option value="SELL">SELL</option>
           </select>
         </div>
         <div>
-          <label for="ptEntry">Entry price · <span class="gc-ar" lang="ar">سعر الدخول</span></label>
+          <label for="ptEntry">Entry price</label>
           <input id="ptEntry" type="number" step="any" min="0" inputmode="decimal" placeholder="3950.00" />
         </div>
         <div>
-          <label for="ptStop">Stop price · <span class="gc-ar" lang="ar">سعر الوقف</span></label>
+          <label for="ptStop">Stop price</label>
           <input id="ptStop" type="number" step="any" min="0" inputmode="decimal" placeholder="3925.00" />
         </div>
         <div>
-          <label for="ptTarget">Target price · <span class="gc-ar" lang="ar">سعر الهدف</span></label>
+          <label for="ptTarget">Target price</label>
           <input id="ptTarget" type="number" step="any" min="0" inputmode="decimal" placeholder="4010.00" />
         </div>
       </div>
       <div id="ptVerdict" class="pt-verdict pt-idle" aria-live="polite">
         <div class="pt-verdict-label" id="ptVerdictLabel">—</div>
-        <div class="pt-verdict-sub" id="ptVerdictSub">Enter direction, entry, stop and target. · أدخل الاتجاه والدخول والوقف والهدف.</div>
+        <div class="pt-verdict-sub" id="ptVerdictSub">Enter direction, entry, stop and target.</div>
       </div>
       <div id="ptChecks" class="pt-checks">
-        <div class="pt-empty">Six checks appear here after you enter a trade. · تظهر هنا ستة فحوص بعد إدخال الصفقة.</div>
+        <div class="pt-empty">Six checks appear here after you enter a trade.</div>
       </div>
       <div id="ptFoot" class="pt-foot"></div>
     </div>
@@ -1831,22 +1826,18 @@
       </div>
     </div>
     <div class="panel" id="manualTradesPanel">
-      <h2>My manual trades · <span class="manual-ar" lang="ar">تداولاتي اليدوية</span></h2>
+      <h2>My manual trades</h2>
       <p class="hint" style="margin:-6px 0 10px">
         Import your own MT5 trades from screenshots. The app fills the fields, you check and edit them, then you confirm to save.
         Manual trades stay separate from the bot's own journal and signals.
-        <span class="manual-ar" lang="ar" style="display:inline-block">
-          استورد صفقاتك اليدوية من صور MT5. التطبيق يملأ الحقول، وأنت تراجعها وتعدّلها ثم تؤكد الحفظ. الصفقات اليدوية منفصلة عن إشارات البوت.
-        </span>
       </p>
       <div class="row" style="margin-bottom:10px">
         <input type="file" id="manualFiles" accept="image/png,image/jpeg,image/webp" multiple style="display:none" />
-        <button class="act" id="manualImportBtn" type="button">Import screenshot · استيراد صورة</button>
+        <button class="act" id="manualImportBtn" type="button">Import screenshot</button>
         <span class="hint" id="manualImportStatus"></span>
       </div>
       <div class="hint" id="manualLockHint" style="display:none;margin:-4px 0 10px">
         Sign in on Settings to import and save manual trades.
-        <span class="manual-ar" lang="ar" style="display:inline-block">سجّل الدخول من الإعدادات للاستيراد والحفظ.</span>
       </div>
       <div id="manualPreview" style="display:none;margin-bottom:14px"></div>
       <div id="manualTradesList" class="skel-wrap" aria-label="Loading manual trades"><div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div></div>
@@ -3735,7 +3726,7 @@ async function loadHero() {
         pauseNotice.style.display = "";
         pauseNotice.innerHTML =
           '<strong style="font-size:13px;color:#7ff0cf">Demo trading is on · Exness demo via TickerAll · current live rule until 9 January 2027</strong>' +
-          `<div class="hint">4× spread minimum stop and targetR 1 on XAUUSD, Nasdaq and Bitcoin. Daily limits are unchanged. ${Math.ceil((dw.minutesLeft || 0) / 60)} hours left in the window.</div>`;
+          `<div class="hint">Live rule per market: XAUUSD 24× spread floor and 07:00–21:00 UTC window; Nasdaq and Bitcoin 4× floor; targetR 1. Daily limits are unchanged. ${Math.ceil((dw.minutesLeft || 0) / 60)} hours left in the window.</div>`;
       } else if (paused.length) {
         pauseNotice.style.display = "";
         pauseNotice.innerHTML =
@@ -3872,7 +3863,7 @@ async function loadExec() {
       <div style="color:${tone};font-weight:600;margin-bottom:6px">
         ${d.killSwitch ? "STOPPED — " + (d.killReason || "by hand") : d.enabled ? `running in ${d.mode} mode` : "switched off"}
       </div>
-      ${d.demoWindow && d.demoWindow.active ? `<div class="hint" style="margin-bottom:6px;color:#7ff0cf">Demo window active: Exness demo orders via TickerAll on the current live rule (4× spread floor, targetR 1) until 9 January 2027. Daily limits are unchanged.</div>` : ""}
+      ${d.demoWindow && d.demoWindow.active ? `<div class="hint" style="margin-bottom:6px;color:#7ff0cf">Demo window active: Exness demo orders via TickerAll on the current live rule per market until 9 January 2027. Daily limits are unchanged.</div>` : ""}
       <div>Equity <strong>${d.equity == null ? "—" : "$" + d.equity.toFixed(2)}</strong> ·
         closed today <strong style="color:${d.dayRealized < 0 ? "#ff9a9a" : "#7ff0cf"}">${d.dayRealized > 0 ? "+" : ""}$${d.dayRealized.toFixed(2)}</strong>
         (${d.dayRealizedPct}%) · ${d.openCount} open · ${d.closedCount} closed</div>
@@ -5107,7 +5098,7 @@ function renderManualTrades(d) {
   const trades = (d && d.trades) || [];
   if (!trades.length) {
     el.className = "empty";
-    el.innerHTML = "No manual trades saved yet. <span class=\"manual-ar\" lang=\"ar\">لا توجد صفقات يدوية محفوظة بعد.</span>";
+    el.innerHTML = "No manual trades saved yet.";
     return;
   }
   el.className = "";
@@ -5119,7 +5110,7 @@ function renderManualTrades(d) {
     trades.slice().reverse().map(t => {
       const p = Number(t.profit) || 0;
       return `<tr>
-        <td><span class="badge manual-badge">Manual import · يدوي</span></td>
+        <td><span class="badge manual-badge">Manual import</span></td>
         <td class="mono">${manualEsc(t.date)}</td>
         <td><strong>${manualEsc(t.symbol)}</strong></td>
         <td class="${t.direction === "BUY" ? "t-demand" : "t-supply"}">${manualEsc(t.direction)}</td>
@@ -5156,33 +5147,33 @@ function renderManualPreview() {
     return;
   }
   box.style.display = "";
-  const field = (idx, key, label, labelAr, type, value, extra) =>
+  const field = (idx, key, label, type, value, extra) =>
     `<div class="${key === "entry" || key === "exit" || key === "size" || key === "profit" ? "num" : ""}">` +
-    `<label for="mp-${idx}-${key}">${label} · ${labelAr}</label>` +
+    `<label for="mp-${idx}-${key}">${label}</label>` +
     (type === "select"
       ? `<select id="mp-${idx}-${key}" data-field="${key}">${(extra || []).map(o => `<option value="${o}"${String(value) === o ? " selected" : ""}>${o}</option>`).join("")}</select>`
       : `<input id="mp-${idx}-${key}" data-field="${key}" type="${type}" step="any" value="${manualEsc(value == null ? "" : value)}" placeholder="${manualEsc(extra || "")}" />`) +
     `</div>`;
   box.innerHTML =
-    `<div class="row" style="margin-bottom:10px"><strong style="font-size:12px;color:#f6d38d">Review before saving · راجع قبل الحفظ</strong>` +
+    `<div class="row" style="margin-bottom:10px"><strong style="font-size:12px;color:#f6d38d">Review before saving</strong>` +
     `<span class="hint">Nothing is saved until you press Confirm.</span></div>` +
     `<div class="manual-warn" id="manualPreviewMsg"></div>` +
     manualPreviewRows.map((t, idx) => `<div class="manual-card" data-row="${idx}">
-      <div class="manual-card-head"><strong>Trade ${idx + 1} · صفقة</strong><button class="quiet tiny" type="button" data-remove-row="${idx}">Remove · حذف</button></div>
+      <div class="manual-card-head"><strong>Trade ${idx + 1}</strong><button class="quiet tiny" type="button" data-remove-row="${idx}">Remove</button></div>
       <div class="manual-grid">
-        ${field(idx, "date", "Date", "التاريخ", "text", t.date || "", "2026-12-18 14:35")}
-        ${field(idx, "symbol", "Symbol", "الرمز", "text", t.symbol || "", "XAUUSD")}
-        ${field(idx, "direction", "Direction", "الاتجاه", "select", t.direction || "BUY", ["BUY", "SELL"])}
-        ${field(idx, "size", "Size", "الحجم", "number", t.size, "lots")}
-        ${field(idx, "entry", "Entry", "الدخول", "number", t.entry, "price")}
-        ${field(idx, "exit", "Exit", "الخروج", "number", t.exit, "price")}
-        ${field(idx, "profit", "Profit", "الربح", "number", t.profit, "account currency")}
-        <div><label>Source · المصدر</label><div class="hint" style="padding-top:7px">${manualEsc(t.sourceImage || "screenshot")}</div></div>
+        ${field(idx, "date", "Date", "text", t.date || "", "2026-12-18 14:35")}
+        ${field(idx, "symbol", "Symbol", "text", t.symbol || "", "XAUUSD")}
+        ${field(idx, "direction", "Direction", "select", t.direction || "BUY", ["BUY", "SELL"])}
+        ${field(idx, "size", "Size", "number", t.size, "lots")}
+        ${field(idx, "entry", "Entry", "number", t.entry, "price")}
+        ${field(idx, "exit", "Exit", "number", t.exit, "price")}
+        ${field(idx, "profit", "Profit", "number", t.profit, "account currency")}
+        <div><label>Source</label><div class="hint" style="padding-top:7px">${manualEsc(t.sourceImage || "screenshot")}</div></div>
       </div>
     </div>`).join("") +
     `<div class="manual-preview-actions">
-      <button class="act" id="manualConfirmBtn" type="button">Confirm &amp; save · تأكيد وحفظ</button>
-      <button class="ghost" id="manualCancelBtn" type="button">Cancel · إلغاء</button>
+      <button class="act" id="manualConfirmBtn" type="button">Confirm &amp; save</button>
+      <button class="ghost" id="manualCancelBtn" type="button">Cancel</button>
       <span class="hint" id="manualSaveMsg"></span>
     </div>`;
 }
@@ -5244,10 +5235,10 @@ document.getElementById("manualFiles").addEventListener("change", async (event) 
   event.target.value = "";
   if (!files.length) return;
   const status = document.getElementById("manualImportStatus");
-  if (files.length > 6) { status.textContent = "Pick at most 6 screenshots at a time. · اختر 6 صور كحد أقصى."; return; }
+  if (files.length > 6) { status.textContent = "Pick at most 6 screenshots at a time."; return; }
   manualBusy = true;
   delete status.dataset.keep;
-  status.textContent = `Reading ${files.length} screenshot${files.length === 1 ? "" : "s"}… · جاري قراءة الصور`;
+  status.textContent = `Reading ${files.length} screenshot${files.length === 1 ? "" : "s"}…`;
   updateManualImportButton();
   try {
     const images = [];
@@ -5284,7 +5275,7 @@ document.getElementById("manualPreview").addEventListener("click", async (event)
       renderManualPreview();
       const status = document.getElementById("manualImportStatus");
       status.dataset.keep = "1";
-      status.textContent = "Preview cleared. · تم مسح المعاينة.";
+      status.textContent = "Preview cleared.";
     }
     return;
   }
@@ -5293,7 +5284,7 @@ document.getElementById("manualPreview").addEventListener("click", async (event)
     renderManualPreview();
     const status = document.getElementById("manualImportStatus");
     status.dataset.keep = "1";
-    status.textContent = "Cancelled. Nothing was saved. · تم الإلغاء. لم يتم حفظ شيء.";
+    status.textContent = "Cancelled. Nothing was saved.";
     return;
   }
   if (event.target.id === "manualConfirmBtn") {
@@ -5323,7 +5314,7 @@ document.getElementById("manualPreview").addEventListener("click", async (event)
       renderManualPreview();
       const status = document.getElementById("manualImportStatus");
       status.dataset.keep = "1";
-      status.textContent = `Saved ${d.count} manual trade${d.count === 1 ? "" : "s"}. · تم حفظ ${d.count} صفقة.`;
+      status.textContent = `Saved ${d.count} manual trade${d.count === 1 ? "" : "s"}.`;
       loadManualTrades();
     } catch (err) {
       msg.textContent = "Save failed: " + err.message;
@@ -5442,8 +5433,7 @@ function gcPaintSpreadLine() {
   if (!el) return;
   const src = gcSpread.source === "feed" ? "app feed bid/ask" : gcSpread.label;
   el.innerHTML =
-    `Gold spread now: <strong>${gcSpreadText()}</strong> <span class="gc-src">(${src})</span> · ` +
-    `<span class="gc-ar" lang="ar">سبريد الذهب الآن</span>`;
+    `Gold spread now: <strong>${gcSpreadText()}</strong> <span class="gc-src">(${src})</span>`;
 }
 function gcFloorLine(spreads) {
   return `<strong>${spreads} × spread</strong> (about <strong>${gcMoneyText(spreads * gcSpread.units)}</strong> now)`;
@@ -5455,13 +5445,11 @@ function gcPaintFloors() {
   const live = gcFloors.liveSpreads;
   const v1 = gcFloors.v1Spreads;
   liveEl.innerHTML = live > 0
-    ? `<span class="gc-floor-tag live">Live rule</span> smallest stop: ${gcFloorLine(live)} · ` +
-      `<span class="gc-ar" lang="ar">القاعدة الحية: أصغر وقف ${live} × السبريد</span>`
-    : "Live rule minimum stop: loading app cost settings… · القاعدة الحية: جاري التحميل";
+    ? `<span class="gc-floor-tag live">Live rule</span> smallest stop: ${gcFloorLine(live)}`
+    : "Live rule minimum stop: loading app cost settings…";
   v1El.innerHTML = v1 > 0
-    ? `<span class="gc-floor-tag v1">v1 candidate</span> smallest stop: ${gcFloorLine(v1)} · ` +
-      `<span class="gc-ar" lang="ar">مرشح v1: أصغر وقف ${v1} × السبريد</span>`
-    : "v1 candidate minimum stop: loading app cost settings… · مرشح v1: جاري التحميل";
+    ? `<span class="gc-floor-tag v1">v1 candidate</span> smallest stop: ${gcFloorLine(v1)}`
+    : "v1 candidate minimum stop: loading app cost settings…";
 }
 function gcRecalc() {
   const balEl = document.getElementById("gcBal");
@@ -5490,7 +5478,7 @@ function gcRecalc() {
   if (!ok) {
     lotsOut.textContent = "—"; moneyOut.textContent = "—"; pointsOut.textContent = "—";
     lotsSub.textContent = ""; moneySub.textContent = ""; pointsSub.textContent = "";
-    riskLine.innerHTML = "Enter balance, risk %, entry and stop. · <span class=\"gc-ar\" lang=\"ar\">أدخل الرصيد ونسبة المخاطرة والدخول والوقف.</span>";
+    riskLine.innerHTML = "Enter balance, risk %, entry and stop.";
     return;
   }
   const dist = Math.abs(entry - stop);
@@ -5520,36 +5508,30 @@ function gcRecalc() {
   pointsOut.textContent = gcPointsText(points);
   lotsSub.textContent = lotMode === "risk"
     ? "rounded down to the 0.01 lot step"
-    : "smallest allowed lot · أقل حجم مسموح";
+    : "smallest allowed lot";
   moneySub.textContent = realPct.toFixed(2) + "% of balance";
   pointsSub.textContent = gcMoneyText(dist) + " price move · 1 point = $0.01";
   riskLine.innerHTML =
     `Raw stop risk <strong>${gcMoneyText(stopRisk)}</strong> + spread <strong>${gcMoneyText(spreadCost)}</strong> = ` +
-    `<strong>${gcMoneyText(realRisk)}</strong> real risk (<strong>${realPct.toFixed(2)}%</strong> of balance) · ` +
-    `<span class="gc-ar" lang="ar">مخاطرة الوقف + السبريد = المخاطرة الفعلية</span>`;
+    `<strong>${gcMoneyText(realRisk)}</strong> real risk (<strong>${realPct.toFixed(2)}%</strong> of balance)`;
   if (underFloor) {
     const liveFloorNote = liveFloor != null
       ? ` The live rule floor is ${liveSpreads} × spread = ${gcMoneyText(liveFloor)}${underLiveFloor ? " (this stop is below it too)" : ""}.`
-      : "";
-    const liveFloorAr = liveFloor != null
-      ? ` وحد القاعدة الحية ${liveSpreads} × السبريد = ${gcMoneyText(liveFloor)}${underLiveFloor ? " والوقف تحته أيضاً" : ""}.`
       : "";
     warn.style.display = "";
     warn.innerHTML =
       `<strong>Stop is ${gcMoneyText(dist)}, under the v1 candidate minimum stop floor: ` +
       `${v1Spreads} × spread = ${gcMoneyText(v1Floor)}.</strong>${liveFloorNote} ` +
       `Smallest allowed lot is <strong>${GOLD_SPEC.minLot.toFixed(2)} lots</strong>: at this stop it risks ` +
-      `<strong>${gcMoneyText(realRisk)}</strong> with the spread. ` +
-      `<span class="gc-ar" lang="ar">الوقف أصغر من الحد الأدنى لمرشح v1: ${v1Spreads} × السبريد = ${gcMoneyText(v1Floor)}.${liveFloorAr} أصغر حجم مسموح ${GOLD_SPEC.minLot.toFixed(2)} لوت، ومخاطرته ${gcMoneyText(realRisk)} مع السبريد.</span>`;
+      `<strong>${gcMoneyText(realRisk)}</strong> with the spread.`;
   } else if (lotMode === "min") {
     note.textContent =
       `Your ${pct}% risk budget gives ${rawLots.toFixed(4)} lots, below the smallest allowed lot. ` +
-      `Shown at ${GOLD_SPEC.minLot.toFixed(2)} lots: ${gcMoneyText(realRisk)} at risk (${realPct.toFixed(2)}% of balance). ` +
-      `· الميزانية تعطي حجماً أصغر من الحد الأدنى، لذا يظهر أصغر حجم مسموح.`;
+      `Shown at ${GOLD_SPEC.minLot.toFixed(2)} lots: ${gcMoneyText(realRisk)} at risk (${realPct.toFixed(2)}% of balance).`;
   } else {
     note.textContent =
       `Lot size is sized on the raw stop and rounded down to 0.01. The spread is added on top, ` +
-      `so real risk is a little higher than ${pct}%. · الحجم محسوب على مسافة الوقف، والسبريد يضاف فوقها.`;
+      `so real risk is a little higher than ${pct}%.`;
   }
 }
 async function loadGoldCalc() {
@@ -5625,32 +5607,26 @@ function ptMoney(n) {
   return "$" + (Number.isFinite(v) ? v : 0).toFixed(2);
 }
 function ptStatusBadge(status) {
-  if (status === "pass") return "PASS · ناجح";
-  if (status === "caution") return "CAUTION · انتبه";
-  if (status === "fail") return "FAIL · فشل";
-  return "NO DATA · لا بيانات";
+  if (status === "pass") return "PASS";
+  if (status === "caution") return "CAUTION";
+  if (status === "fail") return "FAIL";
+  return "NO DATA";
 }
 function ptRow(c) {
   return `<div class="pt-row pt-${c.status}">
-    <div class="pt-row-head"><strong>${c.title} · <span class="gc-ar" lang="ar">${c.titleAr}</span></strong><span class="pt-pill">${ptStatusBadge(c.status)}</span></div>
+    <div class="pt-row-head"><strong>${c.title}</strong><span class="pt-pill">${ptStatusBadge(c.status)}</span></div>
     <div class="pt-reason">${c.reason}</div>
-    <div class="pt-reason-ar gc-ar" lang="ar">${c.reasonAr}</div>
   </div>`;
 }
-function ptNoData(title, titleAr, whatEn, whatAr) {
+function ptNoData(title, whatEn) {
   return {
     title,
-    titleAr,
     status: "nodata",
     reason: `no data — ${whatEn}`,
-    reasonAr: `لا توجد بيانات — ${whatAr}`,
   };
 }
 function ptZoneType(type) {
   return type === "supply" ? "supply" : "demand";
-}
-function ptZoneTypeAr(type) {
-  return type === "supply" ? "عرض" : "طلب";
 }
 
 async function loadPreTrade() {
@@ -5742,10 +5718,10 @@ function renderPreTrade() {
     verdictEl.className = "pt-verdict pt-idle";
     labelEl.textContent = "—";
     subEl.textContent = filled
-      ? "Entry, stop and target must be different positive prices. · يجب أن تكون أسعار الدخول والوقف والهدف موجبة ومختلفة."
-      : "Enter direction, entry, stop and target. · أدخل الاتجاه والدخول والوقف والهدف.";
-    checksEl.innerHTML = `<div class="pt-empty">Six checks appear here after you enter a trade. · تظهر هنا ستة فحوص بعد إدخال الصفقة.</div>`;
-    footEl.textContent = ptData.loading ? "Loading app gold data… · جاري تحميل بيانات الذهب" : "";
+      ? "Entry, stop and target must be different positive prices."
+      : "Enter direction, entry, stop and target.";
+    checksEl.innerHTML = `<div class="pt-empty">Six checks appear here after you enter a trade.</div>`;
+    footEl.textContent = ptData.loading ? "Loading app gold data…" : "";
     return;
   }
 
@@ -5753,47 +5729,44 @@ function renderPreTrade() {
   const dist = Math.abs(entry - stop);
   const risk = dist;
   const reward = Math.abs(target - entry);
-  const dirAr = dir === "BUY" ? "شراء" : "بيع";
   let geometryError = null;
-  let geometryErrorAr = null;
   if (dir === "BUY") {
-    if (!(stop < entry)) { geometryError = "For a BUY, the stop must be below the entry."; geometryErrorAr = "في الشراء، يجب أن يكون الوقف أقل من الدخول."; }
-    else if (!(target > entry)) { geometryError = "For a BUY, the target must be above the entry."; geometryErrorAr = "في الشراء، يجب أن يكون الهدف أعلى من الدخول."; }
+    if (!(stop < entry)) geometryError = "For a BUY, the stop must be below the entry.";
+    else if (!(target > entry)) geometryError = "For a BUY, the target must be above the entry.";
   } else {
-    if (!(stop > entry)) { geometryError = "For a SELL, the stop must be above the entry."; geometryErrorAr = "في البيع، يجب أن يكون الوقف أعلى من الدخول."; }
-    else if (!(target < entry)) { geometryError = "For a SELL, the target must be below the entry."; geometryErrorAr = "في البيع، يجب أن يكون الهدف أقل من الدخول."; }
+    if (!(stop > entry)) geometryError = "For a SELL, the stop must be above the entry.";
+    else if (!(target < entry)) geometryError = "For a SELL, the target must be below the entry.";
   }
 
   // 1. Reward to risk.
   if (geometryError) {
-    checks.push({ title: "Reward to risk", titleAr: "الربح إلى المخاطرة", status: "fail", reason: geometryError, reasonAr: geometryErrorAr });
+    checks.push({ title: "Reward to risk", status: "fail", reason: geometryError });
   } else {
     const ratio = reward / risk;
     const rtxt = ratio.toFixed(2) + ":1";
     if (ratio >= 2.5) {
-      checks.push({ title: "Reward to risk", titleAr: "الربح إلى المخاطرة", status: "pass", reason: `Reward/risk is ${rtxt}, at or above 2.5:1.`, reasonAr: `نسبة الربح إلى المخاطرة ${rtxt}، عند 2.5:1 أو أعلى.` });
+      checks.push({ title: "Reward to risk", status: "pass", reason: `Reward/risk is ${rtxt}, at or above 2.5:1.` });
     } else if (ratio >= 2) {
-      checks.push({ title: "Reward to risk", titleAr: "الربح إلى المخاطرة", status: "caution", reason: `Reward/risk is ${rtxt}, between 2:1 and 2.5:1.`, reasonAr: `نسبة الربح إلى المخاطرة ${rtxt}، بين 2:1 و2.5:1.` });
+      checks.push({ title: "Reward to risk", status: "caution", reason: `Reward/risk is ${rtxt}, between 2:1 and 2.5:1.` });
     } else {
-      checks.push({ title: "Reward to risk", titleAr: "الربح إلى المخاطرة", status: "fail", reason: `Reward/risk is ${rtxt}, below your 2:1 minimum.`, reasonAr: `نسبة الربح إلى المخاطرة ${rtxt}، أقل من الحد الأدنى 2:1.` });
+      checks.push({ title: "Reward to risk", status: "fail", reason: `Reward/risk is ${rtxt}, below your 2:1 minimum.` });
     }
   }
 
   // 2. Stop distance against both runtime floors.
   if (!(ptData.spread && ptData.spread.units > 0) || !ptData.liveSpreads || !ptData.v1Spreads) {
-    checks.push(ptNoData("Stop distance vs floors", "مسافة الوقف مقابل الحدود", "the app cost settings did not return the gold spread and stop floors.", "لم ترجع إعدادات التكلفة السبريد وحدود الوقف للذهب."));
+    checks.push(ptNoData("Stop distance vs floors", "the app cost settings did not return the gold spread and stop floors."));
   } else {
     const spread = ptData.spread.units;
     const liveFloor = ptData.liveSpreads * spread;
     const v1Floor = ptData.v1Spreads * spread;
     const floorsEn = `live rule ${ptData.liveSpreads} × spread = ${ptMoney(liveFloor)} and v1 candidate ${ptData.v1Spreads} × spread = ${ptMoney(v1Floor)}`;
-    const floorsAr = `القاعدة الحية ${ptData.liveSpreads} × السبريد = ${ptMoney(liveFloor)} ومرشح v1 ${ptData.v1Spreads} × السبريد = ${ptMoney(v1Floor)}`;
     if (dist >= v1Floor - 1e-9) {
-      checks.push({ title: "Stop distance vs floors", titleAr: "مسافة الوقف مقابل الحدود", status: "pass", reason: `Stop is ${ptMoney(dist)}, above both floors: ${floorsEn}.`, reasonAr: `الوقف ${ptMoney(dist)}، أعلى من الحدين: ${floorsAr}.` });
+      checks.push({ title: "Stop distance vs floors", status: "pass", reason: `Stop is ${ptMoney(dist)}, above both floors: ${floorsEn}.` });
     } else if (dist >= liveFloor - 1e-9) {
-      checks.push({ title: "Stop distance vs floors", titleAr: "مسافة الوقف مقابل الحدود", status: "caution", reason: `Stop is ${ptMoney(dist)}, above the live rule floor ${ptData.liveSpreads} × spread = ${ptMoney(liveFloor)} but below the v1 candidate floor ${ptData.v1Spreads} × spread = ${ptMoney(v1Floor)}.`, reasonAr: `الوقف ${ptMoney(dist)}، أعلى من حد القاعدة الحية ${ptData.liveSpreads} × السبريد = ${ptMoney(liveFloor)} لكنه أقل من حد مرشح v1 ${ptData.v1Spreads} × السبريد = ${ptMoney(v1Floor)}.` });
+      checks.push({ title: "Stop distance vs floors", status: "caution", reason: `Stop is ${ptMoney(dist)}, above the live rule floor ${ptData.liveSpreads} × spread = ${ptMoney(liveFloor)} but below the v1 candidate floor ${ptData.v1Spreads} × spread = ${ptMoney(v1Floor)}.` });
     } else {
-      checks.push({ title: "Stop distance vs floors", titleAr: "مسافة الوقف مقابل الحدود", status: "fail", reason: `Stop is ${ptMoney(dist)}, below both floors: ${floorsEn}.`, reasonAr: `الوقف ${ptMoney(dist)}، أقل من الحدين: ${floorsAr}.` });
+      checks.push({ title: "Stop distance vs floors", status: "fail", reason: `Stop is ${ptMoney(dist)}, below both floors: ${floorsEn}.` });
     }
   }
 
@@ -5802,22 +5775,22 @@ function renderPreTrade() {
   const utc = String(now.getUTCHours()).padStart(2, "0") + ":" + String(now.getUTCMinutes()).padStart(2, "0");
   const win = ptData.session;
   if (!win || !Number.isFinite(Number(win.startMinutes)) || !Number.isFinite(Number(win.endMinutes))) {
-    checks.push(ptNoData("Session window", "نافذة الجلسة", `the v1 session window was not returned; now ${utc} UTC.`, `لم تُرجع نافذة جلسة v1؛ الوقت الآن ${utc} UTC.`));
+    checks.push(ptNoData("Session window", `the v1 session window was not returned; now ${utc} UTC.`));
   } else {
     const mins = now.getUTCHours() * 60 + now.getUTCMinutes();
     const inside = mins >= Number(win.startMinutes) && (win.endExclusive === false ? mins <= Number(win.endMinutes) : mins < Number(win.endMinutes));
     const range = `${win.startUtc || ""}–${win.endUtc || ""} UTC`;
     if (inside) {
-      checks.push({ title: "Session window", titleAr: "نافذة الجلسة", status: "pass", reason: `Now ${utc} UTC. Inside the v1 candidate session ${range}.`, reasonAr: `الوقت الآن ${utc} UTC. داخل نافذة مرشح v1 ${range}.` });
+      checks.push({ title: "Session window", status: "pass", reason: `Now ${utc} UTC. Inside the v1 candidate session ${range}.` });
     } else {
-      checks.push({ title: "Session window", titleAr: "نافذة الجلسة", status: "caution", reason: `Now ${utc} UTC. Outside the v1 candidate session ${range}.`, reasonAr: `الوقت الآن ${utc} UTC. خارج نافذة مرشح v1 ${range}.` });
+      checks.push({ title: "Session window", status: "caution", reason: `Now ${utc} UTC. Outside the v1 candidate session ${range}.` });
     }
   }
 
   // 4. Zone proximity using the app's watched gold zones.
   const zones = (ptData.zones || []).filter(z => z && Number.isFinite(Number(z.low)) && Number.isFinite(Number(z.high)));
   if (!zones.length) {
-    checks.push(ptNoData("Zone proximity", "القرب من المنطقة", "no watched XAUUSD zone came back from the app.", "لم تصل أي منطقة XAUUSD مراقبة من التطبيق."));
+    checks.push(ptNoData("Zone proximity", "no watched XAUUSD zone came back from the app."));
   } else {
     let best = null;
     let bestGap = Infinity;
@@ -5831,10 +5804,8 @@ function renderPreTrade() {
     const high = Number(best.high);
     const alert = Number(best.alertDistance) > 0 ? Number(best.alertDistance) : entry * 0.001;
     const zType = ptZoneType(best.type);
-    const zTypeAr = ptZoneTypeAr(best.type);
     const rangeTxt = `${low.toFixed(2)}–${high.toFixed(2)}`;
     const behindType = dir === "BUY" ? "demand" : "supply";
-    const behindTypeAr = dir === "BUY" ? "طلب" : "عرض";
     const behind = zones.some(z => {
       const lo = Number(z.low);
       const hi = Number(z.high);
@@ -5842,15 +5813,15 @@ function renderPreTrade() {
       return dir === "BUY" ? hi <= entry + 1e-9 : lo >= entry - 1e-9;
     });
     if (bestGap <= 1e-9) {
-      checks.push({ title: "Zone proximity", titleAr: "القرب من المنطقة", status: "pass", reason: `Entry is inside the ${zType} zone ${rangeTxt}.`, reasonAr: `الدخول داخل منطقة ${zTypeAr} ${rangeTxt}.` });
+      checks.push({ title: "Zone proximity", status: "pass", reason: `Entry is inside the ${zType} zone ${rangeTxt}.` });
     } else if (bestGap <= alert + 1e-9) {
-      checks.push({ title: "Zone proximity", titleAr: "القرب من المنطقة", status: "pass", reason: `Entry is ${ptMoney(bestGap)} from the ${zType} zone ${rangeTxt}, close and inside the app alert distance ${ptMoney(alert)}.`, reasonAr: `الدخول يبعد ${ptMoney(bestGap)} عن منطقة ${zTypeAr} ${rangeTxt}، قريب وداخل مسافة تنبيه التطبيق ${ptMoney(alert)}.` });
+      checks.push({ title: "Zone proximity", status: "pass", reason: `Entry is ${ptMoney(bestGap)} from the ${zType} zone ${rangeTxt}, close and inside the app alert distance ${ptMoney(alert)}.` });
     } else if (bestGap <= alert * 3 + 1e-9) {
-      checks.push({ title: "Zone proximity", titleAr: "القرب من المنطقة", status: "caution", reason: `Entry is ${ptMoney(bestGap)} from the nearest ${zType} zone ${rangeTxt}, near and within 3× the app alert distance ${ptMoney(alert)}.`, reasonAr: `الدخول يبعد ${ptMoney(bestGap)} عن أقرب منطقة ${zTypeAr} ${rangeTxt}، قريب وضمن 3 أضعاف مسافة تنبيه التطبيق ${ptMoney(alert)}.` });
+      checks.push({ title: "Zone proximity", status: "caution", reason: `Entry is ${ptMoney(bestGap)} from the nearest ${zType} zone ${rangeTxt}, near and within 3× the app alert distance ${ptMoney(alert)}.` });
     } else if (behind) {
-      checks.push({ title: "Zone proximity", titleAr: "القرب من المنطقة", status: "caution", reason: `Entry is ${ptMoney(bestGap)} from the nearest zone ${rangeTxt}, but a ${behindType} zone is behind the trade.`, reasonAr: `الدخول يبعد ${ptMoney(bestGap)} عن أقرب منطقة ${rangeTxt}، لكن توجد منطقة ${behindTypeAr} خلف الصفقة.` });
+      checks.push({ title: "Zone proximity", status: "caution", reason: `Entry is ${ptMoney(bestGap)} from the nearest zone ${rangeTxt}, but a ${behindType} zone is behind the trade.` });
     } else {
-      checks.push({ title: "Zone proximity", titleAr: "القرب من المنطقة", status: "fail", reason: `Entry is ${ptMoney(bestGap)} from the nearest zone ${rangeTxt} and no ${behindType} zone is behind it.`, reasonAr: `الدخول يبعد ${ptMoney(bestGap)} عن أقرب منطقة ${rangeTxt} ولا توجد منطقة ${behindTypeAr} خلفه.` });
+      checks.push({ title: "Zone proximity", status: "fail", reason: `Entry is ${ptMoney(bestGap)} from the nearest zone ${rangeTxt} and no ${behindType} zone is behind it.` });
     }
   }
 
@@ -5860,38 +5831,37 @@ function renderPreTrade() {
   const completed = daily.filter(b => Number(b.t) < dayStart);
   const adrBars = completed.slice(-PT_ADR_DAYS);
   if (adrBars.length < PT_ADR_MIN_DAYS) {
-    checks.push(ptNoData("Day's range", "نطاق اليوم", "gold daily candles were not returned for the average daily range.", "لم ترجع شموع الذهب اليومية لحساب متوسط النطاق اليومي."));
+    checks.push(ptNoData("Day's range", "gold daily candles were not returned for the average daily range."));
   } else {
     const adr = adrBars.reduce((a, b) => a + (Number(b.h) - Number(b.l)), 0) / adrBars.length;
     const targetDist = Math.abs(target - entry);
     if (targetDist > adr) {
-      checks.push({ title: "Day's range", titleAr: "نطاق اليوم", status: "caution", reason: `Target is ${ptMoney(targetDist)} away, more than the ${adrBars.length}-day average daily range ${ptMoney(adr)}.`, reasonAr: `الهدف يبعد ${ptMoney(targetDist)}، أكثر من متوسط النطاق اليومي خلال ${adrBars.length} يوماً ${ptMoney(adr)}.` });
+      checks.push({ title: "Day's range", status: "caution", reason: `Target is ${ptMoney(targetDist)} away, more than the ${adrBars.length}-day average daily range ${ptMoney(adr)}.` });
     } else {
-      checks.push({ title: "Day's range", titleAr: "نطاق اليوم", status: "pass", reason: `Target is ${ptMoney(targetDist)} away, inside the ${adrBars.length}-day average daily range ${ptMoney(adr)}.`, reasonAr: `الهدف يبعد ${ptMoney(targetDist)}، داخل متوسط النطاق اليومي خلال ${adrBars.length} يوماً ${ptMoney(adr)}.` });
+      checks.push({ title: "Day's range", status: "pass", reason: `Target is ${ptMoney(targetDist)} away, inside the ${adrBars.length}-day average daily range ${ptMoney(adr)}.` });
     }
   }
 
   // 6. Momentum from recent app gold candles.
   const bars = (ptData.intraday || []).filter(b => b && Number.isFinite(Number(b.c)));
   if (bars.length < 6) {
-    checks.push(ptNoData("Momentum", "الزخم", "recent gold candles were not returned by the app.", "لم ترجع شموع الذهب الأخيرة من التطبيق."));
+    checks.push(ptNoData("Momentum", "recent gold candles were not returned by the app."));
   } else {
     const look = Math.min(PT_LOOKBACK_BARS, bars.length - 1);
     const from = Number(bars[bars.length - 1 - look].c);
     const last = Number(bars[bars.length - 1].c);
     const change = last - from;
     if (!Number.isFinite(change) || Math.abs(change) < 1e-9) {
-      checks.push({ title: "Momentum", titleAr: "الزخم", status: "caution", reason: `Recent 15m candles are flat over the last ${look} bars; no clear trend.`, reasonAr: `شموع 15 دقيقة الأخيرة ثابتة خلال ${look} شمعة؛ لا يوجد اتجاه واضح.` });
+      checks.push({ title: "Momentum", status: "caution", reason: `Recent 15m candles are flat over the last ${look} bars; no clear trend.` });
     } else {
       const up = change > 0;
       const withTrend = (dir === "BUY" && up) || (dir === "SELL" && !up);
       const pct = from ? Math.abs((change / from) * 100) : 0;
       const moveEn = `Last ${look} × 15m candles moved ${up ? "up" : "down"} ${ptMoney(Math.abs(change))} (${pct.toFixed(2)}%).`;
-      const moveAr = `آخر ${look} شمعة 15 دقيقة تحركت ${up ? "لأعلى" : "لأسفل"} بمقدار ${ptMoney(Math.abs(change))} (${pct.toFixed(2)}%).`;
       if (withTrend) {
-        checks.push({ title: "Momentum", titleAr: "الزخم", status: "pass", reason: `${moveEn} A ${dir} is with the trend.`, reasonAr: `${moveAr} ${dirAr} مع الاتجاه.` });
+        checks.push({ title: "Momentum", status: "pass", reason: `${moveEn} A ${dir} is with the trend.` });
       } else {
-        checks.push({ title: "Momentum", titleAr: "الزخم", status: "fail", reason: `${moveEn} A ${dir} is against the trend.`, reasonAr: `${moveAr} ${dirAr} ضد الاتجاه.` });
+        checks.push({ title: "Momentum", status: "fail", reason: `${moveEn} A ${dir} is against the trend.` });
       }
     }
   }
@@ -5903,13 +5873,12 @@ function renderPreTrade() {
   else if (counts.caution > 0) verdict = "CAUTION";
   else if (counts.pass > 0) verdict = "TAKE";
   verdictEl.className = "pt-verdict " + (verdict === "TAKE" ? "pt-take" : verdict === "SKIP" ? "pt-skip" : "pt-caution");
-  labelEl.textContent = verdict === "TAKE" ? "TAKE · نفّذ" : verdict === "SKIP" ? "SKIP · تجاوز" : "CAUTION · انتبه";
+  labelEl.textContent = verdict === "TAKE" ? "TAKE" : verdict === "SKIP" ? "SKIP" : "CAUTION";
   const countEn = `${counts.pass} pass · ${counts.caution} caution · ${counts.fail} fail · ${counts.nodata} no data`;
-  const countAr = `${counts.pass} ناجح · ${counts.caution} انتبه · ${counts.fail} فشل · ${counts.nodata} لا بيانات`;
-  subEl.textContent = `${countEn} · ${countAr}`;
+  subEl.textContent = countEn;
   checksEl.innerHTML = checks.map(ptRow).join("");
-  if (ptData.loading) footEl.textContent = "Loading app gold data… · جاري تحميل بيانات الذهب";
-  else if (counts.nodata > 0) footEl.textContent = "Some data is missing. Lines marked no data did not count against the verdict. · بعض البيانات ناقصة. البنود التي لا توجد لها بيانات لم تُحسب ضد القرار.";
+  if (ptData.loading) footEl.textContent = "Loading app gold data…";
+  else if (counts.nodata > 0) footEl.textContent = "Some data is missing. Lines marked no data did not count against the verdict.";
   else footEl.textContent = "";
 }
 

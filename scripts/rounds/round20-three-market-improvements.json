@@ -1,0 +1,159 @@
+{
+  "round": "Round 20 — one-change-at-a-time improvements on XAUUSD, NASDAQ and BTCUSD (15m live rule)",
+  "note": "Pre-registered before any test runs. Old data only: XAUUSD uses the 16-year 15m file research/gold-long/xauusd-15m.json; NASDAQ and BTCUSD use the cached old 60-day 15m series, because longer old 15m series for those markets do not exist in the repo. Cost profile: Exness Standard only (XAUUSD spread 0.22, slippage 0.055; BTCUSD spread 6.4, slippage 1.6; NASDAQ uses the app cost model for that profile until an Exness NASDAQ spread is published in the repo). Base is the current live 15m zone rule with the 4x spread stop floor and targetR 1. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Stop-floor versions reuse the two pre-registered versions from Round 19 (8 and 12 spreads); no new stop-floor version is added. Time-window versions for NASDAQ/BTC reuse the two windows from Round L (07-21 UTC and 12-17 UTC). XAUUSD time windows already had two versions in Round L, so no new XAUUSD time-window version is added here. Target size tests 1.5R and 2R against the live 1R. Trailing exit removes the fixed target and lets the existing stop ladder trail. The reopen-hour filter reuses the already-open skip-22-UTC test.",
+  "profiles": ["exness-standard"],
+  "ideas": [
+    {
+      "id": "stop-floor-xauusd",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": ["XAUUSD"],
+      "dataFile": "research/gold-long/xauusd-15m.json",
+      "hypothesis": "Raise the minimum stop floor from 4x spread to 8x (v1) and 12x (v2). Same versions as Round 19; setups with a thinner stop are skipped, nothing else changes.",
+      "versions": {
+        "v1": { "liveRule": true, "minStopSpreads": 8, "targetR": 1 },
+        "v2": { "liveRule": true, "minStopSpreads": 12, "targetR": 1 }
+      }
+    },
+    {
+      "id": "stop-floor-nasdaq",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": ["NASDAQ"],
+      "hypothesis": "Raise the minimum stop floor from 4x spread to 8x (v1) and 12x (v2). Same versions as Round 19; setups with a thinner stop are skipped, nothing else changes.",
+      "versions": {
+        "v1": { "liveRule": true, "minStopSpreads": 8, "targetR": 1 },
+        "v2": { "liveRule": true, "minStopSpreads": 12, "targetR": 1 }
+      }
+    },
+    {
+      "id": "stop-floor-btcusd",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": ["BTCUSD"],
+      "hypothesis": "Raise the minimum stop floor from 4x spread to 8x (v1) and 12x (v2). Same versions as Round 19; setups with a thinner stop are skipped, nothing else changes.",
+      "versions": {
+        "v1": { "liveRule": true, "minStopSpreads": 8, "targetR": 1 },
+        "v2": { "liveRule": true, "minStopSpreads": 12, "targetR": 1 }
+      }
+    },
+    {
+      "id": "target-size-xauusd",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": ["XAUUSD"],
+      "dataFile": "research/gold-long/xauusd-15m.json",
+      "hypothesis": "Change only the target multiple from live 1R to 1.5R (v1) and 2R (v2); stop, limit entry, 7-day hold and live filters stay the same.",
+      "versions": {
+        "v1": { "liveRule": false, "limitEntry": true, "limitDepth": 0, "wideStopAtr": 1.5, "maxHoldHours": 168, "targetR": 1.5 },
+        "v2": { "liveRule": false, "limitEntry": true, "limitDepth": 0, "wideStopAtr": 1.5, "maxHoldHours": 168, "targetR": 2 }
+      }
+    },
+    {
+      "id": "target-size-nasdaq",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": ["NASDAQ"],
+      "hypothesis": "Change only the target multiple from live 1R to 1.5R (v1) and 2R (v2); stop, limit entry, 7-day hold and live filters stay the same.",
+      "versions": {
+        "v1": { "liveRule": false, "limitEntry": true, "limitDepth": 0, "wideStopAtr": 1.5, "maxHoldHours": 168, "targetR": 1.5 },
+        "v2": { "liveRule": false, "limitEntry": true, "limitDepth": 0, "wideStopAtr": 1.5, "maxHoldHours": 168, "targetR": 2 }
+      }
+    },
+    {
+      "id": "target-size-btcusd",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": ["BTCUSD"],
+      "hypothesis": "Change only the target multiple from live 1R to 1.5R (v1) and 2R (v2); stop, limit entry, 7-day hold and live filters stay the same.",
+      "versions": {
+        "v1": { "liveRule": false, "limitEntry": true, "limitDepth": 0, "wideStopAtr": 1.5, "maxHoldHours": 168, "targetR": 1.5 },
+        "v2": { "liveRule": false, "limitEntry": true, "limitDepth": 0, "wideStopAtr": 1.5, "maxHoldHours": 168, "targetR": 2 }
+      }
+    },
+    {
+      "id": "trailing-exit-xauusd",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": ["XAUUSD"],
+      "dataFile": "research/gold-long/xauusd-15m.json",
+      "hypothesis": "Remove the fixed 1R target and let the existing stop ladder break even at +1R and trail above +1.5R; exit at stop or 7-day hold.",
+      "versions": {
+        "v1": { "liveRule": false, "limitEntry": true, "limitDepth": 0, "wideStopAtr": 1.5, "maxHoldHours": 168, "targetR": 1000 }
+      }
+    },
+    {
+      "id": "trailing-exit-nasdaq",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": ["NASDAQ"],
+      "hypothesis": "Remove the fixed 1R target and let the existing stop ladder break even at +1R and trail above +1.5R; exit at stop or 7-day hold.",
+      "versions": {
+        "v1": { "liveRule": false, "limitEntry": true, "limitDepth": 0, "wideStopAtr": 1.5, "maxHoldHours": 168, "targetR": 1000 }
+      }
+    },
+    {
+      "id": "trailing-exit-btcusd",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": ["BTCUSD"],
+      "hypothesis": "Remove the fixed 1R target and let the existing stop ladder break even at +1R and trail above +1.5R; exit at stop or 7-day hold.",
+      "versions": {
+        "v1": { "liveRule": false, "limitEntry": true, "limitDepth": 0, "wideStopAtr": 1.5, "maxHoldHours": 168, "targetR": 1000 }
+      }
+    },
+    {
+      "id": "trading-hours-nasdaq",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": ["NASDAQ"],
+      "hypothesis": "Keep only entries in 07:00-21:00 UTC (v1) or 12:00-17:00 UTC (v2). Same windows as Round L; everything else stays the live rule.",
+      "versions": {
+        "v1": { "liveRule": true, "hours": [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] },
+        "v2": { "liveRule": true, "hours": [12, 13, 14, 15, 16] }
+      }
+    },
+    {
+      "id": "trading-hours-btcusd",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": ["BTCUSD"],
+      "hypothesis": "Keep only entries in 07:00-21:00 UTC (v1) or 12:00-17:00 UTC (v2). Same windows as Round L; everything else stays the live rule.",
+      "versions": {
+        "v1": { "liveRule": true, "hours": [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] },
+        "v2": { "liveRule": true, "hours": [12, 13, 14, 15, 16] }
+      }
+    },
+    {
+      "id": "reopen-hour-xauusd",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": ["XAUUSD"],
+      "dataFile": "research/gold-long/xauusd-15m.json",
+      "hypothesis": "Block new entries in the first hour after the daily reopen (skip 22 UTC). Same already-open test as Round 13; everything else stays the live rule.",
+      "versions": {
+        "v1": { "liveRule": true, "skipHours": [22] }
+      }
+    },
+    {
+      "id": "reopen-hour-nasdaq",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": ["NASDAQ"],
+      "hypothesis": "Block new entries in the first hour after the daily reopen (skip 22 UTC). Same already-open test as Round 13; everything else stays the live rule.",
+      "versions": {
+        "v1": { "liveRule": true, "skipHours": [22] }
+      }
+    },
+    {
+      "id": "reopen-hour-btcusd",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "symbols": ["BTCUSD"],
+      "hypothesis": "Block new entries in the first hour after the daily reopen (skip 22 UTC). Same already-open test as Round 13; everything else stays the live rule.",
+      "versions": {
+        "v1": { "liveRule": true, "skipHours": [22] }
+      }
+    }
+  ]
+}

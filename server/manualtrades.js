@@ -196,8 +196,8 @@ function normaliseSymbol(v) {
 
 function normaliseDirection(v, raw) {
   const s = String(v == null ? "" : v).trim().toLowerCase();
-  if (s === "buy" || s === "long" || s.includes("شراء")) return "BUY";
-  if (s === "sell" || s === "short" || s.includes("بيع")) return "SELL";
+  if (s === "buy" || s === "long") return "BUY";
+  if (s === "sell" || s === "short") return "SELL";
   // Some MT5 history views only show the deal type on the row.
   const type = String((raw && raw.type) || "").toLowerCase();
   if (type.includes("buy")) return "BUY";
@@ -258,7 +258,7 @@ const VISION_PROMPT =
   "Return a JSON object of this shape:\n" +
   '{"trades":[{"date":"2026-12-18 14:35","symbol":"XAUUSD","direction":"BUY","entry":2650.50,"exit":2655.10,"size":0.10,"profit":46.00}]}\n' +
   "Rules:\n" +
-  "- direction is BUY or SELL (translate Arabic شراء/بيع if needed).\n" +
+  "- direction is BUY or SELL.\n" +
   "- entry, exit, size and profit are numbers without currency symbols or thousands separators.\n" +
   "- profit keeps its sign (negative for a loss).\n" +
   "- date is YYYY-MM-DD or YYYY-MM-DD HH:MM (no timezone conversion).\n" +
@@ -414,7 +414,6 @@ function saveTrades(rawTrades) {
       book: "manual",
       source: "screenshot",
       label: "Manual import",
-      labelAr: "استيراد يدوي",
       date: trade.date,
       symbol: trade.symbol,
       direction: trade.direction,
