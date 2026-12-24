@@ -136,11 +136,12 @@ function liveRuleState(symbol) {
     limitEntry: LIVE_RULE.limitEntry,
     limitDepth: LIVE_RULE.limitDepth,
     wideStopAtr: LIVE_RULE.wideStopAtr,
-    targetR: LIVE_RULE.targetR,
+    targetR: Number(rule.targetR),
     holdHours: LIVE_RULE.holdHours,
   };
   if (Number(rule.minStopSpreads) > 0) out.minStopSpreads = Number(rule.minStopSpreads);
   if (rule.entryWindowUtc) out.entryWindowUtc = rule.entryWindowUtc;
+  if (Number(rule.targetAtr) > 0) out.targetAtr = Number(rule.targetAtr);
   return out;
 }
 
@@ -1390,6 +1391,7 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
     rules.wideStopAtr = LIVE_RULE.wideStopAtr;
     rules.targetR = LIVE_RULE.targetR;
     rules.holdHours = LIVE_RULE.holdHours;
+    if (Number(opts.targetAtr) > 0) rules.targetAtr = Number(opts.targetAtr);
   }
   // Entry-hour variants are research only: the live watcher enters whenever the
   // setup fires, at whatever hour that is. A filter here is a hypothesis about
@@ -1924,6 +1926,7 @@ async function runFor(symbol, candleSymbol, timeframe = timeframes.entry()) {
     const opts = { liveRule: true };
     if (Number(rule.minStopSpreads) > 0) opts.minStopSpreads = Number(rule.minStopSpreads);
     if (Array.isArray(rule.hours) && rule.hours.length) opts.hours = [...rule.hours];
+    if (Number(rule.targetAtr) > 0) opts.targetAtr = Number(rule.targetAtr);
     const result = await evaluateMarket(symbol, candleSymbol, timeframe, opts);
     // Store the exact per-market live rule in the verdict evidence so it can
     // only be reused while the same market rule is active.

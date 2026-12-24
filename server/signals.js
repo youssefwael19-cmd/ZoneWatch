@@ -397,9 +397,15 @@ function evaluateLiveSignal(args) {
     : zone.high + atr * rule.wideStopAtr;
   const risk = Math.abs(limitPrice - stop);
   if (!(risk > 0)) return null;
-  const target = side === "BUY"
-    ? limitPrice + risk * rule.targetR
-    : limitPrice - risk * rule.targetR;
+  // A per-market volatility target replaces the fixed R target. The live gold
+  // rule (Round 21 v1) takes profit at 2.0× ATR(14) from the limit fill while
+  // keeping the stop, floor and entry window unchanged.
+  const targetAtr = Number(rule.targetAtr);
+  const useTargetAtr = Number.isFinite(targetAtr) && targetAtr > 0;
+  const target = useTargetAtr
+    ? (side === "BUY" ? limitPrice + atr * targetAtr : limitPrice - atr * targetAtr)
+    : (side === "BUY" ? limitPrice + risk * rule.targetR : limitPrice - risk * rule.targetR);
+  const rewardR = Number((Math.abs(target - limitPrice) / risk).toFixed(3));
 
   const decimals = Number(args.decimals ?? 2);
   const round = (value) => Number(value.toFixed(decimals));
@@ -413,7 +419,8 @@ function evaluateLiveSignal(args) {
     tp1: round(target),
     tp2: round(side === "BUY" ? limitPrice + risk * 2 : limitPrice - risk * 2),
     expiresAt,
-    riskReward: rule.targetR,
+    riskReward: rewardR,
+    targetAtr: useTargetAtr ? targetAtr : null,
     pendingLimit: true,
     limitEntry: true,
     limitPrice: round(limitPrice),

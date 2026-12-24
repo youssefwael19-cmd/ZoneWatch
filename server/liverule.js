@@ -23,14 +23,18 @@ const LIVE_RULE = {
  * Per-market live-rule changes that passed the unchanged lab gate on old data.
  *
  * XAUUSD: stop floor 24× spread (Round C v2: 327 trades, +0.152R net, t 2.77,
- * 3/3 blocks) and entries only 07:00–21:00 UTC (Round L v1: 276 trades,
- * +0.190R net, t 3.19, 3/3 blocks). NASDAQ and BTCUSD keep the base rule.
+ * 3/3 blocks), entries only 07:00–21:00 UTC (Round L v1: 276 trades,
+ * +0.190R net, t 3.19, 3/3 blocks), and the v1 volatility-scaled target at
+ * 2.0× ATR(14) from the limit fill instead of fixed 1R (Round 21 v1: 275
+ * trades, +0.168R net, t 2.57, 3/3 blocks). NASDAQ and BTCUSD keep the base
+ * rule.
  */
 const MARKET_RULES = {
   XAUUSD: {
     minStopSpreads: 24,
     hours: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
     entryWindowUtc: "07:00-21:00",
+    targetAtr: 2,
   },
 };
 
@@ -43,9 +47,10 @@ function liveRuleFor(symbol) {
 /**
  * Temporary demo-trading window approved by Youssef on 23 December 2026.
  *
- * Demo auto-trading runs the current live rule (4 × spread minimum stop and
- * targetR 1) on the three app markets until the end of 9 January 2027 UTC.
- * Orders go to the Exness MT5 demo account through TickerAll (direct mode,
+ * Demo auto-trading runs the current live rule (base: 4 × spread minimum stop
+ * and targetR 1; XAUUSD keeps its 24× floor, 07:00–21:00 UTC window and
+ * 2.0× ATR(14) target) on the three app markets until the end of 9 January 2027
+ * UTC. Orders go to the Exness MT5 demo account through TickerAll (direct mode,
  * demo only). It is a fixed date window in code, not a saved setting: after
  * the window the normal settings and gates apply again. Daily limits are not
  * changed.
@@ -59,7 +64,7 @@ const DEMO_WINDOW = {
   minStopSpreads: 4,
   targetR: 1,
   marketRules: {
-    XAUUSD: { minStopSpreads: 24, entryWindowUtc: "07:00-21:00" },
+    XAUUSD: { minStopSpreads: 24, entryWindowUtc: "07:00-21:00", targetAtr: 2 },
   },
   mode: "direct",
   broker: "tickerall",
