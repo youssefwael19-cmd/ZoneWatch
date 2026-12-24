@@ -1329,7 +1329,7 @@ async function buildSnapshot() {
       return {
         blocked: false,
         condition: null,
-        reason: "demo window: paper trading on the current live rule until 9 January 2027",
+        reason: "demo window: Exness demo via TickerAll on the current live rule until 9 January 2027",
         demo: true,
       };
     }

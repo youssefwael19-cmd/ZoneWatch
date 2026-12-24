@@ -22,10 +22,12 @@ const LIVE_RULE = {
 /**
  * Temporary demo-trading window approved by Youssef on 23 December 2026.
  *
- * Paper auto-trading runs the current live rule (4 × spread minimum stop and
+ * Demo auto-trading runs the current live rule (4 × spread minimum stop and
  * targetR 1) on the three app markets until the end of 9 January 2027 UTC.
- * It is a fixed date window in code, not a saved setting: after the window the
- * normal settings and gates apply again. Daily limits are not changed.
+ * Orders go to the Exness MT5 demo account through TickerAll (direct mode,
+ * demo only). It is a fixed date window in code, not a saved setting: after
+ * the window the normal settings and gates apply again. Daily limits are not
+ * changed.
  */
 const DEMO_WINDOW = {
   id: "demo-live-rule-until-2027-01-09",
@@ -35,7 +37,8 @@ const DEMO_WINDOW = {
   markets: ["XAUUSD", "NASDAQ", "BTCUSD"],
   minStopSpreads: 4,
   targetR: 1,
-  mode: "paper",
+  mode: "direct",
+  broker: "tickerall",
 };
 
 function demoWindow(now = Date.now()) {

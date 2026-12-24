@@ -3734,7 +3734,7 @@ async function loadHero() {
         const dw = money.account.demoWindow;
         pauseNotice.style.display = "";
         pauseNotice.innerHTML =
-          '<strong style="font-size:13px;color:#7ff0cf">Demo trading is on · paper · current live rule until 9 January 2027</strong>' +
+          '<strong style="font-size:13px;color:#7ff0cf">Demo trading is on · Exness demo via TickerAll · current live rule until 9 January 2027</strong>' +
           `<div class="hint">4× spread minimum stop and targetR 1 on XAUUSD, Nasdaq and Bitcoin. Daily limits are unchanged. ${Math.ceil((dw.minutesLeft || 0) / 60)} hours left in the window.</div>`;
       } else if (paused.length) {
         pauseNotice.style.display = "";
@@ -3797,7 +3797,7 @@ async function loadMoney() {
     const a = d.account || {};
     const s = d.shadow || {};
     const meta = document.getElementById("moneyMeta");
-    if (meta) meta.textContent = a.enabled ? `auto-trading on · ${a.mode}${a.demoWindow && a.demoWindow.active ? " · demo live rule until 9 Jan" : ""}` : "auto-trading off";
+    if (meta) meta.textContent = a.enabled ? `auto-trading on · ${a.mode}${a.demoWindow && a.demoWindow.active ? " · Exness demo until 9 Jan" : ""}` : "auto-trading off";
     const row = (label, o, note) => {
       const tone = (o.dayRealized || 0) < 0 ? "#ff9a9a" : "#7ff0cf";
       const record = o.dayClosed ? ` · today ${o.dayWins}W/${o.dayLosses}L` : "";
@@ -3872,7 +3872,7 @@ async function loadExec() {
       <div style="color:${tone};font-weight:600;margin-bottom:6px">
         ${d.killSwitch ? "STOPPED — " + (d.killReason || "by hand") : d.enabled ? `running in ${d.mode} mode` : "switched off"}
       </div>
-      ${d.demoWindow && d.demoWindow.active ? `<div class="hint" style="margin-bottom:6px;color:#7ff0cf">Demo window active: paper trading on the current live rule (4× spread floor, targetR 1) until 9 January 2027. Daily limits are unchanged.</div>` : ""}
+      ${d.demoWindow && d.demoWindow.active ? `<div class="hint" style="margin-bottom:6px;color:#7ff0cf">Demo window active: Exness demo orders via TickerAll on the current live rule (4× spread floor, targetR 1) until 9 January 2027. Daily limits are unchanged.</div>` : ""}
       <div>Equity <strong>${d.equity == null ? "—" : "$" + d.equity.toFixed(2)}</strong> ·
         closed today <strong style="color:${d.dayRealized < 0 ? "#ff9a9a" : "#7ff0cf"}">${d.dayRealized > 0 ? "+" : ""}$${d.dayRealized.toFixed(2)}</strong>
         (${d.dayRealizedPct}%) · ${d.openCount} open · ${d.closedCount} closed</div>

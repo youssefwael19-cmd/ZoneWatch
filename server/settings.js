@@ -839,11 +839,20 @@ function getExecConfig() {
       spreads: { ...(exec.costs && exec.costs.spreads) },
     },
   };
-  // Approved temporary demo window: paper trading runs the current live rule
-  // until 9 January 2027. Daily limits and every other saved value are kept.
+  // Approved temporary demo window: demo trading runs the current live rule
+  // until 9 January 2027. Orders go to the Exness demo account through
+  // TickerAll in direct mode (demo only). Daily limits and every other saved
+  // value are kept.
   if (demo.active) {
     config.enabled = true;
-    config.mode = "paper";
+    config.mode = demo.mode === "direct" ? "direct" : "paper";
+    if (config.mode === "direct") {
+      config.direct = {
+        ...config.direct,
+        provider: demo.broker || "tickerall",
+        environment: "practice",
+      };
+    }
   }
   config.demoWindow = demo;
   return config;
