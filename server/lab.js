@@ -468,20 +468,21 @@ function readLab() {
   try {
     const parsed = readLabRaw();
     if (!parsed) return { results: {}, research: {}, updatedAt: null };
-    if (parsed.rulesVersion !== LAB_RULES_VERSION) {
-      return { results: {}, research: {}, updatedAt: parsed.updatedAt || null };
-    }
+    const versionMatches = parsed.rulesVersion === LAB_RULES_VERSION;
 
     const plan = timeframes.plan(timeframes.entry());
     const results = {};
     for (const [symbol, r] of Object.entries(parsed.results || {})) {
       // Old FX verdicts are kept as read-only historical rows. They cannot be
       // re-verified after the FX definitions left the app, and they never feed
-      // the live gate, which only reads the three app markets.
-      if (r && r.historical === true && !marketscope.isAppMarket(symbol)) {
-        results[symbol] = r;
+      // the live gate, which only reads the three app markets. They stay read
+      // even if the top-level rules version moved on, because later app lab
+      // runs must not hide restored history.
+      if (isHistoricalLabRow(symbol, r)) {
+        results[symbol] = { ...r, historical: true, readOnly: true };
         continue;
       }
+      if (!versionMatches) continue;
       const range = r && r.evidence && r.evidence.entry ? r.evidence.entry.range : null;
       const expected =
         range === plan.labRange || range === plan.fallbackRange
@@ -493,17 +494,19 @@ function readLab() {
     }
 
     const research = {};
-    for (const [key, r] of Object.entries(parsed.research || {})) {
-      const symbol = r && r.symbol;
-      const range = r && r.evidence && r.evidence.entry ? r.evidence.entry.range : null;
-      const expected =
-        key === researchKey(ORB_SYMBOL) &&
-        symbol === ORB_SYMBOL &&
-        ORB_RANGES.includes(range)
-          ? researchEvidenceFor(range)
-          : null;
-      if (r && sameResearchEvidence(r.evidence, expected)) {
-        research[key] = r;
+    if (versionMatches) {
+      for (const [key, r] of Object.entries(parsed.research || {})) {
+        const symbol = r && r.symbol;
+        const range = r && r.evidence && r.evidence.entry ? r.evidence.entry.range : null;
+        const expected =
+          key === researchKey(ORB_SYMBOL) &&
+          symbol === ORB_SYMBOL &&
+          ORB_RANGES.includes(range)
+            ? researchEvidenceFor(range)
+            : null;
+        if (r && sameResearchEvidence(r.evidence, expected)) {
+          research[key] = r;
+        }
       }
     }
     return { results, research, updatedAt: parsed.updatedAt || null };
@@ -512,8 +515,43 @@ function readLab() {
   }
 }
 
+/**
+ * Restored FX verdicts are read-only history. They have no evidence record
+ * this build can rebuild, so they are kept by symbol, never re-measured and
+ * never sent to the live gate.
+ */
+function isHistoricalLabRow(symbol, row) {
+  return Boolean(row) && typeof row === "object" && !marketscope.isAppMarket(symbol);
+}
+
+function historicalLabRows(raw) {
+  const out = {};
+  for (const [symbol, row] of Object.entries((raw && raw.results) || {})) {
+    if (!isHistoricalLabRow(symbol, row)) continue;
+    out[symbol] = { ...row, historical: true, readOnly: true };
+  }
+  return out;
+}
+
+/**
+ * Build the lab document for a write without letting a rule-version change or
+ * a new app verdict delete the read-only historical FX rows.
+ */
+function labForWrite(raw) {
+  const keepRaw = raw && raw.rulesVersion === LAB_RULES_VERSION;
+  const lab = keepRaw ? { ...raw } : { updatedAt: (raw && raw.updatedAt) || null };
+  const rawResults = keepRaw && raw.results && typeof raw.results === "object" ? raw.results : {};
+  lab.results = { ...rawResults, ...historicalLabRows(raw), ...historicalLabRows(lab) };
+  if (!lab.research || typeof lab.research !== "object") lab.research = {};
+  return lab;
+}
+
 function writeLab(lab) {
   try {
+    // Even a caller that built its own document cannot drop rows the file
+    // already holds as read-only history.
+    const rawHistorical = historicalLabRows(readLabRaw());
+    lab.results = { ...rawHistorical, ...(lab.results || {}), ...historicalLabRows(lab) };
     lab.rulesVersion = LAB_RULES_VERSION;
     lab.timeframe = timeframes.entry();
     lab.rules = liveRuleState();
@@ -1935,11 +1973,7 @@ async function runFor(symbol, candleSymbol, timeframe = timeframes.entry()) {
     if (result.evidence) result.evidence.rules = liveRules;
     // Preserve raw results, including read-only FX history, so one market's
     // run cannot delete rows this build no longer measures.
-    let lab = readLabRaw();
-    if (!lab || lab.rulesVersion !== LAB_RULES_VERSION) {
-      lab = { results: {}, updatedAt: null };
-    }
-    if (!lab.results || typeof lab.results !== "object") lab.results = {};
+    const lab = labForWrite(readLabRaw());
     lab.results[symbol] = result;
     lab.updatedAt = new Date().toISOString();
     writeLab(lab);
@@ -1967,13 +2001,9 @@ async function runOrbFor(candleSymbol) {
     // A research run must not delete live verdicts just because this process
     // has not fetched their series yet. Preserve the raw live bucket and let
     // readLab() decide what is usable at read time. An older rules version is
-    // different: those verdicts belong to a rule this build no longer runs.
-    let lab = readLabRaw();
-    if (!lab || lab.rulesVersion !== LAB_RULES_VERSION) {
-      lab = { results: {}, updatedAt: null };
-    }
-    if (!lab.results || typeof lab.results !== "object") lab.results = {};
-    if (!lab.research || typeof lab.research !== "object") lab.research = {};
+    // different: app verdicts belong to a rule this build no longer runs, but
+    // read-only FX history is kept.
+    const lab = labForWrite(readLabRaw());
     lab.research[researchKey(ORB_SYMBOL)] = result;
     lab.updatedAt = new Date().toISOString();
     writeLab(lab);
