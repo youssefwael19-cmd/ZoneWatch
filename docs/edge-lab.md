@@ -2102,3 +2102,23 @@ Two Groq models (`openai/gpt-oss-120b` and `llama-3.3-70b-versatile`) are pre-re
 | Europe/US overlap 13:00–21:00 UTC | v2 | BTCUSD | 6 | −0.009R | −0.02 | 0/3 (2@−0.007 / 2@−0.007 / 2@−0.011) | FAIL — sample, net, t, blocks |
 
 **What Round 21 says.** One pre-registered test cleared the gate: **XAUUSD volatility-scaled target, v1: target 2.0× ATR(14) from the limit fill instead of the fixed 1R**, 275 trades, +0.168R net per trade, t-stat 2.57, 3/3 blocks positive. Youssef approved this change live: `server/liverule.js` (`MARKET_RULES.XAUUSD`) now uses `targetAtr: 2` on gold while keeping `minStopSpreads: 24`, the 07:00–21:00 UTC entry window, the 1.5× ATR stop and the 7-day hold. NASDAQ and BTCUSD keep the base rule (4× spread floor, targetR 1, no hour window). Demo orders stay on for all three markets. The 3.0× ATR version failed on t-stat. NASDAQ and BTCUSD again produced far too few trades on the 60-day old 15m series (1 and 6), so no verdict is possible for them from that data.
+
+---
+
+## Round 22 (24 December 2026) — one-change tests on extended old 15m data
+
+**Question.** With the live XAUUSD target kept at 2.0× ATR, can one new single change per market clear the unchanged gate on old data: turning off the break-even stop on XAUUSD, and using the same 2.0× ATR target on NASDAQ and BTCUSD after extending their old 15m series?
+
+**Data extension (old data only).** XAUUSD used the 16-year `research/gold-long/xauusd-15m.json` (376,837 bars, 2010-01-03 to 2025-12-31). NASDAQ used `research/nasdaq-long/qqq-15m-2021-2026.json`: Twelve Data QQQ 15m bars (New York local time converted to UTC), 38,644 bars from 2021-01-04 to 2026-12-09, scaled by the median ^NDX/QQQ close ratio (41.1067, 1,288 overlapping cached bars) to the ^NDX level so the existing NASDAQ cost model applies. BTCUSD used `research/btc-long/btcusd-15m-2021-2026.json`: Binance.US BTCUSDT 15m klines, 208,114 bars from 2021-01-01 to 2026-12-09; the cached BTC-USD overlap ratio is 0.9987. All three files stop strictly before the sealed hold-out cut at 2026-12-10T00:00:00Z.
+
+**Pre-registration.** Registered before any test ran in `scripts/rounds/round22-three-market-tests.json` (record `round22-three-market-tests-results.preregistration.json`, hash `f38aa34d3514`, 2026-12-24T22:36:09.733Z). Exness Standard only, fixed gate: 100+ trades, above +0.08R net per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. One version per idea was run; live rules were not changed and the hold-out was not read.
+
+**Round 22 results (Exness Standard costs, old data).**
+
+| Idea | Market | Change only | Trades | Net R/trade | t-stat | Blocks | Gate |
+|---|---|---|---:|---:|---:|---|---|
+| breakeven-off-xauusd | XAUUSD | Disable the +1R move to break-even; live target 2.0× ATR, floor 24 and 07:00–21:00 UTC window kept | 273 | +0.103R | 1.45 | 2/3 (74@+0.087 / 41@−0.032 / 158@+0.146) | FAIL — t-stat |
+| volatility-target-nasdaq | NASDAQ | Fixed 1R target → 2.0× ATR(14) from limit fill; base entry/stop/hold kept | 120 | −0.073R | −0.64 | 1/3 (50@+0.109 / 35@−0.175 / 35@−0.230) | FAIL — net, t-stat, blocks |
+| volatility-target-btcusd | BTCUSD | Fixed 1R target → 2.0× ATR(14) from limit fill; base entry/stop/hold kept | 702 | −0.029R | −0.71 | 0/3 (208@−0.007 / 210@−0.067 / 284@−0.016) | FAIL — net, t-stat, blocks |
+
+**What Round 22 says.** No pre-registered test passed the gate. XAUUSD break-even off raised net R to +0.103R and kept 2/3 blocks positive on 273 trades, but t-stat fell to 1.45 (needs 2.0). NASDAQ and BTCUSD now have enough old 15m depth for a 100+ trade verdict (120 and 702 trades), and both show that the 2.0× ATR target does not improve the base rule: net is slightly negative and blocks do not support it. Keep the live rules unchanged: XAUUSD keeps its 2.0× ATR target and live stop ladder; NASDAQ and BTCUSD keep targetR 1. The extended data are research files only; no live series or settings changed.

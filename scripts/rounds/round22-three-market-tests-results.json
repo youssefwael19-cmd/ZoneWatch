@@ -1,0 +1,609 @@
+{
+  "round": "Round 22 — one-change tests on XAUUSD, NASDAQ and BTCUSD (15m live rule, extended old data)",
+  "registration": {
+    "type": "zonewatch-lab-preregistration",
+    "round": "Round 22 — one-change tests on XAUUSD, NASDAQ and BTCUSD (15m live rule, extended old data)",
+    "registeredAt": "2026-12-24T22:36:09.733Z",
+    "definitionHash": "f38aa34d351473c4f27fbdf0230d3d2fbc7f9f8e44d0b622ede2d6b6573904c0",
+    "gate": {
+      "trades": 100,
+      "expectancy": 0.08,
+      "tStat": 2,
+      "positiveFolds": 2,
+      "blocks": 3
+    },
+    "brokerProfiles": [
+      "exness-standard"
+    ],
+    "holdoutStart": "2026-12-10T00:00:00.000Z",
+    "versions": "v1 and v2 only, at most 2 per idea",
+    "definition": {
+      "round": "Round 22 — one-change tests on XAUUSD, NASDAQ and BTCUSD (15m live rule, extended old data)",
+      "note": "Pre-registered before any test runs. Old data only: XAUUSD uses the 16-year 15m file research/gold-long/xauusd-15m.json (2010-2025); NASDAQ uses research/nasdaq-long/qqq-15m-2021-2026.json (Twelve Data QQQ 15m, New York time converted to UTC, scaled by the median NDX/QQQ ratio of the cached ^NDX 60-day series, 2021-01-04 to 2026-12-09); BTCUSD uses research/btc-long/btcusd-15m-2021-2026.json (Binance.US BTCUSDT 15m klines, 2021-01-01 to 2026-12-09). Costs: Exness Standard only. Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. XAUUSD keeps the live targetAtr 2, minStopSpreads 24 and 07:00-21:00 UTC window and changes only the stop ladder by turning off the break-even move; its target is not re-tested. NASDAQ and BTCUSD test one change each: the fixed 1R target is replaced by 2.0x ATR(14) from the limit fill; entry, stop, hold and costs stay the live base rule. Live rules are not changed.",
+      "profiles": [
+        "exness-standard"
+      ],
+      "ideas": [
+        {
+          "id": "breakeven-off-xauusd",
+          "family": "live-rule",
+          "timeframe": "15m",
+          "symbols": [
+            "XAUUSD"
+          ],
+          "dataFile": "research/gold-long/xauusd-15m.json",
+          "hypothesis": "On the live XAUUSD rule (limit at the far edge, 1.5x ATR wide stop, 24x spread floor, 07:00-21:00 UTC window, 2.0x ATR target, 7-day hold), disable only the automatic stop move to break-even at +1R. The target stays 2.0x ATR and is not re-tested. Everything else stays live.",
+          "versions": {
+            "v1": {
+              "liveRule": true,
+              "minStopSpreads": 24,
+              "hours": [
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16,
+                17,
+                18,
+                19,
+                20
+              ],
+              "targetR": 1,
+              "targetAtr": 2,
+              "breakeven": false
+            }
+          }
+        },
+        {
+          "id": "volatility-target-nasdaq",
+          "family": "live-rule",
+          "timeframe": "15m",
+          "symbols": [
+            "NASDAQ"
+          ],
+          "dataFile": "research/nasdaq-long/qqq-15m-2021-2026.json",
+          "hypothesis": "Replace only the fixed 1R profit target on the live base NASDAQ rule with a 2.0x ATR(14) target from the limit fill. Limit entry at the far edge, 1.5x ATR wide stop, 4x spread floor, 7-day hold and all filters stay the live base rule.",
+          "versions": {
+            "v1": {
+              "liveRule": true,
+              "targetR": 1,
+              "targetAtr": 2
+            }
+          }
+        },
+        {
+          "id": "volatility-target-btcusd",
+          "family": "live-rule",
+          "timeframe": "15m",
+          "symbols": [
+            "BTCUSD"
+          ],
+          "dataFile": "research/btc-long/btcusd-15m-2021-2026.json",
+          "hypothesis": "Replace only the fixed 1R profit target on the live base BTCUSD rule with a 2.0x ATR(14) target from the limit fill. Limit entry at the far edge, 1.5x ATR wide stop, 4x spread floor, 7-day hold and all filters stay the live base rule.",
+          "versions": {
+            "v1": {
+              "liveRule": true,
+              "targetR": 1,
+              "targetAtr": 2
+            }
+          }
+        }
+      ]
+    }
+  },
+  "startedAt": "2026-12-24T22:36:09.733Z",
+  "finishedAt": "2026-12-24T22:36:21.837Z",
+  "totalMs": 12102,
+  "history": "deepest default (3y intraday, 10y daily)",
+  "parallel": 1,
+  "gate": {
+    "trades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "ideas": {
+    "breakeven-off-xauusd": {
+      "id": "breakeven-off-xauusd",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "versions": {
+        "v1": {
+          "profiles": {
+            "exness-standard": {
+              "symbols": {
+                "XAUUSD": {
+                  "symbol": "XAUUSD",
+                  "timeframe": "15m",
+                  "n": 273,
+                  "winrate": 48.4,
+                  "totalR": 28.16,
+                  "expectancy": 0.103,
+                  "usdTotal": 70.4,
+                  "usdPerTrade": 0.26,
+                  "tStat": 1.45,
+                  "blocks": [
+                    {
+                      "fold": 1,
+                      "n": 74,
+                      "winrate": 47.3,
+                      "totalR": 6.43,
+                      "expectancy": 0.087,
+                      "gross": {
+                        "n": 74,
+                        "winrate": 47.3,
+                        "totalR": 8.66,
+                        "expectancy": 0.117
+                      },
+                      "expired": 1
+                    },
+                    {
+                      "fold": 2,
+                      "n": 41,
+                      "winrate": 43.9,
+                      "totalR": -1.29,
+                      "expectancy": -0.032,
+                      "gross": {
+                        "n": 41,
+                        "winrate": 43.9,
+                        "totalR": 0.25,
+                        "expectancy": 0.006
+                      },
+                      "expired": 0
+                    },
+                    {
+                      "fold": 3,
+                      "n": 158,
+                      "winrate": 50,
+                      "totalR": 23.03,
+                      "expectancy": 0.146,
+                      "gross": {
+                        "n": 158,
+                        "winrate": 50,
+                        "totalR": 26.68,
+                        "expectancy": 0.169
+                      },
+                      "expired": 1
+                    }
+                  ],
+                  "positiveFolds": 2,
+                  "grossExpectancy": 0.13,
+                  "avgCostR": 0.0438,
+                  "stats": {
+                    "expired": 2
+                  },
+                  "covered": {
+                    "from": "2010-01-03T23:00:00.000Z",
+                    "to": "2025-12-31T21:45:00.000Z",
+                    "bars": 376837
+                  },
+                  "provider": "HistData.com ASCII XAUUSD 1-minute bid bars",
+                  "providerSymbol": "XAUUSD",
+                  "range": "2010-2025",
+                  "costModel": {
+                    "spreadUnits": 0.22,
+                    "slippageUnits": 0.055,
+                    "commissionPerLot": 0,
+                    "spreadMultiple": 0.73333333,
+                    "broker": "exness-standard",
+                    "avgSpreadCommissionR": 0.0438,
+                    "known": true
+                  },
+                  "verdict": "no edge — t-stat 1.45 (needs 2) (15m, net of modelled costs)",
+                  "reasons": [
+                    "t-stat 1.45 (needs 2)"
+                  ],
+                  "pass": false
+                }
+              },
+              "pooled": {
+                "n": 273,
+                "winrate": 48.4,
+                "totalR": 28.16,
+                "expectancy": 0.103,
+                "usdTotal": 70.41,
+                "usdPerTrade": 0.26,
+                "tStat": 1.45,
+                "blocks": [
+                  {
+                    "fold": 1,
+                    "n": 74,
+                    "winrate": 47.3,
+                    "totalR": 6.43,
+                    "expectancy": 0.087,
+                    "usdTotal": 16.07,
+                    "usdPerTrade": 0.22
+                  },
+                  {
+                    "fold": 2,
+                    "n": 41,
+                    "winrate": 43.9,
+                    "totalR": -1.29,
+                    "expectancy": -0.032,
+                    "usdTotal": -3.23,
+                    "usdPerTrade": -0.08
+                  },
+                  {
+                    "fold": 3,
+                    "n": 158,
+                    "winrate": 50,
+                    "totalR": 23.03,
+                    "expectancy": 0.146,
+                    "usdTotal": 57.57,
+                    "usdPerTrade": 0.36
+                  }
+                ],
+                "positiveFolds": 2,
+                "grossExpectancy": null,
+                "avgCostR": 0.0438,
+                "reasons": [
+                  "t-stat 1.45 (needs 2)"
+                ],
+                "pass": false
+              }
+            }
+          },
+          "ms": 5557,
+          "passesBothProfiles": false
+        }
+      },
+      "timing": {
+        "cells": 1,
+        "ms": 5557
+      }
+    },
+    "volatility-target-nasdaq": {
+      "id": "volatility-target-nasdaq",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "versions": {
+        "v1": {
+          "profiles": {
+            "exness-standard": {
+              "symbols": {
+                "NASDAQ": {
+                  "symbol": "NASDAQ",
+                  "timeframe": "15m",
+                  "n": 120,
+                  "winrate": 40,
+                  "totalR": -8.74,
+                  "expectancy": -0.073,
+                  "usdTotal": -21.85,
+                  "usdPerTrade": -0.18,
+                  "tStat": -0.64,
+                  "blocks": [
+                    {
+                      "fold": 1,
+                      "n": 50,
+                      "winrate": 44,
+                      "totalR": 5.45,
+                      "expectancy": 0.109,
+                      "gross": {
+                        "n": 50,
+                        "winrate": 44,
+                        "totalR": 6.13,
+                        "expectancy": 0.123
+                      },
+                      "expired": 0
+                    },
+                    {
+                      "fold": 2,
+                      "n": 35,
+                      "winrate": 34.3,
+                      "totalR": -6.13,
+                      "expectancy": -0.175,
+                      "gross": {
+                        "n": 35,
+                        "winrate": 34.3,
+                        "totalR": -5.62,
+                        "expectancy": -0.16
+                      },
+                      "expired": 0
+                    },
+                    {
+                      "fold": 3,
+                      "n": 35,
+                      "winrate": 40,
+                      "totalR": -8.06,
+                      "expectancy": -0.23,
+                      "gross": {
+                        "n": 35,
+                        "winrate": 40,
+                        "totalR": -7.75,
+                        "expectancy": -0.222
+                      },
+                      "expired": 0
+                    }
+                  ],
+                  "positiveFolds": 1,
+                  "grossExpectancy": -0.06,
+                  "avgCostR": 0.0204,
+                  "stats": {
+                    "expired": 0
+                  },
+                  "covered": {
+                    "from": "2021-01-04T14:30:00.000Z",
+                    "to": "2026-12-09T20:45:00.000Z",
+                    "bars": 38644
+                  },
+                  "provider": "Twelve Data QQQ 15m (America/New_York converted to UTC), scaled by constant NDX/QQQ median ratio to the cached ^NDX level",
+                  "providerSymbol": "NASDAQ",
+                  "range": "2021-2026",
+                  "costModel": {
+                    "spreadUnits": 1.5,
+                    "slippageUnits": 0.375,
+                    "commissionPerLot": 0,
+                    "spreadMultiple": 1,
+                    "broker": null,
+                    "avgSpreadCommissionR": 0.0204,
+                    "known": true
+                  },
+                  "verdict": "no edge — -0.073R per trade net (needs above 0.08R); t-stat -0.64 (needs 2); 1/3 blocks positive (needs 2) (15m, net of modelled costs)",
+                  "reasons": [
+                    "-0.073R per trade net (needs above 0.08R)",
+                    "t-stat -0.64 (needs 2)",
+                    "1/3 blocks positive (needs 2)"
+                  ],
+                  "pass": false
+                }
+              },
+              "pooled": {
+                "n": 120,
+                "winrate": 40,
+                "totalR": -8.74,
+                "expectancy": -0.073,
+                "usdTotal": -21.85,
+                "usdPerTrade": -0.18,
+                "tStat": -0.64,
+                "blocks": [
+                  {
+                    "fold": 1,
+                    "n": 50,
+                    "winrate": 44,
+                    "totalR": 5.45,
+                    "expectancy": 0.109,
+                    "usdTotal": 13.63,
+                    "usdPerTrade": 0.27
+                  },
+                  {
+                    "fold": 2,
+                    "n": 35,
+                    "winrate": 34.3,
+                    "totalR": -6.13,
+                    "expectancy": -0.175,
+                    "usdTotal": -15.32,
+                    "usdPerTrade": -0.44
+                  },
+                  {
+                    "fold": 3,
+                    "n": 35,
+                    "winrate": 40,
+                    "totalR": -8.06,
+                    "expectancy": -0.23,
+                    "usdTotal": -20.16,
+                    "usdPerTrade": -0.58
+                  }
+                ],
+                "positiveFolds": 1,
+                "grossExpectancy": null,
+                "avgCostR": 0.0204,
+                "reasons": [
+                  "-0.073R per trade net (needs above 0.08R)",
+                  "t-stat -0.64 (needs 2)",
+                  "1/3 blocks positive (needs 2)"
+                ],
+                "pass": false
+              }
+            }
+          },
+          "ms": 885,
+          "passesBothProfiles": false
+        }
+      },
+      "timing": {
+        "cells": 1,
+        "ms": 885
+      }
+    },
+    "volatility-target-btcusd": {
+      "id": "volatility-target-btcusd",
+      "family": "live-rule",
+      "timeframe": "15m",
+      "versions": {
+        "v1": {
+          "profiles": {
+            "exness-standard": {
+              "symbols": {
+                "BTCUSD": {
+                  "symbol": "BTCUSD",
+                  "timeframe": "15m",
+                  "n": 702,
+                  "winrate": 36,
+                  "totalR": -20.07,
+                  "expectancy": -0.029,
+                  "usdTotal": -50.17,
+                  "usdPerTrade": -0.07,
+                  "tStat": -0.71,
+                  "blocks": [
+                    {
+                      "fold": 1,
+                      "n": 208,
+                      "winrate": 38,
+                      "totalR": -1.53,
+                      "expectancy": -0.007,
+                      "gross": {
+                        "n": 208,
+                        "winrate": 38,
+                        "totalR": 2.48,
+                        "expectancy": 0.012
+                      },
+                      "expired": 0
+                    },
+                    {
+                      "fold": 2,
+                      "n": 210,
+                      "winrate": 34.8,
+                      "totalR": -14.07,
+                      "expectancy": -0.067,
+                      "gross": {
+                        "n": 210,
+                        "winrate": 34.8,
+                        "totalR": -8.39,
+                        "expectancy": -0.04
+                      },
+                      "expired": 1
+                    },
+                    {
+                      "fold": 3,
+                      "n": 284,
+                      "winrate": 35.6,
+                      "totalR": -4.47,
+                      "expectancy": -0.016,
+                      "gross": {
+                        "n": 284,
+                        "winrate": 35.6,
+                        "totalR": -0.7,
+                        "expectancy": -0.002
+                      },
+                      "expired": 0
+                    }
+                  ],
+                  "positiveFolds": 0,
+                  "grossExpectancy": -0.009,
+                  "avgCostR": 0.0301,
+                  "stats": {
+                    "expired": 1
+                  },
+                  "covered": {
+                    "from": "2021-01-01T00:00:00.000Z",
+                    "to": "2026-12-09T23:45:00.000Z",
+                    "bars": 208114
+                  },
+                  "provider": "Binance.US BTCUSDT 15m klines, UTC",
+                  "providerSymbol": "BTCUSD",
+                  "range": "2021-2026",
+                  "costModel": {
+                    "spreadUnits": 6.4,
+                    "slippageUnits": 1.6,
+                    "commissionPerLot": 0,
+                    "spreadMultiple": 0.256,
+                    "broker": "exness-standard",
+                    "avgSpreadCommissionR": 0.0301,
+                    "known": true
+                  },
+                  "verdict": "no edge — -0.029R per trade net (needs above 0.08R); t-stat -0.71 (needs 2); 0/3 blocks positive (needs 2) (15m, net of modelled costs)",
+                  "reasons": [
+                    "-0.029R per trade net (needs above 0.08R)",
+                    "t-stat -0.71 (needs 2)",
+                    "0/3 blocks positive (needs 2)"
+                  ],
+                  "pass": false
+                }
+              },
+              "pooled": {
+                "n": 702,
+                "winrate": 36,
+                "totalR": -20.07,
+                "expectancy": -0.029,
+                "usdTotal": -50.17,
+                "usdPerTrade": -0.07,
+                "tStat": -0.71,
+                "blocks": [
+                  {
+                    "fold": 1,
+                    "n": 208,
+                    "winrate": 38,
+                    "totalR": -1.53,
+                    "expectancy": -0.007,
+                    "usdTotal": -3.84,
+                    "usdPerTrade": -0.02
+                  },
+                  {
+                    "fold": 2,
+                    "n": 210,
+                    "winrate": 34.8,
+                    "totalR": -14.07,
+                    "expectancy": -0.067,
+                    "usdTotal": -35.17,
+                    "usdPerTrade": -0.17
+                  },
+                  {
+                    "fold": 3,
+                    "n": 284,
+                    "winrate": 35.6,
+                    "totalR": -4.47,
+                    "expectancy": -0.016,
+                    "usdTotal": -11.17,
+                    "usdPerTrade": -0.04
+                  }
+                ],
+                "positiveFolds": 0,
+                "grossExpectancy": null,
+                "avgCostR": 0.0301,
+                "reasons": [
+                  "-0.029R per trade net (needs above 0.08R)",
+                  "t-stat -0.71 (needs 2)",
+                  "0/3 blocks positive (needs 2)"
+                ],
+                "pass": false
+              }
+            }
+          },
+          "ms": 4761,
+          "passesBothProfiles": false
+        }
+      },
+      "timing": {
+        "cells": 1,
+        "ms": 4761
+      }
+    }
+  },
+  "series": [
+    {
+      "symbol": "XAUUSD",
+      "timeframe": "15m",
+      "range": "2010-2025",
+      "bars": 376837,
+      "cached": true,
+      "fetchMs": 606,
+      "provider": "HistData.com ASCII XAUUSD 1-minute bid bars"
+    },
+    {
+      "symbol": "NASDAQ",
+      "timeframe": "15m",
+      "range": "2021-2026",
+      "bars": 38644,
+      "cached": true,
+      "fetchMs": 29,
+      "provider": "Twelve Data QQQ 15m (America/New_York converted to UTC), scaled by constant NDX/QQQ median ratio to the cached ^NDX level"
+    },
+    {
+      "symbol": "BTCUSD",
+      "timeframe": "15m",
+      "range": "2021-2026",
+      "bars": 208114,
+      "cached": true,
+      "fetchMs": 260,
+      "provider": "Binance.US BTCUSDT 15m klines, UTC"
+    }
+  ],
+  "cache": {
+    "hits": 3,
+    "misses": 0,
+    "writes": 0,
+    "bytes": 955426,
+    "dir": "/workspace/chats/7c0ec214b485adcb6fd7aebd/.candle-cache",
+    "ttlMs": 86400000
+  },
+  "errors": []
+}

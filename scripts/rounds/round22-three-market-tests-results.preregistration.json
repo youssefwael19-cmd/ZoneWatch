@@ -1,0 +1,96 @@
+{
+  "type": "zonewatch-lab-preregistration",
+  "round": "Round 22 — one-change tests on XAUUSD, NASDAQ and BTCUSD (15m live rule, extended old data)",
+  "registeredAt": "2026-12-24T22:36:09.733Z",
+  "definitionHash": "f38aa34d351473c4f27fbdf0230d3d2fbc7f9f8e44d0b622ede2d6b6573904c0",
+  "gate": {
+    "trades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "holdoutStart": "2026-12-10T00:00:00.000Z",
+  "versions": "v1 and v2 only, at most 2 per idea",
+  "definition": {
+    "round": "Round 22 — one-change tests on XAUUSD, NASDAQ and BTCUSD (15m live rule, extended old data)",
+    "note": "Pre-registered before any test runs. Old data only: XAUUSD uses the 16-year 15m file research/gold-long/xauusd-15m.json (2010-2025); NASDAQ uses research/nasdaq-long/qqq-15m-2021-2026.json (Twelve Data QQQ 15m, New York time converted to UTC, scaled by the median NDX/QQQ ratio of the cached ^NDX 60-day series, 2021-01-04 to 2026-12-09); BTCUSD uses research/btc-long/btcusd-15m-2021-2026.json (Binance.US BTCUSDT 15m klines, 2021-01-01 to 2026-12-09). Costs: Exness Standard only. Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. XAUUSD keeps the live targetAtr 2, minStopSpreads 24 and 07:00-21:00 UTC window and changes only the stop ladder by turning off the break-even move; its target is not re-tested. NASDAQ and BTCUSD test one change each: the fixed 1R target is replaced by 2.0x ATR(14) from the limit fill; entry, stop, hold and costs stay the live base rule. Live rules are not changed.",
+    "profiles": [
+      "exness-standard"
+    ],
+    "ideas": [
+      {
+        "id": "breakeven-off-xauusd",
+        "family": "live-rule",
+        "timeframe": "15m",
+        "symbols": [
+          "XAUUSD"
+        ],
+        "dataFile": "research/gold-long/xauusd-15m.json",
+        "hypothesis": "On the live XAUUSD rule (limit at the far edge, 1.5x ATR wide stop, 24x spread floor, 07:00-21:00 UTC window, 2.0x ATR target, 7-day hold), disable only the automatic stop move to break-even at +1R. The target stays 2.0x ATR and is not re-tested. Everything else stays live.",
+        "versions": {
+          "v1": {
+            "liveRule": true,
+            "minStopSpreads": 24,
+            "hours": [
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20
+            ],
+            "targetR": 1,
+            "targetAtr": 2,
+            "breakeven": false
+          }
+        }
+      },
+      {
+        "id": "volatility-target-nasdaq",
+        "family": "live-rule",
+        "timeframe": "15m",
+        "symbols": [
+          "NASDAQ"
+        ],
+        "dataFile": "research/nasdaq-long/qqq-15m-2021-2026.json",
+        "hypothesis": "Replace only the fixed 1R profit target on the live base NASDAQ rule with a 2.0x ATR(14) target from the limit fill. Limit entry at the far edge, 1.5x ATR wide stop, 4x spread floor, 7-day hold and all filters stay the live base rule.",
+        "versions": {
+          "v1": {
+            "liveRule": true,
+            "targetR": 1,
+            "targetAtr": 2
+          }
+        }
+      },
+      {
+        "id": "volatility-target-btcusd",
+        "family": "live-rule",
+        "timeframe": "15m",
+        "symbols": [
+          "BTCUSD"
+        ],
+        "dataFile": "research/btc-long/btcusd-15m-2021-2026.json",
+        "hypothesis": "Replace only the fixed 1R profit target on the live base BTCUSD rule with a 2.0x ATR(14) target from the limit fill. Limit entry at the far edge, 1.5x ATR wide stop, 4x spread floor, 7-day hold and all filters stay the live base rule.",
+        "versions": {
+          "v1": {
+            "liveRule": true,
+            "targetR": 1,
+            "targetAtr": 2
+          }
+        }
+      }
+    ]
+  }
+}
