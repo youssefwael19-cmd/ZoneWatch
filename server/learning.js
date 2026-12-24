@@ -291,8 +291,8 @@ function noteSuppressed(signal, verdict) {
   if (Date.now() - lastWrite >= WRITE_GAP_MS) save(state);
 }
 
-function summary() {
-  const { history } = tracker.load();
+function summary(historyRows) {
+  const { history } = Array.isArray(historyRows) ? { history: historyRows } : tracker.load();
   const rows = evaluate(history);
   const state = readState();
   const closed = rows.reduce((a, r) => a + r.n, 0);

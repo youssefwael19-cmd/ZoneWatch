@@ -1900,8 +1900,19 @@ function rebase(balance) {
   return { ok: true, before, balance: state.balance };
 }
 
+/** Read-only view of the executor book for the Old trades / Exness orders split. */
+function directBook() {
+  const state = readState();
+  return {
+    open: Array.isArray(state.open) ? state.open : [],
+    closed: Array.isArray(state.closed) ? state.closed : [],
+    account: state.account || null,
+  };
+}
+
 module.exports = {
   maybeSyncAccount,
+  directBook,
   liveSpreads,
   reconcile,
   testBroker,

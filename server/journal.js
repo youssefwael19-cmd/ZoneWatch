@@ -665,7 +665,7 @@ function gatePower(rows) {
 function summary(extra = {}) {
   // One model for the headline and every split in this response.
   bucketCostModel = extra.costModel || activeCostModel();
-  const { entries } = readJournal();
+  const { entries } = Array.isArray(extra.entries) ? { entries: extra.entries } : readJournal();
   const sent = entries.filter((e) => e.status !== "held");
   // Break-even is a closed trade, not a win: it belongs in the sample (it is a
   // real 0R outcome) and out of the win count, so neither the win rate nor the

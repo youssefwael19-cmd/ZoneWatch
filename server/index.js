@@ -61,6 +61,7 @@ const botNotes = require("./botjournal");
 const locksMod = require("./locks");
 const tradelog = require("./tradelog");
 const executor = require("./executor");
+const tradeSections = require("./tradeSections");
 const shadowMod = require("./shadow");
 const shadowV1Mod = require("./shadowv1");
 const manualTradesMod = require("./manualtrades");
@@ -2391,9 +2392,30 @@ app.get("/api/money", (_req, res) => {
   });
   const account = executor.status(prices);
   const shadow = shadowMod.status(prices);
+  const direct = executor.directBook();
+  const exnessOrders = tradeSections.exnessSection(direct, account.account || direct.account);
+  // The balance in this strip belongs to the Exness demo account. In direct
+  // mode count only orders actually sent there, never old paper rows.
+  const accountTotals =
+    account.mode === "direct"
+      ? {
+          ...totals(account),
+          balance: exnessOrders.balance != null ? exnessOrders.balance : account.balance,
+          equity: exnessOrders.equity != null ? exnessOrders.equity : account.equity,
+          dayRealized: exnessOrders.dayRealized,
+          dayClosed: exnessOrders.dayClosed,
+          dayWins: exnessOrders.dayWins,
+          dayLosses: exnessOrders.dayLosses,
+          openCount: exnessOrders.openCount,
+          closedCount: exnessOrders.count,
+          label: tradeSections.EXNESS_LABEL,
+          balanceOwner: tradeSections.EXNESS_LABEL,
+        }
+      : { ...totals(account), label: "Paper account", balanceOwner: "Paper account" };
   res.json({
     ok: true,
-    account: totals(account),
+    account: accountTotals,
+    exnessOrders,
     shadow: totals(shadow),
     // Which book is which, so the two balances are never read as one account.
     books: ledgerMod.reconcile({
@@ -2893,7 +2915,13 @@ app.post("/api/tv/webhook", async (req, res) => {
 app.get("/api/journal", (req, res) => {
   const prices = priceMapNow();
   const audit = tracker.exitAudit();
-  const entries = journal.readJournal().entries;
+  const allEntries = journal.readJournal().entries;
+  const direct = executor.directBook();
+  const execStatus = executor.status(prices);
+  const exnessOrders = tradeSections.exnessSection(direct, execStatus.account || direct.account);
+  const directOrders = [...(direct.open || []), ...(direct.closed || [])];
+  const entries = allEntries.filter((e) => !tradeSections.matchesAnyOrder(e, directOrders));
+  const exnessJournalEntries = allEntries.filter((e) => tradeSections.matchesAnyOrder(e, directOrders));
   const closedCount = entries.filter(
     (e) => e.status !== "held" && ["win", "loss", "breakeven"].includes(e.outcome)
   ).length;
@@ -2908,17 +2936,28 @@ app.get("/api/journal", (req, res) => {
     audit,
   });
   const labResults = Object.values((labMod.summary() || {}).results || {});
+  const oldSummary = journal.summary({
+    entries,
+    sample,
+    labCells: labResults.length,
+    labPassing: labResults.filter((r) => r && r.tradable === true).length,
+    promote: experiments.promote,
+    // A read-only way to see the same book at another broker's published
+    // average. It changes no stored row and no saved setting.
+    costModel: req.query && req.query.costModel ? String(req.query.costModel) : undefined,
+  });
   res.json({
     ok: true,
-    ...journal.summary({
-      sample,
-      labCells: labResults.length,
-      labPassing: labResults.filter((r) => r && r.tradable === true).length,
-      promote: experiments.promote,
-      // A read-only way to see the same book at another broker's published
-      // average. It changes no stored row and no saved setting.
-      costModel: req.query && req.query.costModel ? String(req.query.costModel) : undefined,
-    }),
+    // Legacy top-level fields describe Old trades only; the journal page reads
+    // the two named sections so old rows and Exness orders never mix.
+    ...oldSummary,
+    oldTrades: tradeSections.oldSection(oldSummary),
+    exnessOrders: {
+      ...exnessOrders,
+      closed: exnessOrders.closedOrders,
+      open: exnessOrders.openOrders,
+      journalRows: exnessJournalEntries,
+    },
     // What the bots themselves posted: measurements, refusals, sends, results.
     notes: botNotes.list({ limit: 60 }),
     ledger: ledgerMod.reconcile({
@@ -3193,73 +3232,40 @@ app.post("/api/brain/run", async (req, res) => {
  */
 app.get("/api/performance", (_req, res) => {
   const { history } = tracker.load();
+  const direct = executor.directBook();
+  const execStatus = executor.status(priceMapNow());
+  const exnessOrders = tradeSections.exnessSection(direct, execStatus.account || direct.account);
+  const directOrders = [...(direct.open || []), ...(direct.closed || [])];
   // Break-even is a closed trade worth 0R: it belongs in the sample and in the
   // equity curve, but not in the win count. Leaving it out would make the
   // average R describe only the trades that moved, which is the flattering half.
-  const closed = history
-    .filter((h) => h.outcome === "win" || h.outcome === "loss" || h.outcome === "breakeven")
+  const allClosed = history.filter(
+    (h) => h.outcome === "win" || h.outcome === "loss" || h.outcome === "breakeven"
+  );
+  // Old trades kept whole, minus any signal that is now an Exness direct order,
+  // so the same trade cannot be counted in both books.
+  const oldClosed = allClosed
+    .filter((h) => !tradeSections.matchesAnyOrder(h, directOrders))
     .sort((a, b) => new Date(a.closedAt) - new Date(b.closedAt));
-
-  let running = 0;
-  let peak = 0;
-  let maxDrawdown = 0;
-  let streak = 0;
-  let worstStreak = 0;
-  const series = [];
-  const byMarket = new Map();
-
-  for (const t of closed) {
-    // Net of broker costs (rNet), like the headline subtitle says; older rows
-    // without rNet fall back to their gross rMultiple.
-    const r = Number(t.rNet != null ? t.rNet : t.rMultiple) || 0;
-    running += r;
-    peak = Math.max(peak, running);
-    maxDrawdown = Math.min(maxDrawdown, running - peak);
-
-    if (r > 0) streak = 0;
-    else if (r < 0) {
-      // A zero neither extends a losing run nor ends one: it is not a loss, and
-      // it is not the win that would have broken the run.
-      streak += 1;
-      worstStreak = Math.max(worstStreak, streak);
-    }
-
-    series.push({ at: t.closedAt, r, cumulative: Number(running.toFixed(3)), symbol: t.symbol });
-
-    const row = byMarket.get(t.symbol) || { symbol: t.symbol, n: 0, wins: 0, breakevens: 0, totalR: 0 };
-    row.n += 1;
-    if (r > 0) row.wins += 1;
-    if (r === 0) row.breakevens += 1;
-    row.totalR += r;
-    byMarket.set(t.symbol, row);
-  }
-
-  const wins = closed.filter((h) => h.outcome === "win").length;
-  const losses = closed.filter((h) => h.outcome === "loss").length;
-  const breakevens = closed.filter((h) => h.outcome === "breakeven").length;
+  const oldEntries = journal
+    .readJournal()
+    .entries.filter((e) => !tradeSections.matchesAnyOrder(e, directOrders));
+  const oldStats = tradeSections.summarizeClosed(oldClosed);
+  const oldTrades = tradeSections.oldSection({
+    ...oldStats,
+    // The same closed old signals split by what became of the alert, so a
+    // losing strategy can be told apart from a losing delivery filter.
+    books: journal.deliverySplit(oldClosed, oldEntries),
+  });
 
   res.json({
     ok: true,
-    count: closed.length,
-    wins,
-    losses,
-    breakevens,
-    winrate: closed.length ? Number(((wins / closed.length) * 100).toFixed(1)) : null,
-    totalR: Number(running.toFixed(2)),
-    avgR: closed.length ? Number((running / closed.length).toFixed(3)) : null,
-    maxDrawdownR: Number(maxDrawdown.toFixed(2)),
-    worstLosingStreak: worstStreak,
-    series,
-    // The same closed signals split by what became of the alert, so a losing
-    // strategy can be told apart from a losing delivery filter.
-    books: journal.deliverySplit(closed, journal.readJournal().entries),
-    byMarket: [...byMarket.values()]
-      .map((m) => ({
-        ...m,
-        winrate: Number(((m.wins / m.n) * 100).toFixed(1)),
-        totalR: Number(m.totalR.toFixed(2)),
-      }))
-      .sort((a, b) => b.totalR - a.totalR),
+    // Legacy top-level fields describe Old trades only; new readers use the two
+    // named sections. The big headline in the app reads Exness orders only.
+    ...oldTrades,
+    oldTrades,
+    exnessOrders,
+    sections: { oldTrades, exnessOrders },
   });
 });
 
@@ -3546,9 +3552,16 @@ app.get("/api/audit", async (_req, res) => {
 });
 
 app.get("/api/learning", (_req, res) => {
-  const learn = learning.summary();
+  // The scoreboard scores Old trades only; Exness orders have their own
+  // scorecard section on /api/performance.
+  const direct = executor.directBook();
+  const directOrders = [...(direct.open || []), ...(direct.closed || [])];
+  const { history } = tracker.load();
+  const oldHistory = history.filter((h) => !tradeSections.matchesAnyOrder(h, directOrders));
+  const learn = learning.summary(oldHistory);
   const lab = labMod.summary();
   const stats = tracker.stats();
+  const exnessOrders = tradeSections.exnessSection(direct, executor.status(priceMapNow()).account || direct.account);
 
   const beatNow = heartbeatMod.read();
   const heartbeatAt = beatNow ? beatNow.iso || null : null;
@@ -3558,6 +3571,7 @@ app.get("/api/learning", (_req, res) => {
   res.json({
     ok: true,
     ...learn,
+    exnessOrders,
     tracker: {
       open: stats.open,
       wins: stats.wins,

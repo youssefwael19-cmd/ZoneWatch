@@ -1299,7 +1299,7 @@
       <div class="hero-chart">
         <div class="hero-chart-top">
           <div>
-            <div class="hero-chart-title">Closed signals · cumulative R</div>
+            <div class="hero-chart-title">Exness orders · cumulative R</div>
             <div class="hero-chart-value" id="heroSparkValue">—</div>
           </div>
           <span class="pill" id="heroSparkMeta">loading…</span>
@@ -1308,22 +1308,22 @@
       </div>
       <div class="kpis">
         <div class="kpi" id="kpiEquity">
-          <div class="kpi-label">Paper account</div>
+          <div class="kpi-label">Exness demo balance</div>
           <div class="kpi-value" id="heroEquity">—</div>
           <div class="kpi-sub" id="heroEquitySub">loading…</div>
         </div>
         <div class="kpi" id="kpiWinrate">
-          <div class="kpi-label">Win rate</div>
+          <div class="kpi-label">Exness win rate</div>
           <div class="kpi-value" id="heroWinrate">—</div>
           <div class="kpi-sub" id="heroWinrateSub">loading…</div>
         </div>
         <div class="kpi" id="kpiNetR">
-          <div class="kpi-label">Net R</div>
+          <div class="kpi-label">Exness net R</div>
           <div class="kpi-value" id="heroNetR">—</div>
           <div class="kpi-sub" id="heroNetRSub">loading…</div>
         </div>
         <div class="kpi" id="kpiOpen">
-          <div class="kpi-label">Open positions</div>
+          <div class="kpi-label">Exness open positions</div>
           <div class="kpi-value" id="heroOpen">—</div>
           <div class="kpi-sub" id="heroOpenSub">loading…</div>
         </div>
@@ -1331,10 +1331,10 @@
     </section>
 
     <div class="panel">
-      <h2>Paper money <span class="hint" id="moneyMeta" style="letter-spacing:0;text-transform:none"></span></h2>
-                <div id="moneyRows" class="skel-wrap" aria-label="Reading the paper account"><div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div></div>
+      <h2>Exness demo money <span class="hint" id="moneyMeta" style="letter-spacing:0;text-transform:none"></span></h2>
+                <div id="moneyRows" class="skel-wrap" aria-label="Reading the Exness demo account"><div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div></div>
       <div class="hint" style="margin-top:8px">
-        Paper only — no real order is placed. The <strong>Trading</strong> tab has a position size and risk calculator.
+        The balance belongs to <strong>Exness orders</strong> only: orders really sent to the Exness demo account through the TickerAll direct API. No real money is used. Old trades are shown separately.
       </div>
       <div class="hint" id="recoverHint" style="display:none;margin-top:8px"></div>
     </div>
@@ -1871,25 +1871,41 @@
     </header>
     <div class="cols">
       <div>
-        <div class="panel">
-          <h2>Equity curve</h2>
-          <p class="hint" style="margin:-6px 0 12px">Cumulative R from every closed signal — the app's actual record, not a projection.</p>
+        <div class="panel" id="exnessScorecard">
+          <h2>Exness orders</h2>
+          <p class="hint" style="margin:-6px 0 12px">Only orders really sent to the Exness demo account via TickerAll direct orders. The balance and the big headline numbers belong to this section only.</p>
+          <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">
+            <span class="pill" id="exnessBalance">…</span>
+            <span class="pill" id="exnessWinrate">…</span>
+            <span class="pill" id="exnessTotalR">…</span>
+            <span class="pill" id="exnessAvg">…</span>
+            <span class="pill" id="exnessOpen">…</span>
+            <span class="pill" id="exnessDrawdown">…</span>
+          </div>
+          <canvas id="exnessCanvas" style="width:100%;height:150px;display:block"></canvas>
+          <div id="exnessOrdersList" style="display:grid;gap:5px;margin-top:12px"></div>
+        </div>
+
+        <div class="panel" id="oldTradesScorecard">
+          <h2>Old trades</h2>
+          <p class="hint" style="margin:-6px 0 12px">All historical, backtest and test trades. Kept complete and separate from Exness orders — this is not the Exness demo balance.</p>
           <canvas id="equityCanvas" style="width:100%;height:180px;display:block"></canvas>
           <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">
+            <span class="pill" id="perfTotalR">…</span>
             <span class="pill" id="perfWinrate">…</span>
             <span class="pill" id="perfAvg">…</span>
             <span class="pill" id="perfDrawdown">…</span>
             <span class="pill" id="perfStreak">…</span>
             <a class="btn tiny" href="/api/export/signals.csv" style="margin-left:auto">Download CSV</a>
           </div>
-          <p class="hint" style="margin:14px 0 0">By delivery — the same closed signals, split by whether the alert was actually sent.</p>
+          <p class="hint" style="margin:14px 0 0">By delivery — the same closed old signals, split by whether the alert was actually sent.</p>
           <div id="perfBooks" style="display:grid;gap:5px;margin-top:8px"></div>
           <div id="perfMarkets" style="display:grid;gap:5px;margin-top:14px"></div>
         </div>
 
         <div class="panel">
-          <h2>Scoreboard</h2>
-          <p class="hint" style="margin:-6px 0 12px">Every setup the app has actually posted, scored on what happened. A setup is only muted at 15+ closed trades, an average worse than −0.15R, and a t-statistic past −1.5 — a real edge, not a bad week.</p>
+          <h2>Scoreboard · Old trades</h2>
+          <p class="hint" style="margin:-6px 0 12px">Every old setup the app has actually posted, scored on what happened. Old trades only; Exness orders have their own section above. A setup is only muted at 15+ closed trades, an average worse than −0.15R, and a t-statistic past −1.5 — a real edge, not a bad week.</p>
           <div style="overflow-x:auto">
             <table id="learnTable">
               <thead>
@@ -1963,10 +1979,20 @@
     <div class="panel">
       <h2>Journal</h2>
       <p class="hint" style="margin:-6px 0 12px">
-        Every alert written down at the moment it was sent — the daily bias, the 1h trend, whether the zone was fresh, the session,
-        the market condition — and then scored when it closed, with the reason it failed. This is the raw material for real
-        learning. Nothing here is a model or a prediction: it is what actually happened, and how many times.
+        The journal is split into two clear sections. <strong>Exness orders</strong> holds only orders really sent to the Exness demo account.
+        <strong>Old trades</strong> keeps every historical, backtest and test trade. Nothing is deleted.
       </p>
+      <h3 style="margin:16px 0 6px">Exness orders</h3>
+      <p class="hint" style="margin:0 0 8px">Balance belongs to this section only: Exness demo via TickerAll direct orders.</p>
+      <div id="journalExnessTotals" class="hint" style="margin-bottom:12px">Loading…</div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Market</th><th>Side</th><th>Status</th><th>Opened</th><th>Closed</th><th>Outcome</th><th>Net R</th></tr></thead>
+          <tbody id="journalExnessBody"><tr><td colspan="7" class="hint">No Exness order sent yet.</td></tr></tbody>
+        </table>
+      </div>
+      <h3 style="margin:20px 0 6px">Old trades</h3>
+      <p class="hint" style="margin:0 0 8px">All historical, backtest and test trades — kept complete, not mixed with Exness orders.</p>
       <div id="journalTotals" class="hint" style="margin-bottom:12px">Loading…</div>
       <div style="overflow-x:auto">
         <table>
@@ -2840,8 +2866,8 @@ async function loadLearning() {
 }
 
 /* ---------- performance ---------- */
-function drawEquity(series) {
-  const canvas = document.getElementById("equityCanvas");
+function drawEquity(series, canvasId = "equityCanvas") {
+  const canvas = document.getElementById(canvasId);
   if (!canvas) return;
   const dpr = window.devicePixelRatio || 1;
   const w = canvas.clientWidth || 600;
@@ -2913,16 +2939,50 @@ function drawEquity(series) {
 async function loadPerformance() {
   try {
     const p = await api("/api/performance");
-    drawEquity(p.series || []);
+    const old = p.oldTrades || p;
+    const ex = p.exnessOrders || {};
+    const signedR = (n) => {
+      const v = Number(n) || 0;
+      return `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}R`;
+    };
+
+    // Section 2: Exness orders only.
+    drawEquity(ex.series || [], "exnessCanvas");
+    document.getElementById("exnessBalance").textContent =
+      ex.balance == null ? "balance —" : `balance ${cash(ex.balance)} · belongs to Exness orders`;
+    document.getElementById("exnessWinrate").textContent = ex.count
+      ? `${ex.count} closed · ${ex.wins}W / ${ex.losses}L / ${ex.breakevens ?? 0} break-even · ${ex.winrate}%`
+      : "no closed Exness order";
+    document.getElementById("exnessTotalR").textContent = `${signedR(ex.totalR)} net`;
+    document.getElementById("exnessAvg").textContent =
+      ex.avgR == null ? "no average yet" : `${ex.avgR > 0 ? "+" : ""}${ex.avgR}R per order`;
+    document.getElementById("exnessOpen").textContent = `${ex.openCount || 0} open`;
+    document.getElementById("exnessDrawdown").textContent = `worst drawdown ${ex.maxDrawdownR ?? 0}R`;
+    const exList = [...(ex.openOrders || []), ...(ex.closedOrders || [])];
+    document.getElementById("exnessOrdersList").innerHTML = exList.length
+      ? exList
+          .map(
+            (o) => `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:13px;padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.05)">
+              <strong style="white-space:nowrap">${botEsc(o.symbol || "?")} ${botEsc(o.side || "?")}</strong>
+              <span class="hint">${o.status === "open" ? "open" : botEsc(o.outcome || "closed")}${o.closedAt ? ` · ${new Date(o.closedAt).toISOString().slice(0, 16).replace("T", " ")}` : ""}</span>
+              <span style="color:${Number(o.rNet) > 0 ? "#7ee0a8" : Number(o.rNet) < 0 ? "#ff8b8b" : "#9fb3c8"};font-weight:600;white-space:nowrap;margin-left:auto">${o.status === "open" ? "open" : signedR(o.rNet)}</span>
+            </div>`
+          )
+          .join("")
+      : `<div class="hint">No order has been sent to Exness yet. New TickerAll direct orders will appear here; old paper and test trades stay in Old trades below.</div>`;
+
+    // Section 1: Old trades, complete.
+    drawEquity(old.series || [], "equityCanvas");
     // Wins, losses and the zero outcomes that a win rate hides. A stop trailed
     // back to entry is a real closed trade that made nothing, so it is shown
     // rather than folded into either column.
-    document.getElementById("perfWinrate").textContent = p.count
-      ? `${p.wins}W / ${p.losses}L / ${p.breakevens ?? 0} break-even · ${p.winrate}%`
-      : "no closed trades";
-    document.getElementById("perfAvg").textContent = p.avgR == null ? "—" : `${p.avgR > 0 ? "+" : ""}${p.avgR}R per trade`;
-    document.getElementById("perfDrawdown").textContent = `worst drawdown ${p.maxDrawdownR ?? 0}R`;
-    document.getElementById("perfStreak").textContent = `longest losing run ${p.worstLosingStreak ?? 0}`;
+    document.getElementById("perfTotalR").textContent = `${signedR(old.totalR)} · ${old.count || 0} closed`;
+    document.getElementById("perfWinrate").textContent = old.count
+      ? `${old.wins}W / ${old.losses}L / ${old.breakevens ?? 0} break-even · ${old.winrate}%`
+      : "no closed old trades";
+    document.getElementById("perfAvg").textContent = old.avgR == null ? "—" : `${old.avgR > 0 ? "+" : ""}${old.avgR}R per trade`;
+    document.getElementById("perfDrawdown").textContent = `worst drawdown ${old.maxDrawdownR ?? 0}R`;
+    document.getElementById("perfStreak").textContent = `longest losing run ${old.worstLosingStreak ?? 0}`;
 
     // The delivered book is what the owner could actually have traded; the
     // withheld book is what the gates refused. Reading the overall win rate as
@@ -2933,7 +2993,7 @@ async function loadPerformance() {
       unsent: "approved — no channel carried it",
       unknown: "unattributed — no journal row",
     };
-    document.getElementById("perfBooks").innerHTML = Object.entries(p.books || {})
+    document.getElementById("perfBooks").innerHTML = Object.entries(old.books || {})
       .filter(([key, b]) => b && (b.count > 0 || key === "delivered" || key === "withheld"))
       .map(
         ([key, b]) => `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:13px;padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.05)">
@@ -2944,7 +3004,7 @@ async function loadPerformance() {
       )
       .join("");
 
-    document.getElementById("perfMarkets").innerHTML = (p.byMarket || [])
+    document.getElementById("perfMarkets").innerHTML = (old.byMarket || [])
       .map(
         (m) => `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:13px;padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.05)">
           <strong style="white-space:nowrap">${m.symbol}</strong>
@@ -2954,7 +3014,8 @@ async function loadPerformance() {
       )
       .join("");
   } catch (err) {
-    drawEquity([]);
+    drawEquity([], "equityCanvas");
+    drawEquity([], "exnessCanvas");
   }
 }
 
@@ -3691,30 +3752,32 @@ async function loadHero() {
       const day = Number(a.dayRealized) || 0;
       set("heroEquity", cash(eq));
       set("heroEquitySub", a.enabled
-        ? `today ${day > 0 ? "+" : ""}${cash(day)} · ${a.closedCount || 0} closed`
-        : `auto-trading off · ${a.closedCount || 0} closed`);
+        ? `Exness orders only · today ${day > 0 ? "+" : ""}${cash(day)} · ${a.closedCount || 0} closed`
+        : `auto-trading off · ${a.closedCount || 0} Exness closed`);
       tone("kpiEquity", day > 0 ? "gain" : day < 0 ? "loss" : "");
       set("heroOpen", String(a.openCount || 0));
-      set("heroOpenSub", `${a.mode || "paper"} · ${a.enabled ? "auto-trading on" : "auto-trading off"}`);
+      set("heroOpenSub", `${a.label || "Exness orders"} · ${a.enabled ? "auto-trading on" : "auto-trading off"}`);
     }
 
     if (perf) {
-      set("heroWinrate", perf.winrate == null ? "—" : `${perf.winrate}%`);
-      set("heroWinrateSub", perf.count
-        ? `${perf.wins}W / ${perf.losses}L / ${perf.breakevens || 0} break-even`
-        : "no closed trades yet");
-      tone("kpiWinrate", perf.winrate != null && perf.winrate >= 50 ? "gain" : "");
-      const totalR = Number(perf.totalR) || 0;
-      set("heroNetR", perf.totalR == null ? "—" : `${totalR > 0 ? "+" : totalR < 0 ? "−" : ""}${Math.abs(totalR).toFixed(2)}R`);
-      set("heroNetRSub", perf.avgR == null
-        ? "no closed trades yet"
-        : `${perf.avgR > 0 ? "+" : perf.avgR < 0 ? "−" : ""}${Math.abs(perf.avgR)}R per trade`);
+      const ex = perf.exnessOrders || {};
+      set("heroWinrate", ex.winrate == null ? "—" : `${ex.winrate}%`);
+      set("heroWinrateSub", ex.count
+        ? `Exness orders · ${ex.wins}W / ${ex.losses}L / ${ex.breakevens || 0} break-even`
+        : "no closed Exness orders yet");
+      tone("kpiWinrate", ex.winrate != null && ex.winrate >= 50 ? "gain" : "");
+      const totalR = Number(ex.totalR) || 0;
+      set("heroNetR", ex.totalR == null ? "—" : `${totalR > 0 ? "+" : totalR < 0 ? "−" : ""}${Math.abs(totalR).toFixed(2)}R`);
+      set("heroNetRSub", ex.count
+        ? `Exness orders · ${ex.avgR > 0 ? "+" : ex.avgR < 0 ? "−" : ""}${Math.abs(ex.avgR)}R per order`
+        : "no closed Exness orders yet");
       tone("kpiNetR", totalR > 0 ? "gain" : totalR < 0 ? "loss" : "");
-      set("heroSparkValue", perf.totalR == null ? "—" : `${totalR > 0 ? "+" : totalR < 0 ? "−" : ""}${Math.abs(totalR).toFixed(2)}R`);
-      set("heroSparkMeta", perf.count
-        ? `${perf.count} closed · drawdown ${perf.maxDrawdownR ?? 0}R`
-        : "no close yet");
-      drawHeroSpark(perf.series || []);
+      set("heroSparkValue", ex.totalR == null ? "—" : `${totalR > 0 ? "+" : totalR < 0 ? "−" : ""}${Math.abs(totalR).toFixed(2)}R`);
+      set("heroSparkMeta", ex.count
+        ? `Exness orders · ${ex.count} closed · drawdown ${ex.maxDrawdownR ?? 0}R`
+        : "no closed Exness orders yet");
+      set("heroOpen", String(ex.openCount || 0));
+      drawHeroSpark(ex.series || []);
     }
 
     const pauseNotice = document.getElementById("watchPauseNotice");
@@ -3789,6 +3852,7 @@ async function loadMoney() {
     const s = d.shadow || {};
     const meta = document.getElementById("moneyMeta");
     if (meta) meta.textContent = a.enabled ? `auto-trading on · ${a.mode}${a.demoWindow && a.demoWindow.active ? " · Exness demo until 9 Jan" : ""}` : "auto-trading off";
+    const accountLabel = a.mode === "direct" ? "Exness orders (demo)" : "Paper account";
     const row = (label, o, note) => {
       const tone = (o.dayRealized || 0) < 0 ? "#ff9a9a" : "#7ff0cf";
       const record = o.dayClosed ? ` · today ${o.dayWins}W/${o.dayLosses}L` : "";
@@ -3805,16 +3869,16 @@ async function loadMoney() {
     };
     box.classList.remove("hint");
     box.innerHTML =
-      row("Paper account", a, "") +
+      row(accountLabel, a, a.mode === "direct" ? "balance belongs to Exness orders only" : "") +
       (s.enabled ? row("Shadow book", s, "gate-rejected setups, never ordered") : "") +
       (!a.enabled
         ? `<div class="hint" style="margin-top:6px">Auto-trading is switched off, so these numbers are frozen until it is turned back on.</div>`
         : !a.closedCount && !a.openCount
-          ? `<div class="hint" style="margin-top:6px">No paper order yet: fills need a signal that clears the lab and brain gates.</div>`
+          ? `<div class="hint" style="margin-top:6px">No Exness order yet: fills need a signal that clears the lab and brain gates.</div>`
           : "");
     window._zwMoneyAt = Date.now();
   } catch (err) {
-    box.textContent = "Could not load the paper money: " + (err && err.message ? err.message : String(err));
+    box.textContent = "Could not load the Exness demo money: " + (err && err.message ? err.message : String(err));
   }
 }
 
@@ -4102,7 +4166,44 @@ async function loadJournal() {
   const fails = document.getElementById("journalFailures");
   if (!body) return;
   try {
-    const d = await api("/api/journal");
+    const raw = await api("/api/journal");
+    const old = raw.oldTrades || raw;
+    const d = { ...old, ledger: raw.ledger, exit: raw.exit, experiments: raw.experiments };
+    const ex = raw.exnessOrders || {};
+    const signedR = (n) => {
+      const v = Number(n) || 0;
+      return `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}R`;
+    };
+    const exTotals = document.getElementById("journalExnessTotals");
+    if (exTotals) {
+      exTotals.innerHTML = [
+        `<strong>Exness orders</strong>`,
+        ex.balance == null ? "balance —" : `<strong>${cash(ex.balance)}</strong> Exness demo balance — belongs to this section only`,
+        `<strong>${ex.count || 0}</strong> closed`,
+        `<strong>${ex.wins || 0}</strong> won · <strong>${ex.losses || 0}</strong> lost · <strong>${ex.breakevens || 0}</strong> break-even`,
+        `<strong>${signedR(ex.totalR)}</strong> net`,
+        `<strong>${ex.openCount || 0}</strong> open position${(ex.openCount || 0) === 1 ? "" : "s"}`,
+      ].join(" · ");
+    }
+    const exBody = document.getElementById("journalExnessBody");
+    if (exBody) {
+      const exRows = [...(ex.openOrders || []), ...(ex.closedOrders || [])];
+      exBody.innerHTML = exRows.length
+        ? exRows
+            .map(
+              (o) => `<tr>
+                <td>${botEsc(o.symbol || "?")}${o.brokerSymbol && o.brokerSymbol !== o.symbol ? ` <span class="hint">(${botEsc(o.brokerSymbol)})</span>` : ""}</td>
+                <td>${botEsc(o.side || "?")}</td>
+                <td>${o.status === "open" ? "open" : "closed"}</td>
+                <td>${o.openedAt ? new Date(o.openedAt).toISOString().slice(0, 16).replace("T", " ") : "—"}</td>
+                <td>${o.closedAt ? new Date(o.closedAt).toISOString().slice(0, 16).replace("T", " ") : "—"}</td>
+                <td>${o.status === "open" ? "—" : botEsc(o.outcome || "—")}</td>
+                <td>${o.status === "open" ? "—" : signedR(o.rNet)}</td>
+              </tr>`
+            )
+            .join("")
+        : `<tr><td colspan="7" class="hint">No Exness order sent yet. Old trades stay below.</td></tr>`;
+    }
     const parts = [];
     parts.push(
       `<strong>${d.logged}</strong> logged (${d.sent} approved${d.delivered != null ? `, ${d.delivered} delivered` : ""}, ${d.held} held back)`
@@ -4211,7 +4312,7 @@ async function loadJournal() {
           ` — ${d.discovery.passing} out of ${d.discovery.configurations} is the number to trust; about ${d.discovery.expectedByLuck} can look good from luck alone.</span>`
       );
     }
-    totals.innerHTML = parts.join(" · ");
+    totals.innerHTML = `<strong>Old trades</strong> · ` + parts.join(" · ");
 
     const exitEl = document.getElementById("exitAudit");
     if (exitEl) {
