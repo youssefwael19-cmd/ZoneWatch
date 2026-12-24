@@ -82,13 +82,13 @@ function stripExpiredR(h) {
  * call: a caller that appends to the open list, or edits a row, without saving
  * cannot leave that edit where the next reader would find it.
  */
-function load() {
+function loadRaw() {
   const state = cycleCache.get(
     "signals.json",
     () => {
       try {
         const raw = stateFiles.text("signals.json").trim();
-        if (!raw) return { open: [], history: [] };
+        if (!raw) return { open: [], history: [], archive: [], archiveDropped: 0 };
         const parsed = JSON.parse(raw);
         return {
           open: Array.isArray(parsed.open) ? parsed.open : [],
@@ -103,9 +103,24 @@ function load() {
     { ttl: SIGNALS_REFRESH_MS }
   );
   return {
+    open: (state.open || []).map((row) => ({ ...row })),
+    history: (state.history || []).map((row) => ({ ...stripExpiredR(row) })),
+    archive: (state.archive || []).map((row) => ({ ...row })),
+    archiveDropped: state.archiveDropped || 0,
+  };
+}
+
+/**
+ * The public view: active signals stay on the three app markets, while closed
+ * history keeps the old FX rows as read-only statistics. Writes use loadRaw()
+ * so those historical rows are never filtered out and lost on the next save.
+ */
+function load() {
+  const state = loadRaw();
+  return {
     open: marketscope.filterBySymbol(state.open).map((row) => ({ ...row })),
-    history: marketscope.filterBySymbol(state.history).map((row) => ({ ...stripExpiredR(row) })),
-    archive: marketscope.filterBySymbol((state.archive || []).map((row) => ({ ...row }))),
+    history: state.history.map((row) => ({ ...row })),
+    archive: state.archive.map((row) => ({ ...row })),
     archiveDropped: state.archiveDropped || 0,
   };
 }
@@ -162,7 +177,7 @@ function makeId(signal) {
 /** Add a freshly posted signal to the open list. */
 function add(signal, opts = {}) {
   if (!signal || !marketscope.isAppMarket(signal.symbol)) return [];
-  const state = load();
+  const state = loadRaw();
   const id = makeId(signal);
 
   if (state.open.some((s) => s.id === id)) return state.open;
@@ -492,7 +507,7 @@ function latenessR(s, bars, openedAtMs) {
  */
 function update(priceBySymbol, now = Date.now(), options = {}) {
   const barsFor = typeof options.barsFor === "function" ? options.barsFor : null;
-  const state = load();
+  const state = loadRaw();
   const stillOpen = [];
   const resolved = [];
   // The exit rule the executor is running. The partial at +1R belongs to paper
@@ -1160,4 +1175,4 @@ function stats() {
   };
 }
 
-module.exports = { add, update, stats, load, exitAudit, isObservedSpread };
+module.exports = { add, update, stats, load, loadRaw, exitAudit, isObservedSpread };

@@ -42,6 +42,7 @@ const brokerProfiles = require("./brokerprofiles");
 const settings = require("./settings");
 const market = require("./market");
 const promotions = require("./promotions");
+const marketscope = require("./marketscope");
 const sessions = require("./sessions");
 const timeframes = require("./timeframes");
 
@@ -473,6 +474,13 @@ function readLab() {
     const plan = timeframes.plan(timeframes.entry());
     const results = {};
     for (const [symbol, r] of Object.entries(parsed.results || {})) {
+      // Old FX verdicts are kept as read-only historical rows. They cannot be
+      // re-verified after the FX definitions left the app, and they never feed
+      // the live gate, which only reads the three app markets.
+      if (r && r.historical === true && !marketscope.isAppMarket(symbol)) {
+        results[symbol] = r;
+        continue;
+      }
       const range = r && r.evidence && r.evidence.entry ? r.evidence.entry.range : null;
       const expected =
         range === plan.labRange || range === plan.fallbackRange
@@ -1134,10 +1142,23 @@ function simulateBlock({ symbol, bars, from, to, plan, decimals, trading, exec, 
         continue;
       }
       const targetR = Number(plan.targetR) > 0 ? Number(plan.targetR) : 2;
-      const fillTarget =
-        signal.side === "BUY"
-          ? limitPrice + fillRisk * targetR
-          : limitPrice - fillRisk * targetR;
+      let fillTarget;
+      if (plan.targetAtr) {
+        const atrTarget = atrAt(bars, i, 14);
+        if (!(atrTarget > 0)) {
+          i += 1;
+          continue;
+        }
+        fillTarget =
+          signal.side === "BUY"
+            ? limitPrice + atrTarget * plan.targetAtr
+            : limitPrice - atrTarget * plan.targetAtr;
+      } else {
+        fillTarget =
+          signal.side === "BUY"
+            ? limitPrice + fillRisk * targetR
+            : limitPrice - fillRisk * targetR;
+      }
       const horizon = Math.min(i + plan.maxHoldBars, to - 1);
       let fill = -1;
       for (let j = i + 1; j <= horizon; j++) {
@@ -1166,6 +1187,18 @@ function simulateBlock({ symbol, bars, from, to, plan, decimals, trading, exec, 
     if (!(risk > 0)) {
       i += 1;
       continue;
+    }
+
+    if (!plan.limitEntry && plan.targetAtr) {
+      const atrTarget = atrAt(bars, i, 14);
+      if (!(atrTarget > 0)) {
+        i += 1;
+        continue;
+      }
+      targetForTrade =
+        signal.side === "BUY"
+          ? entryForTrade + atrTarget * plan.targetAtr
+          : entryForTrade - atrTarget * plan.targetAtr;
     }
 
     // The same resolver the brain uses: entry half-spread and adverse
@@ -1243,6 +1276,10 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
   // this one, and the caller may not store it as the market's live result.
   const targetR = Number(opts.targetR);
   const researchTarget = Number.isFinite(targetR) && targetR > 0 ? targetR : 2;
+  // Research-only volatility-scaled target, in ATR(14) multiples from the fill.
+  const targetAtrWanted = Number(opts.targetAtr);
+  const targetAtr =
+    Number.isFinite(targetAtrWanted) && targetAtrWanted > 0 ? targetAtrWanted : null;
   // A batch runner may hand in bars it already fetched and cut once, so every
   // test and version in the round measures the same series without re-fetching.
   const entry = opts.entry
@@ -1369,6 +1406,7 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
       ? wantedStopSpreads
       : costsMod.MIN_STOP_SPREAD_MULTIPLE;
   plan.targetR = researchTarget;
+  plan.targetAtr = targetAtr;
   plan.minConfluence = rules.minConfluence;
   plan.hours = hours;
   plan.minStopSpreads = minStopSpreads;
@@ -1388,6 +1426,7 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
   const variant = {};
   if (plan.holdHours !== 24) variant.maxHoldHours = plan.holdHours;
   if (researchTarget !== 2) variant.targetR = researchTarget;
+  if (targetAtr) variant.targetAtr = targetAtr;
   if (rules.minConfluence !== liveConfluence) variant.minConfluence = rules.minConfluence;
   if (hours) variant.hours = hours;
   if (minStopSpreads !== costsMod.MIN_STOP_SPREAD_MULTIPLE) {
@@ -1523,6 +1562,7 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
     // research variant and must not be written to the live results bucket.
     holdHours: plan.holdHours,
     targetR: researchTarget,
+    targetAtr,
     minConfluence: rules.minConfluence,
     // Allowed UTC entry hours, or null for the live rule (any hour).
     hours,
@@ -1890,7 +1930,13 @@ async function runFor(symbol, candleSymbol, timeframe = timeframes.entry()) {
     const liveRules = liveRuleState(symbol);
     result.rules = liveRules;
     if (result.evidence) result.evidence.rules = liveRules;
-    const lab = readLab();
+    // Preserve raw results, including read-only FX history, so one market's
+    // run cannot delete rows this build no longer measures.
+    let lab = readLabRaw();
+    if (!lab || lab.rulesVersion !== LAB_RULES_VERSION) {
+      lab = { results: {}, updatedAt: null };
+    }
+    if (!lab.results || typeof lab.results !== "object") lab.results = {};
     lab.results[symbol] = result;
     lab.updatedAt = new Date().toISOString();
     writeLab(lab);
@@ -2067,12 +2113,16 @@ function summary() {
   const lab = readLab();
   const results = {};
   const paused = [];
-  const marketscope = require("./marketscope");
   for (const [symbol, r] of Object.entries(lab.results)) {
-    if (!marketscope.isAppMarket(symbol)) continue;
+    const historical = !marketscope.isAppMarket(symbol);
     const pause = edgePauseOf(r);
-    results[symbol] = { ...r, edgePaused: pause.paused, edgePause: pause };
-    if (pause.paused) paused.push({ symbol, ...pause });
+    results[symbol] = {
+      ...r,
+      ...(historical ? { historical: true, readOnly: true } : {}),
+      edgePaused: historical ? false : pause.paused,
+      edgePause: pause,
+    };
+    if (!historical && pause.paused) paused.push({ symbol, ...pause });
   }
   return {
     updatedAt: lab.updatedAt,

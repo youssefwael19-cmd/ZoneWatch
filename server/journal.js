@@ -219,9 +219,12 @@ function readJournalRaw() {
   }
 }
 
-/** Only the three approved app markets are shown. Raw FX rows stay on disk. */
+/**
+ * The journal view: old FX rows stay readable as history, while new rows are
+ * still restricted to the three app markets by record().
+ */
 function readJournal() {
-  return { entries: marketscope.filterBySymbol(readJournalRaw().entries) };
+  return readJournalRaw();
 }
 
 function writeJournal(journal) {

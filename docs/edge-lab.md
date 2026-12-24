@@ -2081,3 +2081,24 @@ Two Groq models (`openai/gpt-oss-120b` and `llama-3.3-70b-versatile`) are pre-re
 - **NASDAQ:** no change passed; keep the base live rule (4× spread floor, targetR 1, no hour window).
 - **BTCUSD:** no change passed; keep the base live rule (4× spread floor, targetR 1, no hour window).
 - The Exness demo order path stays on: demo mode is still direct via TickerAll, and no settings or account values were changed. The hold-out was not read.
+
+---
+
+## Round 21 (24 December 2026) — new one-change tests on XAUUSD, NASDAQ and BTCUSD
+
+**Question.** Can a different idea from Round 20 clear the unchanged gate on old data, one change per market: a volatility-scaled target on XAUUSD, a US cash-session window on NASDAQ, and Asia/US windows on BTCUSD?
+
+**Pre-registration.** Registered before any test ran in `scripts/rounds/round21-new-market-tests.json` (record `round21-new-market-tests-results.preregistration.json`, hash `27e5bb7eeb59`, 2026-12-24T02:52:20.563Z). Exness Standard only, fixed gate: 100+ trades, above +0.08R net per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. XAUUSD used the 16-year 15m file `research/gold-long/xauusd-15m.json` (376,837 bars, 2010–2025); NASDAQ and BTCUSD used the cached old 60-day 15m series (1,289 and 4,320 bars). Live rules were not changed.
+
+**Round 21 results (Exness Standard costs, old data).**
+
+| Idea | Version | Market | Trades | Net R/trade | t-stat | Blocks | Gate |
+|---|---|---|---:|---:|---:|---|---|
+| volatility-scaled target | v1 (2.0× ATR14) | XAUUSD | 275 | +0.168R | 2.57 | 3/3 (75@+0.204 / 41@+0.024 / 159@+0.188) | PASS |
+| volatility-scaled target | v2 (3.0× ATR14) | XAUUSD | 273 | +0.090R | 1.30 | 2/3 (75@+0.156 / 41@−0.107 / 157@+0.110) | FAIL — t |
+| US cash session 13:00–20:00 UTC | v1 | NASDAQ | 1 | −1.008R | — | 0/3 | FAIL — sample, net, t, blocks |
+| US cash session 14:00–21:00 UTC | v2 | NASDAQ | 1 | −1.008R | — | 0/3 | FAIL — sample, net, t, blocks |
+| Asia session 00:00–08:00 UTC | v1 | BTCUSD | 6 | −0.009R | −0.02 | 1/3 (3@−0.344 / 2@−0.007 / 1@+0.990) | FAIL — sample, net, t, blocks |
+| Europe/US overlap 13:00–21:00 UTC | v2 | BTCUSD | 6 | −0.009R | −0.02 | 0/3 (2@−0.007 / 2@−0.007 / 2@−0.011) | FAIL — sample, net, t, blocks |
+
+**What Round 21 says.** One pre-registered test cleared the gate: **XAUUSD volatility-scaled target, v1: target 2.0× ATR(14) from the limit fill instead of the fixed 1R**, 275 trades, +0.168R net per trade, t-stat 2.57, 3/3 blocks positive. Per Youssef's rule, stop here and wait for his word; the live rule is unchanged (XAUUSD keeps targetR 1, minStopSpreads 24 and the 07:00–21:00 UTC window). The 3.0× ATR version failed on t-stat. NASDAQ and BTCUSD again produced far too few trades on the 60-day old 15m series (1 and 6), so no verdict is possible for them from that data.
