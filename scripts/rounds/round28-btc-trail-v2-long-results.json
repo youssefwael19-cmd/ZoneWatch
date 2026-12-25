@@ -1,0 +1,207 @@
+{
+  "round": "Round 28 next idea v2 — gold SMA(200) trend rule with a 1.5x ATR trailing exit on longer Bitcoin daily history",
+  "registration": {
+    "type": "zonewatch-lab-preregistration",
+    "round": "Round 28 next idea v2 — gold SMA(200) trend rule with a 1.5x ATR trailing exit on longer Bitcoin daily history",
+    "registeredAt": "2026-12-25T02:19:26.719Z",
+    "definitionHash": "06a998fbd3a0b7c2e98ad1fc84920562e0fc3dad0682eb82bd1e3edef0c2e533",
+    "gate": {
+      "trades": 100,
+      "expectancy": 0.08,
+      "tStat": 2,
+      "positiveFolds": 2,
+      "blocks": 3
+    },
+    "brokerProfiles": [
+      "exness-standard"
+    ],
+    "holdoutStart": "2026-12-10T00:00:00.000Z",
+    "versions": "v1 and v2 only, at most 2 per idea",
+    "definition": {
+      "round": "Round 28 next idea v2 — gold SMA(200) trend rule with a 1.5x ATR trailing exit on longer Bitcoin daily history",
+      "note": "Pre-registered before any test runs. Version 2 (second and last version) of the Round 28 Bitcoin trailing-exit idea, BTCUSD only. v1 = 2.0x ATR stop and trail (run as round28-btc-trail-v1): 195 trades, +0.439R net, t 3.20, 3/3 blocks PASS; early half 93 trades +0.485R t 2.12 3/3 and late half 82 trades +0.375R t 2.01 3/3, both strong and positive but under the 100-trade gate. One change only from v1: the initial stop and the trailing distance move from 2.0x to 1.5x ATR(14 at signal), keeping the 4x spread floor; the tighter trail aims to take more trades per half. Everything else stays v1: BUY at the next daily open when close > SMA(200) and SMA(200) > SMA(200) 20 bars ago; SELL when close < SMA(200) and SMA(200) < SMA(200) 20 bars ago; one open trade at a time; no profit target; after each bar close the stop trails 1.5x ATR(14 at signal) behind the best close since entry and applies from the next bar; gaps fill at the open; safety time exit at the close of the 100th daily bar after entry; half spread on entry and exit, adverse slippage 0.25x spread; no pyramiding. Longer old daily history from the public Yahoo Finance chart API (no key, no card), every bar at or after 2026-12-10T00:00:00Z dropped before use: BTCUSD BTC-USD 2014-09-17 to 2026-12-09 (research/btc-long/btcusd-1d-2014-2026.json). Costs: Exness Standard only (BTCUSD spread 6.4, slippage 1.6; no commission). Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Ledger follows: gold daily SMA(200) trend v2 stays as found in Round 27; live rules are not changed.",
+      "profiles": [
+        "exness-standard"
+      ],
+      "ideas": [
+        {
+          "id": "ma-trend-trail-btcusd-v2-long",
+          "family": "daily-ma-trend-trail-btc",
+          "timeframe": "1d",
+          "symbols": [
+            "BTCUSD"
+          ],
+          "dataFile": "research/btc-long/btcusd-1d-2014-2026.json",
+          "hypothesis": "On BTCUSD daily bars 2014-2026, the gold SMA(200) trend regime with a 1.5x ATR trailing exit and no fixed target clears the fixed gate, including 100+ trades in each half.",
+          "versions": [
+            "v2"
+          ]
+        }
+      ]
+    }
+  },
+  "startedAt": "2026-12-25T02:19:26.719Z",
+  "finishedAt": "2026-12-25T02:19:27.157Z",
+  "totalMs": 49,
+  "history": "deepest default (3y intraday, 10y daily)",
+  "parallel": 1,
+  "gate": {
+    "trades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "ideas": {
+    "ma-trend-trail-btcusd-v2-long": {
+      "id": "ma-trend-trail-btcusd-v2-long",
+      "family": "daily-ma-trend-trail-btc",
+      "timeframe": "1d",
+      "versions": {
+        "v2": {
+          "profiles": {
+            "exness-standard": {
+              "symbols": {
+                "BTCUSD": {
+                  "symbol": "BTCUSD",
+                  "timeframe": "1d",
+                  "n": 314,
+                  "winrate": 38.5,
+                  "totalR": 106.2,
+                  "expectancy": 0.338,
+                  "usdTotal": 265.49,
+                  "usdPerTrade": 0.85,
+                  "tStat": 3.13,
+                  "blocks": [
+                    {
+                      "fold": 1,
+                      "n": 106,
+                      "winrate": 41.5,
+                      "totalR": 50.45,
+                      "expectancy": 0.476,
+                      "usdTotal": 126.12,
+                      "usdPerTrade": 1.19
+                    },
+                    {
+                      "fold": 2,
+                      "n": 102,
+                      "winrate": 39.2,
+                      "totalR": 34.74,
+                      "expectancy": 0.341,
+                      "usdTotal": 86.84,
+                      "usdPerTrade": 0.85
+                    },
+                    {
+                      "fold": 3,
+                      "n": 106,
+                      "winrate": 34.9,
+                      "totalR": 21.01,
+                      "expectancy": 0.198,
+                      "usdTotal": 52.53,
+                      "usdPerTrade": 0.5
+                    }
+                  ],
+                  "positiveFolds": 3,
+                  "grossExpectancy": 0.398,
+                  "avgCostR": 0.0596,
+                  "stats": {
+                    "signalsSeen": 314
+                  },
+                  "covered": {
+                    "from": "2014-09-17T00:00:00.000Z",
+                    "to": "2026-12-09T00:00:00.000Z",
+                    "bars": 4467
+                  },
+                  "provider": "Yahoo Finance chart API, Bitcoin BTC-USD daily (BTC-USD), daily, cut before 2026-12-10T00:00:00Z",
+                  "providerSymbol": "BTCUSD",
+                  "range": "2014-2026",
+                  "costModel": {
+                    "spread": 6.4,
+                    "slippage": 1.6,
+                    "commissionPerLot": 0,
+                    "estimated": false,
+                    "source": "broker-profile"
+                  },
+                  "reasons": [],
+                  "pass": true
+                }
+              },
+              "pooled": {
+                "n": 314,
+                "winrate": 38.5,
+                "totalR": 106.2,
+                "expectancy": 0.338,
+                "usdTotal": 265.49,
+                "usdPerTrade": 0.85,
+                "tStat": 3.13,
+                "blocks": [
+                  {
+                    "fold": 1,
+                    "n": 106,
+                    "winrate": 41.5,
+                    "totalR": 50.45,
+                    "expectancy": 0.476,
+                    "usdTotal": 126.12,
+                    "usdPerTrade": 1.19
+                  },
+                  {
+                    "fold": 2,
+                    "n": 102,
+                    "winrate": 39.2,
+                    "totalR": 34.74,
+                    "expectancy": 0.341,
+                    "usdTotal": 86.84,
+                    "usdPerTrade": 0.85
+                  },
+                  {
+                    "fold": 3,
+                    "n": 106,
+                    "winrate": 34.9,
+                    "totalR": 21.01,
+                    "expectancy": 0.198,
+                    "usdTotal": 52.53,
+                    "usdPerTrade": 0.5
+                  }
+                ],
+                "positiveFolds": 3,
+                "grossExpectancy": null,
+                "avgCostR": 0.0596,
+                "reasons": [],
+                "pass": true
+              }
+            }
+          },
+          "ms": 25,
+          "passesBothProfiles": true
+        }
+      },
+      "timing": {
+        "cells": 1,
+        "ms": 25
+      }
+    }
+  },
+  "series": [
+    {
+      "symbol": "BTCUSD",
+      "timeframe": "1d",
+      "range": "2014-2026",
+      "bars": 4467,
+      "cached": true,
+      "fetchMs": 23,
+      "provider": "Yahoo Finance chart API, Bitcoin BTC-USD daily (BTC-USD), daily, cut before 2026-12-10T00:00:00Z"
+    }
+  ],
+  "cache": {
+    "hits": 0,
+    "misses": 0,
+    "writes": 0,
+    "bytes": 0,
+    "dir": "/workspace/chats/7c0ec214b485adcb6fd7aebd/.candle-cache",
+    "ttlMs": 86400000
+  },
+  "errors": []
+}

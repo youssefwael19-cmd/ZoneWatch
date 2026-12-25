@@ -2370,3 +2370,75 @@ All rows have 100+ trades, so no market lacks data.
 - **v1 of the same family passed gold and BTCUSD full sample** (gold +0.157R t 3.15; BTCUSD +0.136R t 2.25) but gold v1 missed the late half t-stat (1.94) and BTCUSD failed both halves. v2 fixed gold (both halves pass) but BTCUSD v2 missed t (1.89) and both BTCUSD halves fail. BTCUSD is not sound.
 - **NASDAQ still has no sound pass.** The best was daily SMA(200) trend v2 late half (+0.142R, t 2.40, 3/3), but the early half is flat (+0.009R, t 0.15) and the full sample is +0.075R, t 1.78 (net and t just fail).
 - **Ready for approval today: XAUUSD**, daily SMA(200) trend following v2 (buy next open while daily close is above SMA(200) and SMA(200) is above its value 20 days ago; sell the mirror; stop 2.0× ATR(14), target 2R, 20-bar time exit), on old daily data 2000–2026 with both halves passing. No live rule changes without Youssef's approval.
+
+---
+
+## Round 28 (25 December 2026) — NASDAQ and BTCUSD on longer daily history: weekly trend filter, ATR volatility filter, trailing exit
+
+**Question.** Gold now has a sound pass (Round 27, daily SMA(200) trend v2, kept as is; no live change, demo keeps the old rule until 9 January, sealed test stays clean). Can NASDAQ and BTCUSD also get a sound pass on the longer daily data already fetched? Same rules: old data only, Exness Standard costs, pre-register every test before it runs, sealed hold-out cut at 2026-12-10T00:00:00Z untouched, same gate, every result split into two halves by time.
+
+**Data.** Same longer old daily files as Round 27, all strictly before 2026-12-10T00:00:00Z: NASDAQ ^NDX 1985-10-01 to 2026-12-09 (10,378 bars, `research/nasdaq-long/ndx-1d-1985-2026.json`); BTCUSD BTC-USD 2014-09-17 to 2026-12-09 (4,467 bars, `research/btc-long/btcusd-1d-2014-2026.json`). Costs: Exness Standard only; BTCUSD spread 6.4, slippage 1.6; NASDAQ has no broker row and uses the app cost model spread 1.5, slippage 0.375; no commission.
+
+**Registered tests (all hashes computed before the run).**
+
+| Test | Registration file | Hash |
+|---|---|---|
+| Idea 1 weekly trend filter v1 long | `scripts/rounds/round28-weekly-trend-v1-long.json` | `a301f8b3d7f2` |
+| Idea 1 weekly trend filter v1 halves | `scripts/rounds/round28-weekly-trend-v1-halves.json` | `b057996b8888` |
+| Idea 2 SMA(200) + ATR volatility filter v1 long | `scripts/rounds/round28-ma-trend-vol-v1-long.json` | `6a5223583f9a` |
+| Idea 2 SMA(200) + ATR volatility filter v1 halves | `scripts/rounds/round28-ma-trend-vol-v1-halves.json` | `f26840b8078b` |
+| Idea 3 gold rule with trailing exit v1 long (NASDAQ) | `scripts/rounds/round28-ma-trend-trail-v1-long.json` | `ca930d33cecc` |
+| Idea 3 gold rule with trailing exit v1 halves (NASDAQ) | `scripts/rounds/round28-ma-trend-trail-v1-halves.json` | `e8d4b12fac99` |
+| Idea 3 gold rule with trailing exit v2 (3.0× ATR) long (NASDAQ) | `scripts/rounds/round28-ma-trend-trail-v2-long.json` | `d2f38c27c2a0` |
+| Idea 3 gold rule with trailing exit v2 (3.0× ATR) halves (NASDAQ) | `scripts/rounds/round28-ma-trend-trail-v2-halves.json` | `91a0b4938975` |
+| Next idea: trailing exit v1 (2.0× ATR) long (BTCUSD) | `scripts/rounds/round28-btc-trail-v1-long.json` | `6eaa32190001` |
+| Next idea: trailing exit v1 (2.0× ATR) halves (BTCUSD) | `scripts/rounds/round28-btc-trail-v1-halves.json` | `d0a0d1b4a5ba` |
+| Next idea: trailing exit v2 (1.5× ATR) long (BTCUSD) | `scripts/rounds/round28-btc-trail-v2-long.json` | `06a998fbd3a0` |
+| Next idea: trailing exit v2 (1.5× ATR) halves (BTCUSD) | `scripts/rounds/round28-btc-trail-v2-halves.json` | `60b281cb9e7f` |
+
+**Rule definitions (all fixed before running).**
+- **Idea 1 — weekly trend filter v1:** weekly candles built from daily bars by UTC week (Monday start); at each daily close only completed prior weeks are used; last completed weekly close above its weekly SMA(30) = up, below = down; BUY at the next daily open in an up regime, SELL in a down regime; stop 2.0× daily ATR(14) with 4× spread floor; target 2R; time exit at the close of the 20th daily bar after entry.
+- **Idea 2 — SMA(200) trend with volatility filter v1:** close > SMA(200) = up, close < SMA(200) = down; take a trade only when daily ATR(14) is below its own 100-day average; BUY/SELL at the next daily open; stop 2.0× ATR(14) with 4× spread floor; target 2R; time exit 20th daily bar.
+- **Idea 3 — gold rule with trailing exit:** the gold SMA(200) trend v2 regime (close > SMA(200) and SMA(200) > SMA(200) 20 bars ago = BUY; mirror = SELL); initial stop and trail distance 2.0× ATR(14 at signal) with 4× spread floor in v1, 3.0× ATR in v2; no target; stop trails behind the best close since entry and applies from the next bar; gaps fill at the open; safety time exit at the close of the 100th daily bar; half spread on entry and exit, slippage 0.25× spread.
+- **Next idea (BTCUSD trailing exit):** same as idea 3 on BTCUSD; v1 = 2.0× ATR (same rule as idea 3 v1), v2 = 1.5× ATR (one change, tighter stop and trail to raise trade count).
+
+**Full-sample results.**
+
+| Idea | Market | Trades | Net R/trade | t-stat | Blocks positive | Verdict |
+|---|---|---:|---:|---:|---|---|
+| 1. Weekly trend filter v1 | NASDAQ | 893 | +0.005R | 0.12 | 2/3 | FAIL — net, t |
+| 1. Weekly trend filter v1 | BTCUSD | 365 | +0.064R | 1.07 | 2/3 | FAIL — net, t |
+| 2. SMA(200) + volatility filter v1 | NASDAQ | 555 | −0.001R | −0.02 | 1/3 | FAIL |
+| 2. SMA(200) + volatility filter v1 | BTCUSD | 208 | +0.013R | 0.17 | 1/3 | FAIL |
+| 3. Gold rule + trailing exit v1 (2.0× ATR) | NASDAQ | 603 | +0.095R | 1.82 | 3/3 (216@+0.024 / 194@+0.033 / 193@+0.236) | FAIL — t only |
+| 3. Gold rule + trailing exit v2 (3.0× ATR) | NASDAQ | 312 | +0.145R | 1.94 | 3/3 (117@+0.111 / 96@+0.090 / 99@+0.238) | FAIL — t only |
+| Next idea: trailing exit v1 (2.0× ATR) | BTCUSD | 195 | +0.439R | 3.20 | 3/3 (68@+0.616 / 69@+0.287 / 58@+0.413) | PASS (research only) |
+| Next idea: trailing exit v2 (1.5× ATR) | BTCUSD | 314 | +0.338R | 3.13 | 3/3 (106@+0.476 / 102@+0.341 / 106@+0.198) | PASS (research only) |
+
+**Half-split results.** Early/late split at the time midpoint between first and last bar. NASDAQ: early 1985-10-01 to 2006-05-05; late 2006-05-08 to 2026-12-09. BTCUSD: early 2014-09-17 to 2020-10-27; late 2020-10-28 to 2026-12-09.
+
+| Idea | Market | Half | Trades | Net R/trade | t-stat | Blocks positive | Verdict |
+|---|---|---|---:|---:|---:|---|---|
+| 1. Weekly trend filter v1 | NASDAQ | Early | 441 | −0.089R | −1.63 | 1/3 | FAIL |
+| 1. Weekly trend filter v1 | NASDAQ | Late | 439 | +0.111R | 2.00 | 2/3 | PASS |
+| 1. Weekly trend filter v1 | BTCUSD | Early | 174 | +0.106R | 1.20 | 1/3 | FAIL — t, blocks |
+| 1. Weekly trend filter v1 | BTCUSD | Late | 169 | −0.023R | −0.28 | 2/3 | FAIL — net, t |
+| 2. SMA(200) + volatility filter v1 | NASDAQ | Early | 277 | −0.114R | −1.66 | 1/3 | FAIL |
+| 2. SMA(200) + volatility filter v1 | NASDAQ | Late | 267 | +0.122R | 1.68 | 2/3 | FAIL — t |
+| 2. SMA(200) + volatility filter v1 | BTCUSD | Early | 98 | +0.025R | 0.21 | 1/3 | FAIL — sample, net, t, blocks |
+| 2. SMA(200) + volatility filter v1 | BTCUSD | Late | 106 | +0.013R | 0.12 | 2/3 | FAIL — net, t |
+| 3. Trailing exit v1 (2.0× ATR) | NASDAQ | Early | 301 | +0.040R | 0.55 | 2/3 | FAIL — net, t |
+| 3. Trailing exit v1 (2.0× ATR) | NASDAQ | Late | 283 | +0.169R | 2.11 | 3/3 | PASS |
+| 3. Trailing exit v2 (3.0× ATR) | NASDAQ | Early | 160 | +0.103R | 1.03 | 2/3 | FAIL — t |
+| 3. Trailing exit v2 (3.0× ATR) | NASDAQ | Late | 143 | +0.194R | 1.67 | 3/3 | FAIL — t |
+| Next idea: trailing exit v1 (2.0× ATR) | BTCUSD | Early | 93 | +0.485R | 2.12 | 3/3 | FAIL — sample (93 trades) |
+| Next idea: trailing exit v1 (2.0× ATR) | BTCUSD | Late | 82 | +0.375R | 2.01 | 3/3 | FAIL — sample (82 trades) |
+| Next idea: trailing exit v2 (1.5× ATR) | BTCUSD | Early | 145 | +0.390R | 2.21 | 3/3 | PASS |
+| Next idea: trailing exit v2 (1.5× ATR) | BTCUSD | Late | 145 | +0.211R | 1.51 | 3/3 | FAIL — t |
+
+**What Round 28 says.**
+
+- **NASDAQ: close, not ready for approval.** Ideas 1 and 2 fail on the full sample and on the halves. Idea 3 is the closest: trailing exit v1 has full +0.095R, t 1.82, 3/3 blocks (late half PASS +0.169R, t 2.11); v2 (wider 3.0× ATR trail) has full +0.145R, t 1.94, 3/3 blocks, and both halves are positive, 100+ trades, above +0.08R and 3/3 or 2/3 blocks (Early +0.103R, t 1.03; Late +0.194R, t 1.67). Every part of the gate passes except the t-stat: 1.94 full, 1.03 early, 1.67 late. Idea 3 is closed at two versions. No sound NASDAQ pass.
+- **BTCUSD: close, not ready for approval.** Ideas 1 and 2 fail. The trailing-exit follow-up is very close. v1 (2.0× ATR) passes the full gate: 195 trades, +0.439R, t 3.20, 3/3 blocks; both halves are positive, with t 2.12 and 2.01 and 3/3 blocks, but they have only 93 and 82 trades (under the 100-trade gate). v2 (1.5× ATR, one change) passes the full gate: 314 trades, +0.338R, t 3.13, 3/3 blocks; Early 145 trades +0.390R t 2.21 3/3 PASS; Late 145 trades +0.211R 3/3 blocks, positive and above +0.08R, but t 1.51 (needs 2). The trailing-exit idea is closed at two versions. No sound BTCUSD pass, but v2 clears all but the late-half t-stat.
+- **Gold stays as found in Round 27** (daily SMA(200) trend v2, full and both halves pass) and is not changed. No live rule changed; the demo keeps the old rule until 9 January, so the sealed test stays clean.
+- **Ready for approval today: none new.** NASDAQ = close (all gate items except t-stat on idea 3 v2). BTCUSD = close (trailing v2 full and early half pass; late half t 1.51; trailing v1 halves miss only the 100-trade count). Nothing needs Youssef today unless he chooses to open a new idea for either market.

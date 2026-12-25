@@ -1,0 +1,40 @@
+{
+  "type": "zonewatch-lab-preregistration",
+  "round": "Round 28 next idea — gold SMA(200) trend rule with trailing exit v1 on longer Bitcoin daily history",
+  "registeredAt": "2026-12-25T02:15:34.819Z",
+  "definitionHash": "6eaa321900011c3f233dfe77d0316b3272de1f7427f98507d7d53bedec0569ca",
+  "gate": {
+    "trades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "holdoutStart": "2026-12-10T00:00:00.000Z",
+  "versions": "v1 and v2 only, at most 2 per idea",
+  "definition": {
+    "round": "Round 28 next idea — gold SMA(200) trend rule with trailing exit v1 on longer Bitcoin daily history",
+    "note": "Pre-registered before any test runs. Next idea after ideas 1-3, version 1 (only version). Same rule as Round 28 daily-ma-trend-trail v1: the gold rule (daily SMA(200) trend following v2) with a trailing exit instead of a fixed 2R target. BUY at the next daily open when close > SMA(200) and SMA(200) > SMA(200) 20 bars ago; SELL when close < SMA(200) and SMA(200) < SMA(200) 20 bars ago; one open trade at a time; initial stop and trail distance = 2.0x ATR(14 at signal) with 4x spread floor; no profit target; after each bar close the stop trails 2.0x ATR(14 at signal) behind the best close since entry and applies from the next bar; gaps fill at the open; safety time exit at the close of the 100th daily bar after entry; half spread on entry and exit, adverse slippage 0.25x spread; no pyramiding. Reason: BTCUSD fixed-target SMA(200) trend v1 passed full sample in Round 27 but failed both halves; a trailing exit can hold big crypto trends longer. Longer old daily history from the public Yahoo Finance chart API (no key, no card), every bar at or after 2026-12-10T00:00:00Z dropped before use: BTCUSD BTC-USD 2014-09-17 to 2026-12-09 (research/btc-long/btcusd-1d-2014-2026.json). Costs: Exness Standard only (BTCUSD spread 6.4, slippage 1.6; no commission). Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Ledger follows: gold daily SMA(200) trend v2 stays as found in Round 27; live rules are not changed.",
+    "profiles": [
+      "exness-standard"
+    ],
+    "ideas": [
+      {
+        "id": "ma-trend-trail-btcusd-v1-long",
+        "family": "daily-ma-trend-trail",
+        "timeframe": "1d",
+        "symbols": [
+          "BTCUSD"
+        ],
+        "dataFile": "research/btc-long/btcusd-1d-2014-2026.json",
+        "hypothesis": "On BTCUSD daily bars 2014-2026, the gold SMA(200) trend regime with a 2.0x ATR trailing exit and no fixed target clears the fixed gate.",
+        "versions": [
+          "v1"
+        ]
+      }
+    ]
+  }
+}

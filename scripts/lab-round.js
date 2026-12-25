@@ -76,6 +76,10 @@ const dailyPullbackConfirm = require("./daily-pullback-confirm-lab");
 const dailyRsiReversion = require("./daily-rsi-reversion-lab");
 const fourHourTrendPullback = require("./fourhour-trend-pullback-lab");
 const dailyMaTrend = require("./daily-ma-trend-lab");
+const dailyWeeklyTrend = require("./daily-weekly-trend-lab");
+const dailyMaTrendVol = require("./daily-ma-trend-vol-lab");
+const dailyMaTrendTrail = require("./daily-ma-trend-trail-lab");
+const dailyMaTrendTrailBtc = require("./daily-ma-trend-trail-btc-lab");
 
 const ALL_PROFILES = ["exness-standard", "justmarkets-standard"];
 const PROFILES = ALL_PROFILES;
@@ -112,6 +116,10 @@ const FAMILIES = {
   "daily-rsi-reversion": { mod: dailyRsiReversion, symbols: dailyRsiReversion.SYMBOLS, defaultTimeframe: "1d" },
   "fourhour-trend-pullback": { mod: fourHourTrendPullback, symbols: fourHourTrendPullback.SYMBOLS, defaultTimeframe: "4h" },
   "daily-ma-trend": { mod: dailyMaTrend, symbols: dailyMaTrend.SYMBOLS, defaultTimeframe: "1d" },
+  "daily-weekly-trend": { mod: dailyWeeklyTrend, symbols: dailyWeeklyTrend.SYMBOLS, defaultTimeframe: "1d" },
+  "daily-ma-trend-vol": { mod: dailyMaTrendVol, symbols: dailyMaTrendVol.SYMBOLS, defaultTimeframe: "1d" },
+  "daily-ma-trend-trail": { mod: dailyMaTrendTrail, symbols: dailyMaTrendTrail.SYMBOLS, defaultTimeframe: "1d" },
+  "daily-ma-trend-trail-btc": { mod: dailyMaTrendTrailBtc, symbols: dailyMaTrendTrailBtc.SYMBOLS, defaultTimeframe: "1d" },
   "live-rule": { mod: null, symbols: retest.SYMBOLS, defaultTimeframe: "15m" },
 };
 

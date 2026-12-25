@@ -1,0 +1,40 @@
+{
+  "type": "zonewatch-lab-preregistration",
+  "round": "Round 28 idea 3 v2 — gold SMA(200) trend rule with a 3.0x ATR trailing exit on longer NASDAQ daily history",
+  "registeredAt": "2026-12-25T02:12:22.234Z",
+  "definitionHash": "d2f38c27c2a037b287e02219a3fa29e997b86178e690abbbee517aa55b224542",
+  "gate": {
+    "trades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "holdoutStart": "2026-12-10T00:00:00.000Z",
+  "versions": "v1 and v2 only, at most 2 per idea",
+  "definition": {
+    "round": "Round 28 idea 3 v2 — gold SMA(200) trend rule with a 3.0x ATR trailing exit on longer NASDAQ daily history",
+    "note": "Pre-registered before any test runs. Idea 3, version 2 (second and last version), NASDAQ only. One change only from v1: the initial stop and the trailing distance move from 2.0x to 3.0x ATR(14 at signal), keeping the 4x spread floor. Everything else stays v1: BUY at the next daily open when close > SMA(200) and SMA(200) > SMA(200) 20 bars ago; SELL when close < SMA(200) and SMA(200) < SMA(200) 20 bars ago; one open trade at a time; no profit target; after each bar close the stop trails 3.0x ATR(14 at signal) behind the best close since entry (highest close for BUY, lowest for SELL) and applies from the next bar; gaps fill at the open; safety time exit at the close of the 100th daily bar after entry; half spread on entry and exit, adverse slippage 0.25x spread; no pyramiding. Reason: v1 was close (603 trades, +0.095R net, t 1.82, 3/3 blocks; late half +0.169R, t 2.11, 3/3 PASS; early half +0.040R, t 0.55, 2/3), and the early half pays a high cost in R terms. A wider stop and trail lowers cost per R and gives winners more room. Longer old daily history from the public Yahoo Finance chart API (no key, no card), every bar at or after 2026-12-10T00:00:00Z dropped before use: NASDAQ ^NDX 1985-10-01 to 2026-12-09 (research/nasdaq-long/ndx-1d-1985-2026.json). Costs: Exness Standard only (NASDAQ has no broker row and uses the app cost model spread 1.5, slippage 0.375; no commission). Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Ledger follows: gold daily SMA(200) trend v2 stays as found in Round 27; live rules are not changed.",
+    "profiles": [
+      "exness-standard"
+    ],
+    "ideas": [
+      {
+        "id": "ma-trend-trail-nasdaq-v2-long",
+        "family": "daily-ma-trend-trail",
+        "timeframe": "1d",
+        "symbols": [
+          "NASDAQ"
+        ],
+        "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json",
+        "hypothesis": "On NASDAQ daily bars 1985-2026, the gold SMA(200) trend regime with a 3.0x ATR trailing exit and no fixed target clears the fixed gate.",
+        "versions": [
+          "v2"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "type": "zonewatch-lab-preregistration",
+  "round": "Round 28 idea 2 v1 — SMA(200) trend with ATR volatility filter early and late half proof checks on longer NASDAQ and Bitcoin daily history",
+  "registeredAt": "2026-12-25T02:08:10.004Z",
+  "definitionHash": "f26840b8078b9430cd7ba9cfc75c18ae60a2eeaa92b3ad174d6f2b6253681bc9",
+  "gate": {
+    "trades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "holdoutStart": "2026-12-10T00:00:00.000Z",
+  "definition": {
+    "round": "Round 28 idea 2 v1 — SMA(200) trend with ATR volatility filter early and late half proof checks on longer NASDAQ and Bitcoin daily history",
+    "note": "Pre-registered before the half-split checks run. Same rule as Round 28 SMA(200) trend with volatility filter v1: BUY at the next daily open when close > SMA(200) and daily ATR(14) is below its own 100-day average; SELL when close < SMA(200) and the filter is true; stop = 2.0x ATR(14) from entry with 4x spread floor; target 2R; time exit at the close of the 20th daily bar after entry; one open trade at a time; live resolver and stop ladder. Each market's old daily series is split into two halves by time at the midpoint between its first and last bar timestamp. Each half runs the same rule from scratch with its own warm-up, Exness Standard costs, old data only, hold-out cut at 2026-12-10T00:00:00Z, and the same gate (100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 blocks positive). Data: Yahoo Finance chart API daily files cut at 2026-12-10: NASDAQ ^NDX 1985-10-01 to 2026-12-09; BTCUSD BTC-USD 2014-09-17 to 2026-12-09. Live rules are not changed.",
+    "family": "daily-ma-trend-vol",
+    "ruleVersion": "v1",
+    "rule": {
+      "id": "daily-ma-trend-vol-v1",
+      "maPeriod": 200,
+      "atrPeriod": 14,
+      "atrAvgBars": 100,
+      "stopAtr": 2,
+      "minStopSpreads": 4,
+      "targetR": 2,
+      "maxHoldBars": 20
+    },
+    "split": "time midpoint between first and last bar",
+    "holdoutCut": "2026-12-10T00:00:00.000Z",
+    "profile": "exness-standard",
+    "markets": {
+      "NASDAQ": {
+        "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json"
+      },
+      "BTCUSD": {
+        "dataFile": "research/btc-long/btcusd-1d-2014-2026.json"
+      }
+    }
+  }
+}

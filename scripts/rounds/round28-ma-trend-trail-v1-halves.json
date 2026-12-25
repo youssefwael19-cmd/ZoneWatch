@@ -1,0 +1,22 @@
+{
+  "round": "Round 28 idea 3 v1 — gold SMA(200) trend rule with trailing exit early and late half proof checks on longer NASDAQ daily history",
+  "note": "Pre-registered before the half-split checks run. Same rule as Round 28 gold SMA(200) trend with trailing exit v1: BUY at the next daily open when close > SMA(200) and SMA(200) > SMA(200) 20 bars ago; SELL when close < SMA(200) and SMA(200) < SMA(200) 20 bars ago; initial stop and trail distance = 2.0x ATR(14 at signal) with 4x spread floor; no profit target; stop trails behind the best close since entry and applies from the next bar; gaps fill at the open; safety time exit at the close of the 100th daily bar after entry; half spread on entry and exit, adverse slippage 0.25x spread; one open trade at a time. NASDAQ only. Each half runs the same rule from scratch with its own warm-up, Exness Standard costs, old data only, hold-out cut at 2026-12-10T00:00:00Z, and the same gate (100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 blocks positive). Data: Yahoo Finance chart API daily file cut at 2026-12-10: NASDAQ ^NDX 1985-10-01 to 2026-12-09. Live rules are not changed.",
+  "family": "daily-ma-trend-trail",
+  "ruleVersion": "v1",
+  "rule": {
+    "id": "daily-ma-trend-trail-v1",
+    "maPeriod": 200,
+    "slopeLookback": 20,
+    "atrPeriod": 14,
+    "stopAtr": 2.0,
+    "trailAtr": 2.0,
+    "minStopSpreads": 4,
+    "maxHoldBars": 100
+  },
+  "split": "time midpoint between first and last bar",
+  "holdoutCut": "2026-12-10T00:00:00.000Z",
+  "profile": "exness-standard",
+  "markets": {
+    "NASDAQ": { "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json" }
+  }
+}
