@@ -385,6 +385,10 @@ function weeklyOpenFor(symbol, now = new Date()) {
 module.exports = {
   ALWAYS_OPEN,
   weeklyOpenFor,
+  easterSunday,
+  usEquityHoliday,
+  usEquityEarlyClose,
+  usEquityCloseMinutes,
   getSessionStates,
   sessionCloseMinutes,
   detectSessionEvents,

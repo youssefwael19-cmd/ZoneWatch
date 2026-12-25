@@ -82,6 +82,7 @@ function normaliseEvent(raw) {
     date: date.toISOString(),
     forecast: raw.forecast != null ? String(raw.forecast) : "",
     previous: raw.previous != null ? String(raw.previous) : "",
+    actual: raw.actual != null ? String(raw.actual) : "",
   };
 }
 
@@ -302,6 +303,17 @@ async function getNewsSummary() {
       impactRank(e.impact) >= 3
   );
 
+  // Event alerts cover medium and high impact USD releases. Small events get
+  // the alert but no trade idea; the alert itself says which is which.
+  const alertEvents = relevant.filter(
+    (e) =>
+      impactRank(e.impact) >= 2 &&
+      e.minutesUntil <= MINUTES_BEFORE_EVENT &&
+      e.minutesUntil >= -MINUTES_AFTER_EVENT
+  );
+  // Recent releases, so the 15-minute follow-up can still find the event.
+  const recent = relevant.filter((e) => e.isPast && e.minutesUntil >= -240);
+
   return {
     ok: true,
     checkedAt: new Date().toISOString(),
@@ -311,6 +323,8 @@ async function getNewsSummary() {
     windowMinutes: MINUTES_BEFORE_EVENT,
     graceMinutes: MINUTES_AFTER_EVENT,
     highImpactSoon,
+    alertEvents,
+    recent,
     newsRisk: highImpactSoon.length > 0,
     upcoming: upcoming.slice(0, 25),
     headlines: headlines.data || [],

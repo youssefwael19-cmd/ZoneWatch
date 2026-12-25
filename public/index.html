@@ -4690,7 +4690,10 @@ function renderNewsBanner(data) {
     const e = data.newsRiskEvents[0];
     el.className = "banner risk";
     const when = e.minutesUntil < 0 ? `released ${Math.abs(e.minutesUntil)} min ago` : `in ${e.minutesUntil} min`;
-    el.innerHTML = `⚠️ News risk: <strong>${e.title}</strong> (${e.country}, ${e.impact}) ${when}. Consider standing aside.`;
+    const markets = (e.markets || []).map((m) => m.symbol).join(", ") || "XAUUSD, NASDAQ, BTCUSD";
+    el.innerHTML = `⚠️ News risk: <strong>${e.title}</strong> (${e.country}, ${e.impact}) ${when}. ` +
+      `Forecast ${e.forecast || "—"} · Previous ${e.previous || "—"}. ` +
+      `Can move: ${markets}. Consider standing aside.`;
   } else {
     el.className = "banner calm";
     el.textContent = "No high-impact USD events in the next 60 minutes.";
@@ -5043,16 +5046,20 @@ async function loadNews() {
     } else {
       cal.className = "";
       cal.innerHTML = `<table>
-        <thead><tr><th>Time</th><th>Currency</th><th>Impact</th><th>Event</th><th>Forecast</th><th>Previous</th></tr></thead>
+        <thead><tr><th>Time</th><th>Wait</th><th>Currency</th><th>Impact</th><th>Event</th><th>Forecast</th><th>Previous</th><th>Can move</th></tr></thead>
         <tbody>${events.map(e => {
           const soon = e.minutesUntil <= 60 && e.impact === "high";
+          const wait = e.minutesUntil < 0 ? `released ${Math.abs(e.minutesUntil)}m ago` : `in ${e.minutesUntil}m`;
+          const canMove = (e.markets || []).map(m => m.symbol).join(", ") || "—";
           return `<tr${soon ? ' style="background:rgba(255,200,87,.07)"' : ""}>
             <td class="mono">${new Date(e.date).toLocaleString([], {weekday:"short", hour:"2-digit", minute:"2-digit"})}</td>
+            <td class="mono">${wait}</td>
             <td>${e.country}</td>
             <td>${e.impact === "high" ? '<span class="badge b-inside">high</span>' : e.impact}</td>
             <td>${e.title}</td>
             <td class="mono">${e.forecast || "—"}</td>
             <td class="mono">${e.previous || "—"}</td>
+            <td>${canMove}</td>
           </tr>`;
         }).join("")}</tbody></table>`;
     }

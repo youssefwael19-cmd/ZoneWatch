@@ -30,8 +30,7 @@
  * twenty minutes into the session.
  */
 
-const marketclock = require("./marketclock");
-const sessions = require("./sessions");
+const marketCalendar = require("./marketCalendar");
 
 const STALE_MINUTES = 20;
 const REALERT_MS = 60 * 60 * 1000;
@@ -42,15 +41,10 @@ const REALERT_MS = 60 * 60 * 1000;
  * weekly FX clock; NASDAQ follows its own cash session.
  */
 function marketFor(symbol, now) {
-  if (sessions.instrumentSession(symbol)) {
-    return {
-      open: sessions.instrumentMarketOpen(symbol, now),
-      openedAt: sessions.sessionOpenedAt(symbol, now),
-    };
-  }
+  // Use the full calendar: holidays, early closes and the weekend, per market.
   return {
-    open: marketclock.weeklyOpen(now),
-    openedAt: marketclock.weeklyOpenedAt(now),
+    open: marketCalendar.isOpen(symbol, now),
+    openedAt: marketCalendar.sessionOpenedAt(symbol, now),
   };
 }
 

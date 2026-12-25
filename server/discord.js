@@ -843,6 +843,179 @@ async function sendNewsRisk(events) {
   );
 }
 
+function clockOf(iso) {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return "";
+  return at.toISOString().slice(11, 16) + " UTC";
+}
+
+/** One of the three holiday notices: heads-up, closed, or trading is back. */
+async function sendHolidayNotice(notice) {
+  const stage = notice.stage;
+  const titles = {
+    "heads-up": `📅 Holiday heads-up · ${notice.market}`,
+    closed: `🔒 ${notice.market} closed for ${notice.name}`,
+    reopen: `✅ ${notice.market} trading is back`,
+  };
+  const bodies = {
+    "heads-up":
+      `Heads-up: **${notice.market}** is closed on **${notice.dateLabel}** for **${notice.name}**.\n\n` +
+      `Trading resumes when the market reopens. A notice will arrive when it closes and another when trading is back.`,
+    closed:
+      `**${notice.market}** is closed today, ${notice.dateLabel}, for **${notice.name}**.\n\n` +
+      `Setup, approach and feed warnings for this market are paused until trading is back.`,
+    reopen:
+      `**${notice.market}** is trading again after **${notice.name}**.\n\n` +
+      `Setup and approach alerts can resume while the market is open.`,
+  };
+  return post(
+    {
+      username: "Zone Watch",
+      embeds: [
+        {
+          title: titles[stage] || `📅 Holiday notice · ${notice.market}`,
+          description: bodies[stage] || "",
+          color: stage === "reopen" ? COLORS.info : stage === "closed" ? COLORS.sessionClose : COLORS.approaching,
+          fields: [
+            { name: "Market", value: notice.market, inline: true },
+            { name: "Holiday", value: notice.name, inline: true },
+            { name: "Day", value: notice.dateLabel, inline: true },
+          ],
+          footer: { text: "Zone Watch · market calendar" },
+          timestamp: new Date().toISOString(),
+        },
+      ],
+    },
+    "alerts"
+  );
+}
+
+/** Economic event alert: markets it can move, forecast, previous, wait time. */
+async function sendNewsEvent(event, context = {}) {
+  const clock = clockOf(event.date);
+  const released = Number(event.minutesUntil) < 0;
+  const wait = released ? `released ${Math.abs(event.minutesUntil)} min ago` : `in ${event.minutesUntil} min`;
+  const marketLines = (context.markets || event.markets || [])
+    .map((m) => `• **${m.symbol || m.label}** — ${m.line}`)
+    .join("\n");
+  const tradeLines = Array.isArray(context.openTradeLines) ? context.openTradeLines : [];
+  const description = [
+    ...(tradeLines.length ? [`**Your open trade and this news**\n${tradeLines.join("\n")}`, ""] : []),
+    `**${event.title}** (${event.country || "USD"}, ${event.impact || "medium"}) ${released ? "was released" : "is due"} ${wait} (${clock}).`,
+    `Forecast: **${event.forecast || "not published"}** · Previous: **${event.previous || "not published"}**` +
+      (event.actual ? ` · Actual: **${event.actual}**` : ""),
+    "",
+    "Markets it can move:",
+    marketLines || "• XAUUSD, NASDAQ, BTCUSD — a US release can move all three.",
+    "",
+    context.big
+      ? "Big event: a follow-up suggestion (or 'no clear side') is sent 15 minutes after the release. Suggestions only — never an order."
+      : "Small event: alert only — no trade idea.",
+  ].join("\n");
+
+  return post(
+    {
+      username: "Zone Watch",
+      embeds: [
+        {
+          title: `${released ? "🟠" : "🟠"} ${released ? "Economic event released" : `Economic event in ${event.minutesUntil} min`} · ${event.title}`,
+          description,
+          color: COLORS.news,
+          fields: [
+            { name: "Forecast", value: event.forecast || "not published", inline: true },
+            { name: "Previous", value: event.previous || "not published", inline: true },
+            { name: "Wait", value: released ? `${Math.abs(event.minutesUntil)} min ago` : `${event.minutesUntil} min`, inline: true },
+            { name: "Impact", value: `${event.impact || "medium"}${context.big ? " · big" : " · small"}`, inline: true },
+          ],
+          footer: { text: "Zone Watch · economic calendar · not financial advice" },
+          timestamp: new Date().toISOString(),
+        },
+      ],
+    },
+    "news"
+  );
+}
+
+/** The 15-minute follow-up: suggestion only, or no clear side / ignored. */
+async function sendNewsFollowUp(result, context = {}) {
+  const event = result.event || {};
+  const idea = result.outcome === "idea";
+  const tradeLines = Array.isArray(context.openTradeLines) ? context.openTradeLines : [];
+  const title = idea
+    ? `💡 News follow-up · SUGGESTION ONLY · ${result.side} ${result.symbol}`
+    : result.outcome === "ignored"
+      ? `📰 News follow-up · market ignored the news`
+      : `📰 News follow-up · no clear side`;
+  const description = [
+    ...(tradeLines.length ? [`**Your open trade and this news**\n${tradeLines.join("\n")}`, ""] : []),
+    idea
+      ? "**Suggestion only — this is not an order and not financial advice.**"
+      : "No trade idea is sent for this release.",
+    "",
+    idea ? result.why : result.text,
+    idea
+      ? `\nLevels: **${result.proof} proves it right** · **${result.wrong} proves it wrong**. If price hits ${result.wrong} before ${result.proof}, a short 'idea is off' message is sent.`
+      : "",
+  ].join("\n");
+  const fields = idea
+    ? [
+        { name: "Market", value: result.label || result.symbol, inline: true },
+        { name: "Suggested side", value: result.side, inline: true },
+        { name: "15m trend", value: result.trend || "—", inline: true },
+        { name: "Proof level", value: String(result.proof), inline: true },
+        { name: "Wrong level", value: String(result.wrong), inline: true },
+        { name: "Move since release", value: `${result.movePct >= 0 ? "+" : ""}${Number(result.movePct).toFixed(2)}%`, inline: true },
+      ]
+    : [
+        { name: "Event", value: event.title || "—", inline: false },
+        { name: "Forecast", value: event.forecast || "not published", inline: true },
+        { name: "Previous", value: event.previous || "not published", inline: true },
+      ];
+  return post(
+    {
+      username: "Zone Watch",
+      embeds: [
+        {
+          title,
+          description,
+          color: idea ? COLORS.news : COLORS.near,
+          fields,
+          footer: { text: "Suggestion only · never an order · Zone Watch" },
+          timestamp: new Date().toISOString(),
+        },
+      ],
+    },
+    "news"
+  );
+}
+
+/** A tracked news idea hit its wrong level before its proof level. */
+async function sendNewsIdeaOff(idea, price) {
+  return post(
+    {
+      username: "Zone Watch",
+      embeds: [
+        {
+          title: `⛔ News idea is off · ${idea.side} ${idea.symbol}`,
+          description:
+            `Price reached **${price}** and hit the wrong level **${idea.wrong}** before the proof level ` +
+            `**${idea.proof}** was reached. The suggestion is cancelled.\n\n` +
+            `Suggestion only — never an order.`,
+          color: COLORS.inside,
+          fields: [
+            { name: "Market", value: idea.symbol, inline: true },
+            { name: "Side was", value: idea.side, inline: true },
+            { name: "Wrong level", value: String(idea.wrong), inline: true },
+          ],
+          footer: { text: "Suggestion only · never an order · Zone Watch" },
+          timestamp: new Date().toISOString(),
+        },
+      ],
+    },
+    "news"
+  );
+}
+
 async function sendWeeklyRecap(recap) {
   const start = new Date(recap.periodStart).toISOString().slice(0, 10);
   const end = new Date(recap.periodEnd).toISOString().slice(0, 10);
@@ -979,6 +1152,10 @@ module.exports = {
   sendSignalResult,
   sendWeeklyRecap,
   sendNewsRisk,
+  sendHolidayNotice,
+  sendNewsEvent,
+  sendNewsFollowUp,
+  sendNewsIdeaOff,
   sendSessionEvent,
   sendTest,
   CHANNELS,

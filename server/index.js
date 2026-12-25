@@ -30,6 +30,8 @@ const autozones = require("./autozones");
 const signalsMod = require("./signals");
 const timeframes = require("./timeframes");
 const sessionsMod = require("./sessions");
+const marketCalendar = require("./marketCalendar");
+const newsevents = require("./newsevents");
 const tracker = require("./signaltracker");
 const recapMod = require("./recap");
 const riskMod = require("./risk");
@@ -450,6 +452,11 @@ const lastAutoAlertAt = new Map();
 const sessionStates = new Map();
 const announcedSessions = new Map();
 const marketOpenState = { value: undefined };
+// Holiday notices (heads-up, closed, reopen), news follow-ups sent, and live
+// news suggestions whose wrong level is watched for the "idea is off" message.
+const holidayNotices = new Map();
+const newsFollowups = new Map();
+const activeIdeas = new Map();
 const lastApproachAt = new Map();
 const hotZones = new Set();
 const brokenZones = new Set();
@@ -519,6 +526,12 @@ function restoreState() {
   // news and market-open messages. A restart must be invisible to Discord.
   for (const k of s.ivbSent || []) ivbSent.add(k);
   for (const [k, v] of Object.entries(s.announcedNews || {})) announcedNews.set(k, v);
+  for (const [k, v] of Object.entries(s.announcedSessions || {})) announcedSessions.set(k, v);
+  for (const [k, v] of Object.entries(s.holidayNotices || {})) holidayNotices.set(k, v);
+  for (const [k, v] of Object.entries(s.newsFollowups || {})) newsFollowups.set(k, v);
+  for (const idea of s.activeIdeas || []) {
+    if (idea && idea.id) activeIdeas.set(idea.id, idea);
+  }
   if (s.marketOpenState !== undefined) marketOpenState.value = s.marketOpenState;
 }
 
@@ -534,6 +547,10 @@ function persistState() {
     guardResetAt,
     ivbSent: [...ivbSent].slice(-200),
     announcedNews: Object.fromEntries([...announcedNews.entries()].slice(-200)),
+    announcedSessions: Object.fromEntries([...announcedSessions.entries()].slice(-200)),
+    holidayNotices: Object.fromEntries([...holidayNotices.entries()].slice(-120)),
+    newsFollowups: Object.fromEntries([...newsFollowups.entries()].slice(-120)),
+    activeIdeas: [...activeIdeas.values()].slice(-40),
     marketOpenState: marketOpenState.value,
   });
 }
@@ -925,6 +942,14 @@ async function buildSnapshot() {
     if (demoActive && marketscope.isAppMarket(symbol)) return false;
     return Boolean((edgePauses.get(symbol) || {}).paused);
   };
+  // Alert-only gates. Trading keeps its own rules; these only stop a Discord
+  // setup/approach alert for a market that is closed, on holiday, or paused by
+  // the lab "no edge" verdict.
+  const labPausedForAlerts = (symbol) => Boolean((edgePauses.get(symbol) || {}).paused);
+  const alertMarketClosed = (symbol, at = new Date()) => {
+    const st = marketCalendar.status(symbol, at);
+    return st.open ? null : st.reason;
+  };
 
   // One read of the execution settings per cycle. The signal funnel needs the
   // exploration budget before anything is sized, and the gate reuses the same
@@ -1129,7 +1154,25 @@ async function buildSnapshot() {
   } catch {
     newsSummary = { ok: false, newsRisk: false, upcoming: [], headlines: [] };
   }
-  const newsRiskEvents = (newsSummary && newsSummary.highImpactSoon) || [];
+  const newsRiskEvents = ((newsSummary && newsSummary.highImpactSoon) || []).map((e) => newsevents.enrich(e));
+  const newsAlertEvents = ((newsSummary && (newsSummary.alertEvents || newsSummary.highImpactSoon)) || []).map((e) =>
+    newsevents.enrich(e)
+  );
+  const newsRecentEvents = ((newsSummary && newsSummary.recent) || []).map((e) => newsevents.enrich(e));
+
+  // Open positions from the executor and the signal tracker, for the "what does
+  // this news mean for my open trade" block that goes first in event alerts.
+  const openPositions = [];
+  try {
+    const ex = executor.status(priceBySymbol);
+    for (const p of ex.open || []) openPositions.push({ symbol: p.symbol, side: p.side });
+  } catch {}
+  for (const t of openTrades || []) {
+    const side = String(t.side || "").toUpperCase();
+    if (!openPositions.some((p) => p.symbol === t.symbol && String(p.side || "").toUpperCase() === side)) {
+      openPositions.push({ symbol: t.symbol, side: t.side });
+    }
+  }
 
   // Early warning: price heading toward a zone where a setup could form
   const approachWarnings = [];
@@ -1155,6 +1198,8 @@ async function buildSnapshot() {
 
     if (blockSignals) continue;
     if (edgePaused(warning.symbol)) continue;
+    if (labPausedForAlerts(warning.symbol)) continue;
+    if (alertMarketClosed(warning.symbol)) continue;
 
     const key = `${warning.symbol}|${warning.zone.low}|${warning.zone.high}`;
     if (Date.now() - (lastApproachAt.get(key) || 0) < APPROACH_COOLDOWN_MS) continue;
@@ -1236,6 +1281,11 @@ async function buildSnapshot() {
   const marketResult = sessionsMod.detectMarketEvents(marketOpenState.value, new Date());
   marketOpenState.value = marketResult.open;
   sessionEvents.push(...marketResult.events);
+  // No generic session open/close message on a market holiday. The three
+  // holiday notices replace it.
+  const sessionEventsToSend = sessionEvents.filter(
+    (ev) => !marketCalendar.sessionHolidaySuppressed(ev.name, new Date(ev.at))
+  );
 
   // Gate evaluation is independent of Discord. Auto-trading must work with no
   // webhook configured (and during quiet hours), and the dashboard needs to
@@ -1689,11 +1739,66 @@ async function buildSnapshot() {
     const recapReady = discord.channelConfigured("recap") && !quietNow;
     const dailyRecapReady = discord.channelConfigured("daily") && !quietNow;
 
+    // Holiday notices: heads-up before, closed on the day, reopen when trading
+    // is back. Each stage is remembered so it is sent once per holiday.
+    if (alertsReady) {
+      const nowDate = new Date();
+      const nowMs = nowDate.getTime();
+      for (const h of marketCalendar.upcomingHolidays(nowDate, 3)) {
+        const key = `${h.symbol}|${h.dateKey}`;
+        let rec = holidayNotices.get(key);
+        if (!rec) {
+          rec = {
+            key,
+            symbol: h.symbol,
+            market: h.market,
+            name: h.name,
+            dateKey: h.dateKey,
+            dateLabel: marketCalendar.dateLabel(h.date),
+            startMs: h.startMs,
+          };
+          holidayNotices.set(key, rec);
+        }
+        rec.market = h.market;
+        rec.name = h.name;
+        rec.dateLabel = marketCalendar.dateLabel(h.date);
+        if (!rec.headsUp && h.startMs > nowMs && h.startMs - nowMs <= 36 * 60 * 60 * 1000) {
+          try {
+            await discord.sendHolidayNotice({ ...rec, stage: "heads-up" });
+            rec.headsUp = nowMs;
+          } catch (err) {
+            discordErrors.push(err.message);
+          }
+        }
+        if (!rec.closed && nowMs >= h.startMs && nowMs < h.endMs) {
+          try {
+            await discord.sendHolidayNotice({ ...rec, stage: "closed" });
+            rec.closed = nowMs;
+          } catch (err) {
+            discordErrors.push(err.message);
+          }
+        }
+      }
+      for (const rec of holidayNotices.values()) {
+        if (!rec.closed || rec.reopened) continue;
+        if (nowMs < (rec.startMs || 0) + 86400000) continue;
+        if (!marketCalendar.isOpen(rec.symbol, nowDate)) continue;
+        try {
+          await discord.sendHolidayNotice({ ...rec, stage: "reopen" });
+          rec.reopened = nowMs;
+        } catch (err) {
+          discordErrors.push(err.message);
+        }
+      }
+    }
+
     let sent = 0;
     for (const alert of alertsReady ? fired : []) {
       if (sent >= 3) break;
       if (hoursBlocked(alert.symbol)) continue;
       if (edgePaused(alert.symbol)) continue;
+      if (labPausedForAlerts(alert.symbol)) continue;
+      if (alertMarketClosed(alert.symbol)) continue;
       if ((await brainVerdict(alert.symbol, "zone touch", alert.side)).blocked) continue;
       if (correlatedRecently(alert.symbol)) continue;
       try {
@@ -1709,6 +1814,8 @@ async function buildSnapshot() {
       for (const warning of approachWarnings.slice(0, 2)) {
         if (hoursBlocked(warning.symbol)) continue;
         if (edgePaused(warning.symbol)) continue;
+        if (labPausedForAlerts(warning.symbol)) continue;
+        if (alertMarketClosed(warning.symbol)) continue;
         if ((await brainVerdict(warning.symbol, "approach", warning.side)).blocked) continue;
         try {
           await discord.sendSignalApproach({ ...warning, linked: linkedMarketsFor(warning.symbol) });
@@ -1724,6 +1831,8 @@ async function buildSnapshot() {
         if (!result || !result.side) continue;
         if (hoursBlocked(symbol)) continue;
         if (edgePaused(symbol)) continue;
+        if (labPausedForAlerts(symbol)) continue;
+        if (alertMarketClosed(symbol)) continue;
         const key = `${symbol}|${result.day}|${result.side}`;
         if (ivbSent.has(key)) continue;
         try {
@@ -1738,6 +1847,7 @@ async function buildSnapshot() {
     if (alertsReady && newlyBroken.length) {
       for (const info of newlyBroken) {
         if (hoursBlocked(info.symbol)) continue;
+        if (labPausedForAlerts(info.symbol) || alertMarketClosed(info.symbol)) continue;
         try {
           await discord.sendZoneBroken(info);
         } catch (err) {
@@ -1768,6 +1878,8 @@ async function buildSnapshot() {
 
     if (alertsReady && settings.getSignalAlerts()) {
       for (const { signal, gate } of [...approvedSignals, ...overrideSignals]) {
+        if (labPausedForAlerts(signal.symbol)) continue;
+        if (alertMarketClosed(signal.symbol)) continue;
         try {
           // What the broker was charging at the moment of the signal: a trade has
           // to clear this before it makes a penny.
@@ -1785,15 +1897,89 @@ async function buildSnapshot() {
       }
     }
 
-    if (newsReady && settings.getDiscordNews() && newsRiskEvents.length) {
-      const fresh = newsRiskEvents.filter((e) => {
+    if (newsReady && settings.getDiscordNews()) {
+      // Event alerts: one message per event, with forecast, previous, wait time,
+      // the markets it can move and one plain line for each. Open trade impact
+      // goes first when there is an open position.
+      const freshEvents = newsAlertEvents.filter((e) => {
         const sentAt = announcedNews.get(`${e.title}|${e.date}`);
         return !sentAt || Date.now() - sentAt > 6 * 60 * 60 * 1000;
       });
-      if (fresh.length) {
+      for (const e of freshEvents) {
         try {
-          await discord.sendNewsRisk(fresh);
-          fresh.forEach((e) => announcedNews.set(`${e.title}|${e.date}`, Date.now()));
+          await discord.sendNewsEvent(e, {
+            markets: e.markets,
+            big: e.bigEvent,
+            openTradeLines: newsevents.openTradeLines(openPositions, e),
+          });
+          announcedNews.set(`${e.title}|${e.date}`, Date.now());
+        } catch (err) {
+          discordErrors.push(err.message);
+        }
+      }
+
+      // 15-minute follow-up for big releases that were alerted. Only an idea
+      // when the 15m trend agrees with the news and price really moved.
+      const dueFollowups = newsRecentEvents.filter((e) => {
+        if (!e.bigEvent) return false;
+        if (e.minutesUntil > -15 || e.minutesUntil < -180) return false;
+        const key = `${e.title}|${e.date}`;
+        return announcedNews.has(key) && !newsFollowups.has(key);
+      });
+      if (dueFollowups.length) {
+        const barsBySymbol = {};
+        const priceMap = Object.fromEntries(priceBySymbol);
+        for (const inst of market.instrumentList()) {
+          if (!newsevents.MARKETS.some((m) => m.symbol === inst.symbol)) continue;
+          try {
+            barsBySymbol[inst.symbol] = await candlesMod.getCandles(inst.candleSymbol, "15m", "5d");
+          } catch {}
+        }
+        for (const e of dueFollowups) {
+          const key = `${e.title}|${e.date}`;
+          const result = newsevents.followUp({ event: e, barsBySymbol, prices: priceMap, now: Date.now() });
+          try {
+            await discord.sendNewsFollowUp(result, {
+              openTradeLines: newsevents.openTradeLines(openPositions, e, result.surprise),
+            });
+            newsFollowups.set(key, Date.now());
+            if (result.outcome === "idea" && result.openIdea) {
+              activeIdeas.set(key, {
+                id: key,
+                symbol: result.symbol,
+                side: result.side,
+                proof: result.proof,
+                wrong: result.wrong,
+                eventTitle: e.title,
+                createdAt: Date.now(),
+                expiresAt: Date.now() + 4 * 60 * 60 * 1000,
+              });
+            }
+          } catch (err) {
+            discordErrors.push(err.message);
+          }
+        }
+      }
+
+      // Watch live suggestions: cancel when the wrong level is hit first.
+      const nowMsIdeas = Date.now();
+      for (const [id, idea] of [...activeIdeas.entries()]) {
+        if (nowMsIdeas > idea.expiresAt) {
+          activeIdeas.delete(id);
+          continue;
+        }
+        const price = Number(priceBySymbol.get(idea.symbol));
+        if (!Number.isFinite(price)) continue;
+        const proved = idea.side === "BUY" ? price >= idea.proof : price <= idea.proof;
+        if (proved) {
+          activeIdeas.delete(id);
+          continue;
+        }
+        const wrongHit = idea.side === "BUY" ? price <= idea.wrong : price >= idea.wrong;
+        if (!wrongHit) continue;
+        try {
+          await discord.sendNewsIdeaOff(idea, price);
+          activeIdeas.delete(id);
         } catch (err) {
           discordErrors.push(err.message);
         }
@@ -1875,8 +2061,8 @@ async function buildSnapshot() {
       }
     }
 
-    if (newsReady && settings.getSessionAlerts() && sessionEvents.length) {
-      for (const ev of sessionEvents) {
+    if (newsReady && settings.getSessionAlerts() && sessionEventsToSend.length) {
+      for (const ev of sessionEventsToSend) {
         const key = `${ev.name}|${ev.type}|${new Date(ev.at).toISOString().slice(0, 13)}`;
         const sentAt = announcedSessions.get(key);
         if (sentAt && Date.now() - sentAt < 2 * 60 * 60 * 1000) continue;
@@ -2007,10 +2193,12 @@ async function buildSnapshot() {
   const brainBySymbol = new Map(brainRows.map((row) => [row.symbol, row]));
   const correlationOn = settings.getCorrelationEnabled();
   const lockRows = instruments.map((inst) => {
-    const clock = marketclock.check({
-      lastMarketUpdate: tickBySymbol.get(inst.symbol),
-      symbol: inst.symbol,
-    });
+    const clock = (() => {
+      const st = marketCalendar.status(inst.symbol, new Date());
+      if (!st.open) return { allowed: false, reason: st.reason };
+      const gate = marketclock.check({ lastMarketUpdate: tickBySymbol.get(inst.symbol), symbol: inst.symbol });
+      return { allowed: gate.allowed, reason: gate.reason };
+    })();
     const labRow = labSummary.results[inst.symbol] || null;
     const brainRow = brainBySymbol.get(inst.symbol) || null;
     const group = correlationOn
@@ -2111,7 +2299,8 @@ async function buildSnapshot() {
     newsRisk: Boolean(newsSummary && newsSummary.newsRisk),
     newsRiskEvents,
     sessions: sessionsMod.getSessionStates(new Date()),
-    sessionEvents,
+    sessionEvents: sessionEventsToSend,
+    newsIdeas: [...activeIdeas.values()],
     discordErrors,
     marketOpen: sessionsMod.marketState(new Date()),
     alertsHeldByHours: hoursHeldSnapshot,
@@ -3911,6 +4100,10 @@ app.post("/api/guard/enabled", (req, res) => {
 app.get("/api/news", async (_req, res) => {
   try {
     const summary = await news.getNewsSummary();
+    summary.highImpactSoon = (summary.highImpactSoon || []).map((e) => newsevents.enrich(e));
+    summary.alertEvents = (summary.alertEvents || []).map((e) => newsevents.enrich(e));
+    summary.recent = (summary.recent || []).map((e) => newsevents.enrich(e));
+    summary.upcoming = (summary.upcoming || []).map((e) => newsevents.enrich(e));
     let snap = null;
     try {
       snap = await getSnapshot();
