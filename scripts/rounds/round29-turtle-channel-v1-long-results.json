@@ -1,0 +1,360 @@
+{
+  "round": "Round 29 idea 1 v1 — Turtle-style channel trend on longer NASDAQ and Bitcoin daily history",
+  "registration": {
+    "type": "zonewatch-lab-preregistration",
+    "round": "Round 29 idea 1 v1 — Turtle-style channel trend on longer NASDAQ and Bitcoin daily history",
+    "registeredAt": "2026-12-25T02:29:53.489Z",
+    "definitionHash": "6c4627e9d59ed1b09b41b2e9cc1c6c30012daf389b8dc6380ebaa47930d9d6fa",
+    "gate": {
+      "trades": 100,
+      "expectancy": 0.08,
+      "tStat": 2,
+      "positiveFolds": 2,
+      "blocks": 3
+    },
+    "brokerProfiles": [
+      "exness-standard"
+    ],
+    "holdoutStart": "2026-12-10T00:00:00.000Z",
+    "versions": "v1 and v2 only, at most 2 per idea",
+    "definition": {
+      "round": "Round 29 idea 1 v1 — Turtle-style channel trend on longer NASDAQ and Bitcoin daily history",
+      "note": "Pre-registered before any test runs. Idea 1, version 1 (only version). Rule daily-turtle-channel-v1: BUY when the daily close is above the highest high of the prior 55 daily bars and above SMA(200); SELL when the daily close is below the lowest low of the prior 55 daily bars and below SMA(200). Entry at the next daily open; one open trade at a time; stop = 2.0x ATR(14 at signal) from entry with 4x spread floor; no fixed target; channel exit when the daily close is below the lowest low of the prior 20 daily bars (long) or above the highest high of the prior 20 daily bars (short), filled at the next daily open; safety time exit at the close of the 60th daily bar after entry; gaps fill at the open; half spread on entry and exit, adverse slippage 0.25x spread; no pyramiding. Longer old daily history from the public Yahoo Finance chart API (no key, no card), every bar at or after 2026-12-10T00:00:00Z dropped before use: NASDAQ ^NDX 1985-10-01 to 2026-12-09 (research/nasdaq-long/ndx-1d-1985-2026.json); BTCUSD BTC-USD 2014-09-17 to 2026-12-09 (research/btc-long/btcusd-1d-2014-2026.json). Costs: Exness Standard only (BTCUSD spread 6.4, slippage 1.6; NASDAQ has no broker row and uses the app cost model spread 1.5, slippage 0.375; no commission). Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Gold daily SMA(200) trend v2 stays as found in Round 27; live rules are not changed.",
+      "profiles": [
+        "exness-standard"
+      ],
+      "ideas": [
+        {
+          "id": "turtle-channel-nasdaq-v1-long",
+          "family": "daily-turtle-channel",
+          "timeframe": "1d",
+          "symbols": [
+            "NASDAQ"
+          ],
+          "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json",
+          "hypothesis": "On NASDAQ daily bars 1985-2026, a 55-day channel breakout with SMA(200) trend filter, 2.0x ATR stop, 20-day channel exit and 60-bar time exit clears the fixed gate.",
+          "versions": [
+            "v1"
+          ]
+        },
+        {
+          "id": "turtle-channel-btcusd-v1-long",
+          "family": "daily-turtle-channel",
+          "timeframe": "1d",
+          "symbols": [
+            "BTCUSD"
+          ],
+          "dataFile": "research/btc-long/btcusd-1d-2014-2026.json",
+          "hypothesis": "On BTCUSD daily bars 2014-2026, a 55-day channel breakout with SMA(200) trend filter, 2.0x ATR stop, 20-day channel exit and 60-bar time exit clears the fixed gate.",
+          "versions": [
+            "v1"
+          ]
+        }
+      ]
+    }
+  },
+  "startedAt": "2026-12-25T02:29:53.489Z",
+  "finishedAt": "2026-12-25T02:29:54.156Z",
+  "totalMs": 126,
+  "history": "deepest default (3y intraday, 10y daily)",
+  "parallel": 1,
+  "gate": {
+    "trades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "ideas": {
+    "turtle-channel-nasdaq-v1-long": {
+      "id": "turtle-channel-nasdaq-v1-long",
+      "family": "daily-turtle-channel",
+      "timeframe": "1d",
+      "versions": {
+        "v1": {
+          "profiles": {
+            "exness-standard": {
+              "symbols": {
+                "NASDAQ": {
+                  "symbol": "NASDAQ",
+                  "timeframe": "1d",
+                  "n": 187,
+                  "winrate": 32.6,
+                  "totalR": 65.19,
+                  "expectancy": 0.349,
+                  "usdTotal": 162.99,
+                  "usdPerTrade": 0.87,
+                  "tStat": 2.06,
+                  "blocks": [
+                    {
+                      "fold": 1,
+                      "n": 62,
+                      "winrate": 29,
+                      "totalR": 26.55,
+                      "expectancy": 0.428,
+                      "usdTotal": 66.38,
+                      "usdPerTrade": 1.07
+                    },
+                    {
+                      "fold": 2,
+                      "n": 61,
+                      "winrate": 31.1,
+                      "totalR": 12.55,
+                      "expectancy": 0.206,
+                      "usdTotal": 31.37,
+                      "usdPerTrade": 0.51
+                    },
+                    {
+                      "fold": 3,
+                      "n": 64,
+                      "winrate": 37.5,
+                      "totalR": 26.1,
+                      "expectancy": 0.408,
+                      "usdTotal": 65.24,
+                      "usdPerTrade": 1.02
+                    }
+                  ],
+                  "positiveFolds": 3,
+                  "grossExpectancy": 0.435,
+                  "avgCostR": 0.0865,
+                  "stats": {
+                    "signalsSeen": 187
+                  },
+                  "covered": {
+                    "from": "1985-10-01T13:30:00.000Z",
+                    "to": "2026-12-09T14:30:00.000Z",
+                    "bars": 10378
+                  },
+                  "provider": "Yahoo Finance chart API, Nasdaq 100 ^NDX daily (^NDX), daily, cut before 2026-12-10T00:00:00Z",
+                  "providerSymbol": "NASDAQ",
+                  "range": "1985-2026",
+                  "costModel": {
+                    "spread": 1.5,
+                    "slippage": 0.375,
+                    "commissionPerLot": 0,
+                    "estimated": true,
+                    "source": "live-cost-fallback"
+                  },
+                  "reasons": [],
+                  "pass": true
+                }
+              },
+              "pooled": {
+                "n": 187,
+                "winrate": 32.6,
+                "totalR": 65.19,
+                "expectancy": 0.349,
+                "usdTotal": 162.99,
+                "usdPerTrade": 0.87,
+                "tStat": 2.06,
+                "blocks": [
+                  {
+                    "fold": 1,
+                    "n": 62,
+                    "winrate": 29,
+                    "totalR": 26.55,
+                    "expectancy": 0.428,
+                    "usdTotal": 66.38,
+                    "usdPerTrade": 1.07
+                  },
+                  {
+                    "fold": 2,
+                    "n": 61,
+                    "winrate": 31.1,
+                    "totalR": 12.55,
+                    "expectancy": 0.206,
+                    "usdTotal": 31.37,
+                    "usdPerTrade": 0.51
+                  },
+                  {
+                    "fold": 3,
+                    "n": 64,
+                    "winrate": 37.5,
+                    "totalR": 26.1,
+                    "expectancy": 0.408,
+                    "usdTotal": 65.24,
+                    "usdPerTrade": 1.02
+                  }
+                ],
+                "positiveFolds": 3,
+                "grossExpectancy": null,
+                "avgCostR": 0.0865,
+                "reasons": [],
+                "pass": true
+              }
+            }
+          },
+          "ms": 77,
+          "passesBothProfiles": true
+        }
+      },
+      "timing": {
+        "cells": 1,
+        "ms": 77
+      }
+    },
+    "turtle-channel-btcusd-v1-long": {
+      "id": "turtle-channel-btcusd-v1-long",
+      "family": "daily-turtle-channel",
+      "timeframe": "1d",
+      "versions": {
+        "v1": {
+          "profiles": {
+            "exness-standard": {
+              "symbols": {
+                "BTCUSD": {
+                  "symbol": "BTCUSD",
+                  "timeframe": "1d",
+                  "n": 57,
+                  "winrate": 42.1,
+                  "totalR": 139.14,
+                  "expectancy": 2.441,
+                  "usdTotal": 347.85,
+                  "usdPerTrade": 6.1,
+                  "tStat": 2.97,
+                  "blocks": [
+                    {
+                      "fold": 1,
+                      "n": 15,
+                      "winrate": 46.7,
+                      "totalR": 74.93,
+                      "expectancy": 4.995,
+                      "usdTotal": 187.32,
+                      "usdPerTrade": 12.49
+                    },
+                    {
+                      "fold": 2,
+                      "n": 21,
+                      "winrate": 38.1,
+                      "totalR": 38.31,
+                      "expectancy": 1.824,
+                      "usdTotal": 95.78,
+                      "usdPerTrade": 4.56
+                    },
+                    {
+                      "fold": 3,
+                      "n": 21,
+                      "winrate": 42.9,
+                      "totalR": 25.9,
+                      "expectancy": 1.233,
+                      "usdTotal": 64.75,
+                      "usdPerTrade": 3.08
+                    }
+                  ],
+                  "positiveFolds": 3,
+                  "grossExpectancy": 2.5,
+                  "avgCostR": 0.0587,
+                  "stats": {
+                    "signalsSeen": 57
+                  },
+                  "covered": {
+                    "from": "2014-09-17T00:00:00.000Z",
+                    "to": "2026-12-09T00:00:00.000Z",
+                    "bars": 4467
+                  },
+                  "provider": "Yahoo Finance chart API, Bitcoin BTC-USD daily (BTC-USD), daily, cut before 2026-12-10T00:00:00Z",
+                  "providerSymbol": "BTCUSD",
+                  "range": "2014-2026",
+                  "costModel": {
+                    "spread": 6.4,
+                    "slippage": 1.6,
+                    "commissionPerLot": 0,
+                    "estimated": false,
+                    "source": "broker-profile"
+                  },
+                  "reasons": [
+                    "57 trades (needs 100)"
+                  ],
+                  "pass": false
+                }
+              },
+              "pooled": {
+                "n": 57,
+                "winrate": 42.1,
+                "totalR": 139.14,
+                "expectancy": 2.441,
+                "usdTotal": 347.85,
+                "usdPerTrade": 6.1,
+                "tStat": 2.97,
+                "blocks": [
+                  {
+                    "fold": 1,
+                    "n": 15,
+                    "winrate": 46.7,
+                    "totalR": 74.93,
+                    "expectancy": 4.995,
+                    "usdTotal": 187.32,
+                    "usdPerTrade": 12.49
+                  },
+                  {
+                    "fold": 2,
+                    "n": 21,
+                    "winrate": 38.1,
+                    "totalR": 38.31,
+                    "expectancy": 1.824,
+                    "usdTotal": 95.78,
+                    "usdPerTrade": 4.56
+                  },
+                  {
+                    "fold": 3,
+                    "n": 21,
+                    "winrate": 42.9,
+                    "totalR": 25.9,
+                    "expectancy": 1.233,
+                    "usdTotal": 64.75,
+                    "usdPerTrade": 3.08
+                  }
+                ],
+                "positiveFolds": 3,
+                "grossExpectancy": null,
+                "avgCostR": 0.0587,
+                "reasons": [
+                  "57 trades (needs 100)"
+                ],
+                "pass": false
+              }
+            }
+          },
+          "ms": 16,
+          "passesBothProfiles": false
+        }
+      },
+      "timing": {
+        "cells": 1,
+        "ms": 16
+      }
+    }
+  },
+  "series": [
+    {
+      "symbol": "NASDAQ",
+      "timeframe": "1d",
+      "range": "1985-2026",
+      "bars": 10378,
+      "cached": true,
+      "fetchMs": 20,
+      "provider": "Yahoo Finance chart API, Nasdaq 100 ^NDX daily (^NDX), daily, cut before 2026-12-10T00:00:00Z"
+    },
+    {
+      "symbol": "BTCUSD",
+      "timeframe": "1d",
+      "range": "2014-2026",
+      "bars": 4467,
+      "cached": true,
+      "fetchMs": 11,
+      "provider": "Yahoo Finance chart API, Bitcoin BTC-USD daily (BTC-USD), daily, cut before 2026-12-10T00:00:00Z"
+    }
+  ],
+  "cache": {
+    "hits": 0,
+    "misses": 0,
+    "writes": 0,
+    "bytes": 0,
+    "dir": "/workspace/chats/7c0ec214b485adcb6fd7aebd/.candle-cache",
+    "ttlMs": 86400000
+  },
+  "errors": []
+}

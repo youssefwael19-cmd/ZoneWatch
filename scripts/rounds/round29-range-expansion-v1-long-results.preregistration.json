@@ -1,0 +1,53 @@
+{
+  "type": "zonewatch-lab-preregistration",
+  "round": "Round 29 idea 2 v1 — range expansion day on longer NASDAQ and Bitcoin daily history",
+  "registeredAt": "2026-12-25T02:29:53.756Z",
+  "definitionHash": "311bc50b4166732fbcdfd5b7215fc65f793647584b7c701a4192df5b8a271414",
+  "gate": {
+    "trades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "holdoutStart": "2026-12-10T00:00:00.000Z",
+  "versions": "v1 and v2 only, at most 2 per idea",
+  "definition": {
+    "round": "Round 29 idea 2 v1 — range expansion day on longer NASDAQ and Bitcoin daily history",
+    "note": "Pre-registered before any test runs. Idea 2, version 1 (only version). Rule daily-range-expansion-v1: BUY when the daily close is above SMA(200) and moved up more than 1.0x ATR(14) beyond the previous close (close - prevClose > 1.0 x ATR(14)); SELL when the daily close is below SMA(200) and moved down more than 1.0x ATR(14) beyond the previous close (prevClose - close > 1.0 x ATR(14)). Entry at the next daily open; one open trade at a time; stop = 2.0x ATR(14 at signal) from entry with 4x spread floor; target 2R; time exit at the close of the 20th daily bar after entry; live resolver and stop ladder (break-even at +1R, trail above 1.5R); no pyramiding. Longer old daily history from the public Yahoo Finance chart API (no key, no card), every bar at or after 2026-12-10T00:00:00Z dropped before use: NASDAQ ^NDX 1985-10-01 to 2026-12-09 (research/nasdaq-long/ndx-1d-1985-2026.json); BTCUSD BTC-USD 2014-09-17 to 2026-12-09 (research/btc-long/btcusd-1d-2014-2026.json). Costs: Exness Standard only (BTCUSD spread 6.4, slippage 1.6; NASDAQ has no broker row and uses the app cost model spread 1.5, slippage 0.375; no commission). Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Gold daily SMA(200) trend v2 stays as found in Round 27; live rules are not changed.",
+    "profiles": [
+      "exness-standard"
+    ],
+    "ideas": [
+      {
+        "id": "range-expansion-nasdaq-v1-long",
+        "family": "daily-range-expansion",
+        "timeframe": "1d",
+        "symbols": [
+          "NASDAQ"
+        ],
+        "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json",
+        "hypothesis": "On NASDAQ daily bars 1985-2026, buying range expansion days above SMA(200) and selling mirror days below SMA(200) with a 2.0x ATR stop, 2R target and 20-bar time exit clears the fixed gate.",
+        "versions": [
+          "v1"
+        ]
+      },
+      {
+        "id": "range-expansion-btcusd-v1-long",
+        "family": "daily-range-expansion",
+        "timeframe": "1d",
+        "symbols": [
+          "BTCUSD"
+        ],
+        "dataFile": "research/btc-long/btcusd-1d-2014-2026.json",
+        "hypothesis": "On BTCUSD daily bars 2014-2026, buying range expansion days above SMA(200) and selling mirror days below SMA(200) with a 2.0x ATR stop, 2R target and 20-bar time exit clears the fixed gate.",
+        "versions": [
+          "v1"
+        ]
+      }
+    ]
+  }
+}

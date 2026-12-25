@@ -1,0 +1,299 @@
+{
+  "round": "Round 29 next idea v2 — 20-day closing breakout in a SMA(200) trend early and late half proof checks on longer NASDAQ and Bitcoin daily history",
+  "registration": {
+    "type": "zonewatch-lab-preregistration",
+    "round": "Round 29 next idea v2 — 20-day closing breakout in a SMA(200) trend early and late half proof checks on longer NASDAQ and Bitcoin daily history",
+    "registeredAt": "2026-12-25T02:36:59.829Z",
+    "definitionHash": "1b712dcc483a2ac7426d0584abe8a7d29b0577edd4b7787b96476878fdde7f52",
+    "gate": {
+      "trades": 100,
+      "expectancy": 0.08,
+      "tStat": 2,
+      "positiveFolds": 2,
+      "blocks": 3
+    },
+    "brokerProfiles": [
+      "exness-standard"
+    ],
+    "holdoutStart": "2026-12-10T00:00:00.000Z",
+    "definition": {
+      "round": "Round 29 next idea v2 — 20-day closing breakout in a SMA(200) trend early and late half proof checks on longer NASDAQ and Bitcoin daily history",
+      "note": "Pre-registered before the half-split checks run. Same rule as Round 29 50-day closing breakout v2: BUY when the daily close is above the highest high of the prior 20 daily bars and above SMA(200); SELL when the daily close is below the lowest low of the prior 20 daily bars and below SMA(200); entry at the next daily open; stop = 2.0x ATR(14 at signal) with 4x spread floor; target 2R; time exit at the close of the 20th daily bar after entry; live resolver and stop ladder (break-even at +1R, trail above 1.5R); one open trade at a time. Each market's old daily series is split into two halves by time at the midpoint between its first and last bar timestamp. Each half runs the same rule from scratch with its own warm-up, Exness Standard costs, old data only, hold-out cut at 2026-12-10T00:00:00Z, and the same gate (100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 blocks positive). Data: Yahoo Finance chart API daily files cut at 2026-12-10: NASDAQ ^NDX 1985-10-01 to 2026-12-09; BTCUSD BTC-USD 2014-09-17 to 2026-12-09. Live rules are not changed.",
+      "family": "daily-breakout-50",
+      "ruleVersion": "v2",
+      "rule": {
+        "id": "daily-breakout-50-v2",
+        "lookback": 20,
+        "maPeriod": 200,
+        "atrPeriod": 14,
+        "stopAtr": 2,
+        "minStopSpreads": 4,
+        "targetR": 2,
+        "maxHoldBars": 20
+      },
+      "split": "time midpoint between first and last bar",
+      "holdoutCut": "2026-12-10T00:00:00.000Z",
+      "profile": "exness-standard",
+      "markets": {
+        "NASDAQ": {
+          "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json"
+        },
+        "BTCUSD": {
+          "dataFile": "research/btc-long/btcusd-1d-2014-2026.json"
+        }
+      }
+    }
+  },
+  "family": "daily-breakout-50",
+  "rule": {
+    "id": "daily-breakout-50-v2",
+    "lookback": 20,
+    "maPeriod": 200,
+    "atrPeriod": 14,
+    "stopAtr": 2,
+    "minStopSpreads": 4,
+    "targetR": 2,
+    "maxHoldBars": 20
+  },
+  "timeframe": "1d",
+  "holdoutCut": "2026-12-10T00:00:00.000Z",
+  "split": "time midpoint between first and last bar",
+  "gate": {
+    "trades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "markets": {
+    "NASDAQ": {
+      "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json",
+      "splitAt": "2006-05-06T14:00:00.000Z",
+      "early": {
+        "label": "early",
+        "symbol": "NASDAQ",
+        "timeframe": "1d",
+        "n": 197,
+        "winrate": 35,
+        "totalR": -21.38,
+        "expectancy": -0.109,
+        "tStat": -1.33,
+        "grossExpectancy": 0.037,
+        "avgCostR": 0.1015,
+        "blocks": [
+          {
+            "fold": 1,
+            "n": 67,
+            "winrate": 32.8,
+            "totalR": -19.87,
+            "expectancy": -0.297,
+            "tStat": -2.09
+          },
+          {
+            "fold": 2,
+            "n": 63,
+            "winrate": 39.7,
+            "totalR": 6.7,
+            "expectancy": 0.106,
+            "tStat": 0.7
+          },
+          {
+            "fold": 3,
+            "n": 67,
+            "winrate": 32.8,
+            "totalR": -8.21,
+            "expectancy": -0.122,
+            "tStat": -0.95
+          }
+        ],
+        "positiveFolds": 1,
+        "stats": {
+          "signalsSeen": 197
+        },
+        "from": "1985-10-01T13:30:00.000Z",
+        "to": "2006-05-05T13:30:00.000Z",
+        "bars": 5197,
+        "reasons": [
+          "-0.109R per trade net (needs above 0.08R)",
+          "t-stat -1.33 (needs 2)",
+          "1/3 blocks positive (needs 2)"
+        ],
+        "pass": false
+      },
+      "late": {
+        "label": "late",
+        "symbol": "NASDAQ",
+        "timeframe": "1d",
+        "n": 193,
+        "winrate": 45.1,
+        "totalR": 21.37,
+        "expectancy": 0.111,
+        "tStat": 1.39,
+        "grossExpectancy": 0.129,
+        "avgCostR": 0.0132,
+        "blocks": [
+          {
+            "fold": 1,
+            "n": 65,
+            "winrate": 44.6,
+            "totalR": 2.06,
+            "expectancy": 0.032,
+            "tStat": 0.25
+          },
+          {
+            "fold": 2,
+            "n": 65,
+            "winrate": 46.2,
+            "totalR": 7.64,
+            "expectancy": 0.117,
+            "tStat": 0.82
+          },
+          {
+            "fold": 3,
+            "n": 63,
+            "winrate": 44.4,
+            "totalR": 11.68,
+            "expectancy": 0.185,
+            "tStat": 1.27
+          }
+        ],
+        "positiveFolds": 3,
+        "stats": {
+          "signalsSeen": 193
+        },
+        "from": "2006-05-08T13:30:00.000Z",
+        "to": "2026-12-09T14:30:00.000Z",
+        "bars": 5181,
+        "reasons": [
+          "t-stat 1.39 (needs 2)"
+        ],
+        "pass": false
+      },
+      "costModel": {
+        "spread": 1.5,
+        "slippage": 0.375,
+        "commissionPerLot": 0,
+        "valuePerUnit": 1,
+        "profile": "exness-standard",
+        "estimated": true,
+        "source": "live-cost-fallback"
+      }
+    },
+    "BTCUSD": {
+      "dataFile": "research/btc-long/btcusd-1d-2014-2026.json",
+      "splitAt": "2020-10-28T00:00:00.000Z",
+      "early": {
+        "label": "early",
+        "symbol": "BTCUSD",
+        "timeframe": "1d",
+        "n": 74,
+        "winrate": 58.1,
+        "totalR": 35.99,
+        "expectancy": 0.486,
+        "tStat": 3.4,
+        "grossExpectancy": 0.594,
+        "avgCostR": 0.0796,
+        "blocks": [
+          {
+            "fold": 1,
+            "n": 22,
+            "winrate": 72.7,
+            "totalR": 18.89,
+            "expectancy": 0.859,
+            "tStat": 3.91
+          },
+          {
+            "fold": 2,
+            "n": 30,
+            "winrate": 50,
+            "totalR": 10.67,
+            "expectancy": 0.356,
+            "tStat": 1.48
+          },
+          {
+            "fold": 3,
+            "n": 22,
+            "winrate": 54.5,
+            "totalR": 6.43,
+            "expectancy": 0.292,
+            "tStat": 1.08
+          }
+        ],
+        "positiveFolds": 3,
+        "stats": {
+          "signalsSeen": 74
+        },
+        "from": "2014-09-17T00:00:00.000Z",
+        "to": "2020-10-27T00:00:00.000Z",
+        "bars": 2233,
+        "reasons": [
+          "74 trades (needs 100)"
+        ],
+        "pass": false
+      },
+      "late": {
+        "label": "late",
+        "symbol": "BTCUSD",
+        "timeframe": "1d",
+        "n": 64,
+        "winrate": 45.3,
+        "totalR": 10.48,
+        "expectancy": 0.164,
+        "tStat": 1.03,
+        "grossExpectancy": 0.167,
+        "avgCostR": 0.0022,
+        "blocks": [
+          {
+            "fold": 1,
+            "n": 20,
+            "winrate": 50,
+            "totalR": 5.76,
+            "expectancy": 0.288,
+            "tStat": 0.97
+          },
+          {
+            "fold": 2,
+            "n": 27,
+            "winrate": 40.7,
+            "totalR": -1.39,
+            "expectancy": -0.051,
+            "tStat": -0.22
+          },
+          {
+            "fold": 3,
+            "n": 17,
+            "winrate": 47.1,
+            "totalR": 6.11,
+            "expectancy": 0.359,
+            "tStat": 1.16
+          }
+        ],
+        "positiveFolds": 2,
+        "stats": {
+          "signalsSeen": 64
+        },
+        "from": "2020-10-28T00:00:00.000Z",
+        "to": "2026-12-09T00:00:00.000Z",
+        "bars": 2234,
+        "reasons": [
+          "64 trades (needs 100)",
+          "t-stat 1.03 (needs 2)"
+        ],
+        "pass": false
+      },
+      "costModel": {
+        "spread": 6.4,
+        "slippage": 1.6,
+        "commissionPerLot": 0,
+        "valuePerUnit": 1,
+        "profile": "exness-standard",
+        "estimated": false,
+        "source": "broker-profile"
+      }
+    }
+  },
+  "finishedAt": "2026-12-25T02:37:00.339Z"
+}

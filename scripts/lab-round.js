@@ -80,6 +80,10 @@ const dailyWeeklyTrend = require("./daily-weekly-trend-lab");
 const dailyMaTrendVol = require("./daily-ma-trend-vol-lab");
 const dailyMaTrendTrail = require("./daily-ma-trend-trail-lab");
 const dailyMaTrendTrailBtc = require("./daily-ma-trend-trail-btc-lab");
+const dailyTurtleChannel = require("./daily-turtle-channel-lab");
+const dailyRangeExpansion = require("./daily-range-expansion-lab");
+const dailyBreakout50 = require("./daily-breakout-50-lab");
+const dailyBreakoutTrail = require("./daily-breakout-trail-lab");
 
 const ALL_PROFILES = ["exness-standard", "justmarkets-standard"];
 const PROFILES = ALL_PROFILES;
@@ -120,6 +124,10 @@ const FAMILIES = {
   "daily-ma-trend-vol": { mod: dailyMaTrendVol, symbols: dailyMaTrendVol.SYMBOLS, defaultTimeframe: "1d" },
   "daily-ma-trend-trail": { mod: dailyMaTrendTrail, symbols: dailyMaTrendTrail.SYMBOLS, defaultTimeframe: "1d" },
   "daily-ma-trend-trail-btc": { mod: dailyMaTrendTrailBtc, symbols: dailyMaTrendTrailBtc.SYMBOLS, defaultTimeframe: "1d" },
+  "daily-turtle-channel": { mod: dailyTurtleChannel, symbols: dailyTurtleChannel.SYMBOLS, defaultTimeframe: "1d" },
+  "daily-range-expansion": { mod: dailyRangeExpansion, symbols: dailyRangeExpansion.SYMBOLS, defaultTimeframe: "1d" },
+  "daily-breakout-50": { mod: dailyBreakout50, symbols: dailyBreakout50.SYMBOLS, defaultTimeframe: "1d" },
+  "daily-breakout-trail": { mod: dailyBreakoutTrail, symbols: dailyBreakoutTrail.SYMBOLS, defaultTimeframe: "1d" },
   "live-rule": { mod: null, symbols: retest.SYMBOLS, defaultTimeframe: "15m" },
 };
 

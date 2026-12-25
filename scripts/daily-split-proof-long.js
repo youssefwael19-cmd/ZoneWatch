@@ -21,6 +21,10 @@ const MODULES = {
   "daily-ma-trend-vol": require("./daily-ma-trend-vol-lab"),
   "daily-ma-trend-trail": require("./daily-ma-trend-trail-lab"),
   "daily-ma-trend-trail-btc": require("./daily-ma-trend-trail-btc-lab"),
+  "daily-turtle-channel": require("./daily-turtle-channel-lab"),
+  "daily-range-expansion": require("./daily-range-expansion-lab"),
+  "daily-breakout-50": require("./daily-breakout-50-lab"),
+  "daily-breakout-trail": require("./daily-breakout-trail-lab"),
 };
 const defaultModule = MODULES["daily-trend-pullback"];
 

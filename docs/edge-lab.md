@@ -2442,3 +2442,109 @@ All rows have 100+ trades, so no market lacks data.
 - **BTCUSD: close, not ready for approval.** Ideas 1 and 2 fail. The trailing-exit follow-up is very close. v1 (2.0× ATR) passes the full gate: 195 trades, +0.439R, t 3.20, 3/3 blocks; both halves are positive, with t 2.12 and 2.01 and 3/3 blocks, but they have only 93 and 82 trades (under the 100-trade gate). v2 (1.5× ATR, one change) passes the full gate: 314 trades, +0.338R, t 3.13, 3/3 blocks; Early 145 trades +0.390R t 2.21 3/3 PASS; Late 145 trades +0.211R 3/3 blocks, positive and above +0.08R, but t 1.51 (needs 2). The trailing-exit idea is closed at two versions. No sound BTCUSD pass, but v2 clears all but the late-half t-stat.
 - **Gold stays as found in Round 27** (daily SMA(200) trend v2, full and both halves pass) and is not changed. No live rule changed; the demo keeps the old rule until 9 January, so the sealed test stays clean.
 - **Ready for approval today: none new.** NASDAQ = close (all gate items except t-stat on idea 3 v2). BTCUSD = close (trailing v2 full and early half pass; late half t 1.51; trailing v1 halves miss only the 100-trade count). Nothing needs Youssef today unless he chooses to open a new idea for either market.
+
+---
+
+## Round 29 (25 December 2026) — NASDAQ and BTCUSD: Turtle channel, range expansion day, and two breakout follow-ups
+
+**Question.** NASDAQ and BTCUSD are close but short on proof. Do two new daily families (Turtle-style channel trend and range expansion day) pass the fixed gate on the long daily data, and does a close idea improve at version 2?
+
+**Rules held fixed.** Gold and the live rule stay unchanged; the demo keeps the old rule until 9 January. Old data only. Sealed hold-out cut at 2026-12-10T00:00:00Z untouched. Exness Standard costs only (BTCUSD spread 6.4, slippage 1.6; NASDAQ has no broker row and uses the app cost model spread 1.5, slippage 0.375; no commission). Gate fixed: 100+ trades (total and each half), net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Every test and half-split check was registered before it ran. Each result was split into two halves by time at the midpoint between the first and last bar.
+
+**Data.** Same longer old daily files as Round 27, all strictly before 2026-12-10T00:00:00Z: NASDAQ ^NDX 1985-10-01 to 2026-12-09 (10,378 bars, `research/nasdaq-long/ndx-1d-1985-2026.json`); BTCUSD BTC-USD 2014-09-17 to 2026-12-09 (4,467 bars, `research/btc-long/btcusd-1d-2014-2026.json`).
+
+**Registered tests (hashes computed before the run).**
+
+| Test | Registration file | Hash |
+|---|---|---|
+| Idea 1 Turtle channel v1 long | `scripts/rounds/round29-turtle-channel-v1-long.json` | `6c4627e9d59e` |
+| Idea 1 Turtle channel v1 halves | `scripts/rounds/round29-turtle-channel-v1-halves.json` | `3882142fc0ca` |
+| Idea 1 Turtle channel v2 (20-day entry) long | `scripts/rounds/round29-turtle-channel-v2-long.json` | `4b712477ec35` |
+| Idea 1 Turtle channel v2 halves | `scripts/rounds/round29-turtle-channel-v2-halves.json` | `cc2a8da9dc51` |
+| Idea 2 Range expansion day v1 (1.0× ATR) long | `scripts/rounds/round29-range-expansion-v1-long.json` | `311bc50b4166` |
+| Idea 2 Range expansion day v1 halves | `scripts/rounds/round29-range-expansion-v1-halves.json` | `37006d7a006f` |
+| Idea 2 Range expansion day v2 (0.75× ATR) long | `scripts/rounds/round29-range-expansion-v2-long.json` | `2b4f0dfcd16b` |
+| Idea 2 Range expansion day v2 halves | `scripts/rounds/round29-range-expansion-v2-halves.json` | `bb4c25f904e7` |
+| Next idea: 50-day closing breakout v1 long | `scripts/rounds/round29-breakout50-v1-long.json` | `5daf23388bc0` |
+| Next idea: 50-day closing breakout v1 halves | `scripts/rounds/round29-breakout50-v1-halves.json` | `6b36395c3911` |
+| Next idea: 50-day closing breakout v2 (20-day) long | `scripts/rounds/round29-breakout50-v2-long.json` | `e9eb7707bf68` |
+| Next idea: 50-day closing breakout v2 halves | `scripts/rounds/round29-breakout50-v2-halves.json` | `1b712dcc483a` |
+| Next idea: 20-day closing breakout + trailing exit v1 long | `scripts/rounds/round29-breakout-trail-v1-long.json` | `e4063b81be55` |
+| Next idea: 20-day closing breakout + trailing exit v1 halves | `scripts/rounds/round29-breakout-trail-v1-halves.json` | `32bf176832f1` |
+| Next idea: 20-day closing breakout + trailing exit v2 (10-day) long | `scripts/rounds/round29-breakout-trail-v2-long.json` | `b948bca58a21` |
+| Next idea: 20-day closing breakout + trailing exit v2 halves | `scripts/rounds/round29-breakout-trail-v2-halves.json` | `3191da4a29d3` |
+
+**Rule definitions (all fixed before running).**
+- **Idea 1 — Turtle-style channel trend v1:** BUY when daily close > highest high of the prior 55 bars and > SMA(200); SELL when daily close < lowest low of the prior 55 bars and < SMA(200); entry at the next daily open; stop 2.0× ATR(14 at signal) with 4× spread floor; no target; exit when the daily close is below the prior 20-day low (long) or above the prior 20-day high (short), filled at the next daily open; time exit at the close of the 60th bar. v2: one change only — entry channel 55 → 20 days.
+- **Idea 2 — Range expansion day v1:** BUY when close > SMA(200) and close − previous close > 1.0× ATR(14); SELL when close < SMA(200) and previous close − close > 1.0× ATR(14); entry at the next daily open; stop 2.0× ATR(14) with 4× spread floor; target 2R; time exit at the close of the 20th bar; live resolver and stop ladder. v2: one change only — expansion threshold 1.0 → 0.75× ATR.
+- **Next idea 1 — 50-day closing breakout:** same shape as the Turtle entry but with a 50-day high/low channel and SMA(200) filter, stop 2.0× ATR(14), fixed 2R target, 20-bar time exit, live resolver and stop ladder. v2: one change only — lookback 50 → 20 days.
+- **Next idea 2 — 20-day closing breakout with trailing exit:** BUY above the prior 20-day high and SMA(200), SELL mirror; stop and trail 2.0× ATR(14 at signal) with 4× floor; no target; stop trails behind the best close since entry and applies from the next bar; safety time exit 100 bars. v2: one change only — lookback 20 → 10 days.
+
+**Full-sample results.**
+
+| Idea | Market | Trades | Net R/trade | t-stat | Blocks positive | Verdict |
+|---|---|---:|---:|---:|---|---|
+| 1. Turtle channel v1 | NASDAQ | 187 | +0.349R | 2.06 | 3/3 | PASS (research only) |
+| 1. Turtle channel v1 | BTCUSD | 57 | +2.441R | 2.97 | 3/3 | FAIL — 57 trades |
+| 1. Turtle channel v2 (20-day entry) | NASDAQ | 237 | +0.274R | 1.89 | 3/3 | FAIL — t |
+| 1. Turtle channel v2 (20-day entry) | BTCUSD | 80 | +1.613R | 3.22 | 3/3 | FAIL — 80 trades |
+| 2. Range expansion v1 (1.0× ATR) | NASDAQ | 505 | +0.006R | 0.11 | 1/3 | FAIL |
+| 2. Range expansion v1 (1.0× ATR) | BTCUSD | 190 | +0.212R | 2.48 | 3/3 | PASS (research only) |
+| 2. Range expansion v2 (0.75× ATR) | NASDAQ | 645 | +0.031R | 0.67 | 1/3 | FAIL |
+| 2. Range expansion v2 (0.75× ATR) | BTCUSD | 247 | +0.052R | 0.71 | 2/3 | FAIL — net, t |
+| Next 1. 50-day breakout v1 | NASDAQ | 323 | +0.009R | 0.15 | 1/3 | FAIL |
+| Next 1. 50-day breakout v1 | BTCUSD | 110 | +0.434R | 3.75 | 3/3 | PASS (research only) |
+| Next 1. 50-day breakout v2 (20-day) | NASDAQ | 399 | −0.004R | −0.07 | 1/3 | FAIL |
+| Next 1. 50-day breakout v2 (20-day) | BTCUSD | 151 | +0.364R | 3.59 | 3/3 | PASS (research only) |
+| Next 2. 20-day breakout + trail v1 | NASDAQ | 332 | +0.009R | 0.14 | 1/3 | FAIL |
+| Next 2. 20-day breakout + trail v1 | BTCUSD | 114 | +0.777R | 4.11 | 3/3 | PASS (research only) |
+| Next 2. 20-day breakout + trail v2 (10-day) | NASDAQ | 391 | +0.010R | 0.16 | 1/3 | FAIL |
+| Next 2. 10-day breakout + trail v2 | BTCUSD | 142 | +0.551R | 3.41 | 3/3 | PASS (research only) |
+
+**Half-split results.** NASDAQ: early 1985-10-01 to 2006-05-05; late 2006-05-08 to 2026-12-09. BTCUSD: early 2014-09-17 to 2020-10-27; late 2020-10-28 to 2026-12-09.
+
+| Idea | Market | Half | Trades | Net R/trade | t-stat | Blocks positive | Verdict |
+|---|---|---|---:|---:|---:|---|---|
+| 1. Turtle channel v1 | NASDAQ | Early | 94 | +0.181R | 0.73 | 2/3 | FAIL — 94 trades, t |
+| 1. Turtle channel v1 | NASDAQ | Late | 90 | +0.471R | 2.02 | 3/3 | FAIL — 90 trades |
+| 1. Turtle channel v1 | BTCUSD | Early | 25 | +3.438R | 2.13 | 3/3 | FAIL — 25 trades |
+| 1. Turtle channel v1 | BTCUSD | Late | 28 | +1.090R | 1.85 | 3/3 | FAIL — 28 trades, t |
+| 1. Turtle channel v2 | NASDAQ | Early | 122 | +0.160R | 0.76 | 2/3 | FAIL — t |
+| 1. Turtle channel v2 | NASDAQ | Late | 111 | +0.361R | 1.80 | 3/3 | FAIL — t |
+| 1. Turtle channel v2 | BTCUSD | Early | 35 | +1.937R | 2.52 | 3/3 | FAIL — 35 trades |
+| 1. Turtle channel v2 | BTCUSD | Late | 40 | +0.871R | 1.78 | 3/3 | FAIL — 40 trades, t |
+| 2. Range expansion v1 | NASDAQ | Early | 247 | −0.099R | −1.38 | 1/3 | FAIL |
+| 2. Range expansion v1 | NASDAQ | Late | 248 | +0.100R | 1.34 | 2/3 | FAIL — t |
+| 2. Range expansion v1 | BTCUSD | Early | 101 | +0.184R | 1.54 | 2/3 | FAIL — t |
+| 2. Range expansion v1 | BTCUSD | Late | 77 | +0.193R | 1.48 | 2/3 | FAIL — 77 trades, t |
+| 2. Range expansion v2 | NASDAQ | Early | 312 | −0.075R | −1.14 | 2/3 | FAIL |
+| 2. Range expansion v2 | NASDAQ | Late | 320 | +0.128R | 1.94 | 2/3 | FAIL — t |
+| 2. Range expansion v2 | BTCUSD | Early | 125 | −0.002R | −0.02 | 2/3 | FAIL — net, t |
+| 2. Range expansion v2 | BTCUSD | Late | 108 | −0.019R | −0.17 | 2/3 | FAIL — net, t |
+| Next 1. 50-day breakout v1 | NASDAQ | Early | 155 | −0.134R | −1.43 | 0/3 | FAIL |
+| Next 1. 50-day breakout v1 | NASDAQ | Late | 160 | +0.159R | 1.81 | 3/3 | FAIL — t |
+| Next 1. 50-day breakout v1 | BTCUSD | Early | 53 | +0.541R | 3.18 | 3/3 | FAIL — 53 trades |
+| Next 1. 50-day breakout v1 | BTCUSD | Late | 45 | +0.262R | 1.44 | 3/3 | FAIL — 45 trades, t |
+| Next 1. 50-day breakout v2 | NASDAQ | Early | 197 | −0.109R | −1.33 | 1/3 | FAIL |
+| Next 1. 50-day breakout v2 | NASDAQ | Late | 193 | +0.111R | 1.39 | 3/3 | FAIL — t |
+| Next 1. 50-day breakout v2 | BTCUSD | Early | 74 | +0.486R | 3.40 | 3/3 | FAIL — 74 trades |
+| Next 1. 50-day breakout v2 | BTCUSD | Late | 64 | +0.164R | 1.03 | 2/3 | FAIL — 64 trades, t |
+| Next 2. 20-day breakout + trail v1 | NASDAQ | Early | 165 | −0.020R | −0.20 | 1/3 | FAIL |
+| Next 2. 20-day breakout + trail v1 | NASDAQ | Late | 158 | +0.054R | 0.58 | 2/3 | FAIL — net, t |
+| Next 2. 20-day breakout + trail v1 | BTCUSD | Early | 58 | +0.747R | 2.92 | 3/3 | FAIL — 58 trades |
+| Next 2. 20-day breakout + trail v1 | BTCUSD | Late | 45 | +0.691R | 2.24 | 3/3 | FAIL — 45 trades |
+| Next 2. 20-day breakout + trail v2 | NASDAQ | Early | 206 | −0.071R | −0.82 | 0/3 | FAIL |
+| Next 2. 20-day breakout + trail v2 | NASDAQ | Late | 175 | +0.111R | 1.26 | 3/3 | FAIL — t |
+| Next 2. 10-day breakout + trail v2 | BTCUSD | Early | 73 | +0.589R | 2.62 | 3/3 | FAIL — 73 trades |
+| Next 2. 10-day breakout + trail v2 | BTCUSD | Late | 60 | +0.422R | 1.73 | 3/3 | FAIL — 60 trades, t |
+
+**What Round 29 says.**
+
+- **Idea 1 Turtle channel v1 passed the full gate on NASDAQ** (187 trades, +0.349R, t 2.06, 3/3 blocks). Both halves were positive, above +0.08R and had 2/3 or 3/3 blocks (early +0.181R, t 0.73; late +0.471R, t 2.02) but had only 94 and 90 trades (under 100) and the early half t-stat was 0.73. v2 (20-day entry channel, one change) raised trades to 122 and 111 per half and both stayed positive, but the t-stat fell below 2 in the full sample (1.89) and both halves (0.76, 1.80). Idea closed at two versions. NASDAQ = close.
+- **Idea 1 Turtle channel on BTCUSD had very high net R per trade** (+2.441R full, t 2.97; both halves above +1.0R and 3/3 blocks) but only 57, 25 and 28 trades; v2 raised it only to 80, 35 and 40 trades. Far under the 100-trade gate. BTCUSD = no for this idea.
+- **Idea 2 Range expansion day v1 passed the full gate on BTCUSD** (190 trades, +0.212R, t 2.48, 3/3 blocks). Both halves were positive and above +0.08R (early 101 trades +0.184R t 1.54 2/3; late 77 trades +0.193R t 1.48 2/3), short on half t-stats and late-half trade count. v2 (threshold 1.0 → 0.75× ATR, one change) raised trades to 247 (125 and 108 per half) but pulled the edge down to flat on both halves (−0.002R and −0.019R). Idea closed. NASDAQ failed both versions.
+- **Next idea 1 (50-day closing breakout):** NASDAQ failed both versions. BTCUSD passed full in both versions (v1 110 trades +0.434R t 3.75; v2 151 trades +0.364R t 3.59) and both halves were positive with 3/3 blocks in v1, but half trade counts were 53/45 in v1 and 74/64 in v2 (all under 100). Idea closed.
+- **Next idea 2 (20-day closing breakout with trailing exit):** NASDAQ failed both versions. BTCUSD passed full in both versions (v1 114 trades +0.777R t 4.11; v2 142 trades +0.551R t 3.41). The v1 halves were strong on quality: early 58 trades +0.747R t 2.92 3/3; late 45 trades +0.691R t 2.24 3/3; only the trade count failed. v2 (10-day lookback) raised trades to 73 and 60 and kept both halves positive with 3/3 blocks, but still under 100 trades and the late half t-stat dropped to 1.73. Idea closed.
+- **Pattern for BTCUSD:** trend and breakout rules on BTCUSD keep passing the full gate with high net R and t-stats, and their halves often pass on edge, blocks and t-stat, but the 12-year BTCUSD daily file does not give 100 trades in each half for rules that hold winners. Rules that trade often enough (range expansion v1 190 trades, RSI reversion, momentum breakout) do not keep the edge in both halves.
+- **Pattern for NASDAQ:** the early half (1985-2006) carries high cost in R terms and choppy trends. Wide-stop trend rules pass the full gate but come up short on half trade count (Turtle v1 94/90) or half t-stat (Trail v2 in Round 28; Turtle v2). Rules with enough frequency fail on edge.
+- **Ready for approval today: none new.** NASDAQ = close. BTCUSD = close. Gold daily SMA(200) trend v2 stays as found in Round 27 and no live rule changed. Nothing needs Youssef today.

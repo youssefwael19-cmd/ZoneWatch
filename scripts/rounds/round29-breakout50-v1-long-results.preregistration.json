@@ -1,0 +1,53 @@
+{
+  "type": "zonewatch-lab-preregistration",
+  "round": "Round 29 next idea — 50-day closing breakout in a SMA(200) trend on longer NASDAQ and Bitcoin daily history",
+  "registeredAt": "2026-12-25T02:35:33.844Z",
+  "definitionHash": "5daf23388bc0727666c069b89b2a6b67ec9331fbf917170605f2bfb17ed24369",
+  "gate": {
+    "trades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "holdoutStart": "2026-12-10T00:00:00.000Z",
+  "versions": "v1 and v2 only, at most 2 per idea",
+  "definition": {
+    "round": "Round 29 next idea — 50-day closing breakout in a SMA(200) trend on longer NASDAQ and Bitcoin daily history",
+    "note": "Pre-registered before any test runs. Next idea after ideas 1-2 (both closed at two versions), version 1 (only version). Rule daily-breakout-50-v1: BUY when the daily close is above the highest high of the prior 50 daily bars and above SMA(200); SELL when the daily close is below the lowest low of the prior 50 daily bars and below SMA(200). Entry at the next daily open; one open trade at a time; stop = 2.0x ATR(14 at signal) from entry with 4x spread floor; target 2R; time exit at the close of the 20th daily bar after entry; live resolver and stop ladder (break-even at +1R, trail above 1.5R); no pyramiding. Reason: NASDAQ and BTCUSD both have no sound pass yet; a 50-day closing breakout with a fixed 2R target and a 20-bar exit is a different exit rule from the Round 29 Turtle channel idea and a different entry from the Round 25/26 momentum breakout family (10/20-day high with EMA50). Longer old daily history from the public Yahoo Finance chart API (no key, no card), every bar at or after 2026-12-10T00:00:00Z dropped before use: NASDAQ ^NDX 1985-10-01 to 2026-12-09 (research/nasdaq-long/ndx-1d-1985-2026.json); BTCUSD BTC-USD 2014-09-17 to 2026-12-09 (research/btc-long/btcusd-1d-2014-2026.json). Costs: Exness Standard only (BTCUSD spread 6.4, slippage 1.6; NASDAQ has no broker row and uses the app cost model spread 1.5, slippage 0.375; no commission). Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Gold daily SMA(200) trend v2 stays as found in Round 27; live rules are not changed.",
+    "profiles": [
+      "exness-standard"
+    ],
+    "ideas": [
+      {
+        "id": "breakout50-nasdaq-v1-long",
+        "family": "daily-breakout-50",
+        "timeframe": "1d",
+        "symbols": [
+          "NASDAQ"
+        ],
+        "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json",
+        "hypothesis": "On NASDAQ daily bars 1985-2026, a 50-day closing breakout with SMA(200) filter, 2.0x ATR stop, 2R target and 20-bar exit clears the fixed gate.",
+        "versions": [
+          "v1"
+        ]
+      },
+      {
+        "id": "breakout50-btcusd-v1-long",
+        "family": "daily-breakout-50",
+        "timeframe": "1d",
+        "symbols": [
+          "BTCUSD"
+        ],
+        "dataFile": "research/btc-long/btcusd-1d-2014-2026.json",
+        "hypothesis": "On BTCUSD daily bars 2014-2026, a 50-day closing breakout with SMA(200) filter, 2.0x ATR stop, 2R target and 20-bar exit clears the fixed gate.",
+        "versions": [
+          "v1"
+        ]
+      }
+    ]
+  }
+}
