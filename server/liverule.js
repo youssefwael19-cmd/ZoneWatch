@@ -1,14 +1,31 @@
 /**
- * The live 15m zone rule.
+ * The live rules per market.
  *
- * Round 4 of the edge lab (16 December 2026) tested the best limit entry with a
- * wider stop, a 1R target and a 7-day hold. GBPUSD cleared the unchanged gate
- * on unseen data (+0.305R net on Exness Standard, t=3.21, 3/3 blocks, 100
- * trades), so that variant is the live rule. Every other market is still
- * measured by the lab, and the gate still decides which markets may trade.
+ * Base rule (NASDAQ): the live 15m zone rule from Round 4 — limit entry at the
+ * zone far edge, 1.5×ATR stop, 1R target, 7-day hold, 4× spread floor.
  *
- * These values are the single source of truth for the lab, the watcher and
- * the signal tracker. Keep them equal to the tested variant.
+ * XAUUSD and BTCUSD now run the two daily rules that passed the research gate
+ * on old data (Youssef approved both on 25 December 2026):
+ *
+ *   XAUUSD — daily SMA(200) trend v2 (Round 27): BUY at the next daily open
+ *            when the daily close is above SMA(200) and SMA(200) is above its
+ *            value 20 daily bars ago; SELL is the mirror. Stop 2.0×ATR(14)
+ *            with a 4× spread floor. Target 2R. Time exit at the close of the
+ *            20th daily bar. 519 trades, +0.190R net, t 3.51, 3/3 blocks; both
+ *            halves passed. The tested rule used the 4× spread floor and had
+ *            no 07:00–21:00 UTC entry window, so those are the values kept.
+ *
+ *   BTCUSD — daily 20-day closing breakout with 2.0×ATR trailing exit v1
+ *            (Round 30, BTC test design): BUY at the next daily open when the
+ *            daily close is above the highest high of the prior 20 daily bars
+ *            and above SMA(200); SELL is the mirror. Stop 2.0×ATR(14) with a
+ *            4× spread floor. Trail the stop 2.0×ATR behind the best close
+ *            since entry. No fixed target. Safety time exit at the close of
+ *            the 100th daily bar. 143 trades, +0.474R net, t 3.50, 3/3 blocks;
+ *            both halves passed under the BTC design.
+ *
+ * These values are the single source of truth for the watcher and the executor.
+ * Keep them equal to the tested variants.
  */
 const LIVE_RULE = {
   id: "zone-limit-edge-wide-1r-7d",
@@ -19,52 +36,115 @@ const LIVE_RULE = {
   holdHours: 168,
 };
 
+/** Daily rules that passed the research gate and are live now. */
+const DAILY_RULES = {
+  XAUUSD: {
+    id: "daily-ma-trend-v2",
+    name: "Daily SMA(200) trend v2",
+    timeframe: "1d",
+    maPeriod: 200,
+    slopeLookback: 20,
+    atrPeriod: 14,
+    stopAtr: 2.0,
+    minStopSpreads: 4,
+    targetR: 2,
+    maxHoldBars: 20,
+    entry: "next daily open",
+    exit: "stop 2.0x ATR(14); target 2R; close at the close of the 20th daily bar",
+    test: { trades: 519, netR: 0.19, tStat: 3.51, blocks: "3/3", round: 27 },
+  },
+  BTCUSD: {
+    id: "daily-breakout-trail-v1",
+    name: "Daily 20-day closing breakout with 2.0x ATR trailing exit v1",
+    timeframe: "1d",
+    lookback: 20,
+    maPeriod: 200,
+    atrPeriod: 14,
+    stopAtr: 2.0,
+    trailAtr: 2.0,
+    minStopSpreads: 4,
+    targetR: null,
+    maxHoldBars: 100,
+    entry: "next daily open",
+    exit: "stop 2.0x ATR(14); trail 2.0x ATR behind the best close; no fixed target; safety time exit at the close of the 100th daily bar",
+    test: { trades: 143, netR: 0.474, tStat: 3.5, blocks: "3/3", round: 30 },
+  },
+};
+
+/** NASDAQ keeps the current base rule; it has no daily rule. */
+const BASE_MARKET_RULE = {
+  id: LIVE_RULE.id,
+  name: "Base zone rule",
+  timeframe: "15m",
+  limitEntry: LIVE_RULE.limitEntry,
+  wideStopAtr: LIVE_RULE.wideStopAtr,
+  targetR: LIVE_RULE.targetR,
+  holdHours: LIVE_RULE.holdHours,
+  minStopSpreads: 4,
+};
+
 /**
- * Per-market live-rule changes that passed the unchanged lab gate on old data.
- *
- * XAUUSD: stop floor 24× spread (Round C v2: 327 trades, +0.152R net, t 2.77,
- * 3/3 blocks), entries only 07:00–21:00 UTC (Round L v1: 276 trades,
- * +0.190R net, t 3.19, 3/3 blocks), and the v1 volatility-scaled target at
- * 2.0× ATR(14) from the limit fill instead of fixed 1R (Round 21 v1: 275
- * trades, +0.168R net, t 2.57, 3/3 blocks). NASDAQ and BTCUSD keep the base
- * rule.
+ * Per-market live-rule changes. A market with a daily rule trades that daily
+ * rule only; its old 15m zone signals are not used.
  */
 const MARKET_RULES = {
-  XAUUSD: {
-    minStopSpreads: 24,
-    hours: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
-    entryWindowUtc: "07:00-21:00",
-    targetAtr: 2,
-  },
+  XAUUSD: { daily: DAILY_RULES.XAUUSD },
+  BTCUSD: { daily: DAILY_RULES.BTCUSD },
+  NASDAQ: {},
 };
 
 function liveRuleFor(symbol) {
   const key = String(symbol || "").toUpperCase();
   const extra = MARKET_RULES[key] || null;
-  return extra ? { ...LIVE_RULE, ...extra } : { ...LIVE_RULE };
+  const rule = extra ? { ...LIVE_RULE, ...extra } : { ...LIVE_RULE };
+  // Expose the daily rule's spread floor at the top level too, so cost checks
+  // read the floor that is actually live.
+  if (rule.daily) {
+    rule.minStopSpreads = rule.daily.minStopSpreads;
+    rule.targetR = rule.daily.targetR == null ? rule.targetR : rule.daily.targetR;
+  }
+  // NASDAQ and any market without a daily rule keep the base rule.
+  return rule;
+}
+
+/** Plain view of the live rules for the watcher and the money strip. */
+function liveRulesSummary() {
+  const daily = {};
+  for (const [symbol, rule] of Object.entries(DAILY_RULES)) daily[symbol] = { ...rule };
+  return {
+    riskPct: 0.5,
+    demoOnly: true,
+    markets: {
+      XAUUSD: { ...daily.XAUUSD },
+      BTCUSD: { ...daily.BTCUSD },
+      NASDAQ: { ...BASE_MARKET_RULE },
+    },
+    daily,
+  };
 }
 
 /**
- * Temporary demo-trading window approved by Youssef on 23 December 2026.
- *
- * Demo auto-trading runs the current live rule (base: 4 × spread minimum stop
- * and targetR 1; XAUUSD keeps its 24× floor, 07:00–21:00 UTC window and
- * 2.0× ATR(14) target) on the three app markets until the end of 9 January 2027
- * UTC. Orders go to the Exness MT5 demo account through TickerAll (direct mode,
- * demo only). It is a fixed date window in code, not a saved setting: after
- * the window the normal settings and gates apply again. Daily limits are not
- * changed.
+ * Temporary demo-trading window approved by Youssef on 23 December 2026 and
+ * re-approved on 25 December 2026 to run the two passing daily rules now,
+ * without waiting for 9 January. Demo auto-trading runs the live rule for the
+ * three app markets: XAUUSD daily SMA(200) trend v2, BTCUSD daily 20-day
+ * breakout with 2.0×ATR trailing exit, and NASDAQ on the base rule. Orders go
+ * to the Exness MT5 demo account through TickerAll (direct mode, demo only).
+ * Live risk stays 0.5% per trade. Daily limits are not changed.
  */
 const DEMO_WINDOW = {
-  id: "demo-live-rule-until-2027-01-09",
+  id: "demo-live-rules-2026-12-25",
   from: "2026-12-23T00:00:00.000Z",
-  until: "2027-01-10T00:00:00.000Z",
-  label: "Demo trading on the live rule until 9 January 2027",
+  until: null,
+  label: "Demo trading on the live rules (gold SMA200 v2, Bitcoin breakout, Nasdaq base)",
   markets: ["XAUUSD", "NASDAQ", "BTCUSD"],
+  riskPct: 0.5,
   minStopSpreads: 4,
   targetR: 1,
   marketRules: {
-    XAUUSD: { minStopSpreads: 24, entryWindowUtc: "07:00-21:00", targetAtr: 2 },
+    XAUUSD: { ...DAILY_RULES.XAUUSD },
+    BTCUSD: { ...DAILY_RULES.BTCUSD },
+    NASDAQ: { ...BASE_MARKET_RULE },
   },
   mode: "direct",
   broker: "tickerall",
@@ -73,13 +153,23 @@ const DEMO_WINDOW = {
 function demoWindow(now = Date.now()) {
   const at = Number(now);
   const fromMs = Date.parse(DEMO_WINDOW.from);
-  const untilMs = Date.parse(DEMO_WINDOW.until);
-  const active = Number.isFinite(at) && at >= fromMs && at < untilMs;
+  const untilMs = DEMO_WINDOW.until ? Date.parse(DEMO_WINDOW.until) : null;
+  const active =
+    Number.isFinite(at) && at >= fromMs && (untilMs == null || at < untilMs);
   return {
     ...DEMO_WINDOW,
     active,
-    minutesLeft: active ? Math.ceil((untilMs - at) / 60000) : 0,
+    minutesLeft: active && untilMs != null ? Math.ceil((untilMs - at) / 60000) : null,
   };
 }
 
-module.exports = { LIVE_RULE, MARKET_RULES, liveRuleFor, DEMO_WINDOW, demoWindow };
+module.exports = {
+  LIVE_RULE,
+  BASE_MARKET_RULE,
+  DAILY_RULES,
+  MARKET_RULES,
+  liveRuleFor,
+  liveRulesSummary,
+  DEMO_WINDOW,
+  demoWindow,
+};

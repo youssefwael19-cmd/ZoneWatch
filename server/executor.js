@@ -38,6 +38,7 @@ const settings = require("./settings");
 const exposureMod = require("./exposure");
 const costsMod = require("./costs");
 const spreadstats = require("./spreadstats");
+const dailyRuleMod = require("./dailyrule");
 const market = require("./market");
 const brokers = require("./brokers");
 const stopsMod = require("./stops");
@@ -288,7 +289,8 @@ function refusal(signal, state, priceBySymbol) {
   const entry = Number(signal.entry ?? signal.price);
   const stop = Number(signal.stop);
   const target = Number(signal.target);
-  if (!Number.isFinite(entry) || !Number.isFinite(stop) || !Number.isFinite(target)) {
+  const noTarget = signal.noTarget === true;
+  if (!Number.isFinite(entry) || !Number.isFinite(stop) || (!noTarget && !Number.isFinite(target))) {
     return "signal is missing entry, stop or target";
   }
   if (entry === stop) return "stop equals entry";
@@ -597,7 +599,14 @@ async function place(signal, priceBySymbol) {
     initialStop: Number(signal.stop),
     peak: null,
     trail: [],
-    target: Number(signal.target),
+    target: signal.noTarget ? null : Number(signal.target),
+    noTarget: signal.noTarget === true,
+    // Live daily rules carry their own exit management and are not run through
+    // the generic zone stop ladder.
+    rule: signal.rule || null,
+    dailyRule: signal.dailyRule || null,
+    signalBarAt: signal.signalBarAt || null,
+    signalBarT: signal.signalBarT || null,
     riskMoney: size.riskMoney,
     riskPct: size.riskPctActual,
     riskMultiplier: size.riskMultiplier,
@@ -684,7 +693,7 @@ async function sendToBroker(order) {
     side: order.side,
     lots: order.lots,
     stop: order.stop,
-    target: order.target,
+    ...(order.noTarget ? { noTarget: true } : { target: order.target }),
   });
   if (!result.ok) return { ok: false, reason: `broker refused: ${result.error}` };
   return { ok: true, id: result.id, tradeId: result.tradeId, price: result.price };
@@ -816,6 +825,9 @@ async function trailStops(priceBySymbol) {
   let dirty = false;
 
   for (const pos of state.open) {
+    // A live daily rule has its own exit (manageDailyRules); the generic zone
+    // ladder must never move its stop.
+    if (pos.dailyRule) continue;
     const price = priceOf(priceBySymbol, pos.symbol);
     if (!Number.isFinite(price)) continue;
 
@@ -1078,39 +1090,45 @@ function mark(priceBySymbol) {
     }
 
     if (local) {
-      // Stop management runs before the stop is tested, so a position that has
-      // reached 1R and come back to entry closes at break-even rather than at
-      // the original loss. Paper only here: in bridge and direct mode the stop
-      // lives on the broker's books, so the ladder is applied by trailStops()
-      // and only recorded once the broker has taken the new stop.
-      const moved = stopsMod.advance({
-        side: pos.side,
-        entry: pos.entry,
-        initialStop: pos.initialStop ?? pos.stop,
-        stop: pos.stop,
-        peak: pos.peak,
-        price,
-      });
-      pos.peak = moved.peak;
-      if (moved.moved) {
-        pos.stop = moved.stop;
-        pos.trail = [
-          ...(pos.trail || []),
-          { at: new Date().toISOString(), stop: moved.stop, protectsR: moved.protectsR },
-        ];
-      }
+      // A live daily rule manages its own exit (2.0x ATR trail for BTCUSD, fixed
+      // stop and 2R target for XAUUSD) and never uses the generic zone ladder.
+      const ruleManaged = Boolean(pos.dailyRule);
+      if (!ruleManaged) {
+        // Stop management runs before the stop is tested, so a position that has
+        // reached 1R and come back to entry closes at break-even rather than at
+        // the original loss. Paper only here: in bridge and direct mode the stop
+        // lives on the broker's books, so the ladder is applied by trailStops()
+        // and only recorded once the broker has taken the new stop.
+        const moved = stopsMod.advance({
+          side: pos.side,
+          entry: pos.entry,
+          initialStop: pos.initialStop ?? pos.stop,
+          stop: pos.stop,
+          peak: pos.peak,
+          price,
+        });
+        pos.peak = moved.peak;
+        if (moved.moved) {
+          pos.stop = moved.stop;
+          pos.trail = [
+            ...(pos.trail || []),
+            { at: new Date().toISOString(), stop: moved.stop, protectsR: moved.protectsR },
+          ];
+        }
 
-      // Half the position comes off at +1R (stops.js). Measured: 41.6% of
-      // signals reached 1R, 6.7% reached the 2R target, and 29 of the 74 that
-      // reached 1R ended at exactly 0R. Banking half converts those zeros into
-      // +0.5R and costs 0.5R on each target hit.
-      if (stopsMod.partialActive(config) && !pos.partialTakenAt && moved.peakR >= stopsMod.PARTIAL_AT_R) {
-        const leg = takePartial(state, pos);
-        if (leg) closed.push(leg);
+        // Half the position comes off at +1R (stops.js). Measured: 41.6% of
+        // signals reached 1R, 6.7% reached the 2R target, and 29 of the 74 that
+        // reached 1R ended at exactly 0R. Banking half converts those zeros into
+        // +0.5R and costs 0.5R on each target hit.
+        if (stopsMod.partialActive(config) && !pos.partialTakenAt && moved.peakR >= stopsMod.PARTIAL_AT_R) {
+          const leg = takePartial(state, pos);
+          if (leg) closed.push(leg);
+        }
       }
 
       const hitStop = pos.side === "BUY" ? price <= pos.stop : price >= pos.stop;
-      const hitTarget = pos.side === "BUY" ? price >= pos.target : price <= pos.target;
+      const hasTarget = Number(pos.target) > 0 && Number.isFinite(Number(pos.target));
+      const hitTarget = hasTarget && (pos.side === "BUY" ? price >= pos.target : price <= pos.target);
       if (hitStop) {
         const stop = stopFill(pos, price, config, state);
         // A stop that had already been moved past entry is not a loss of the
@@ -1141,7 +1159,7 @@ function mark(priceBySymbol) {
       const capMs = Number.isFinite(capMinutes) && capMinutes > 0 ? capMinutes * 60000 : 0;
       const holdMs = capMs > 0 ? (maxHoldMs > 0 ? Math.min(maxHoldMs, capMs) : capMs) : maxHoldMs;
       const heldMs = Date.now() - new Date(pos.openedAt || 0).getTime();
-      if (holdMs > 0 && Number.isFinite(heldMs) && heldMs > holdMs) {
+      if (!pos.dailyRule && holdMs > 0 && Number.isFinite(heldMs) && heldMs > holdMs) {
         const label = capMs > 0 && (maxHoldMs <= 0 || capMs <= maxHoldMs) ? `${Math.round(capMs / 60000)}m` : `${config.maxHoldHours}h`;
         closed.push(
           settle(state, pos, price, null, `time stop: held past ${label}`, {
@@ -1900,6 +1918,127 @@ function rebase(balance) {
   return { ok: true, before, balance: state.balance };
 }
 
+/**
+ * Walk the live daily rules on open positions.
+ *
+ * Each position opened by a daily rule carries its rule parameters and the ATR
+ * measured at its signal bar. The BTCUSD rule trails its stop 2.0×ATR behind the
+ * best completed daily close since entry and has a safety time exit at the
+ * close of the 100th daily bar. The XAUUSD rule keeps its fixed stop, 2R target
+ * and time exit at the close of the 20th daily bar. A paper position is settled
+ * here; a direct position has its stop amended at the broker and its time exit
+ * closed at the broker, with the ledger settled by the normal reconcile.
+ */
+async function manageDailyRules(priceBySymbol, dailyBySymbol) {
+  const config = settings.getExecConfig();
+  const state = readState();
+  if (!state.open.some((p) => p.dailyRule)) return { moved: [], closed: [], errors: [] };
+
+  const now = Date.now();
+  const moved = [];
+  const closed = [];
+  const closedIds = new Set();
+  const errors = [];
+  let dirty = false;
+
+  for (const pos of state.open) {
+    const rule = pos.dailyRule;
+    if (!rule) continue;
+    const bars = dailyBySymbol && dailyBySymbol[pos.symbol];
+    if (!Array.isArray(bars) || !bars.length) continue;
+    const done = dailyRuleMod.completedBars(bars, now);
+    if (!done.length) continue;
+
+    const signalT = Number(pos.signalBarT || Date.parse(pos.signalBarAt || pos.openedAt || 0));
+    if (!Number.isFinite(signalT)) continue;
+    const afterEntry = done.filter((b) => Number(b.t) > signalT);
+
+    // Safety time exit at the close of the rule's last daily bar.
+    const maxHold = Number(rule.maxHoldBars) || 0;
+    if (maxHold > 0 && afterEntry.length >= maxHold && !pos.timeExitRequestedAt) {
+      const note = `time exit: close of the ${maxHold}th daily bar (${rule.id})`;
+      if (config.mode === "paper") {
+        const price = priceOf(priceBySymbol, pos.symbol);
+        if (Number.isFinite(price)) {
+          const record = settle(state, pos, price, null, note, {
+            closeReason: "time exit",
+            fillModel: "time-exit-market",
+          });
+          closed.push(record);
+          closedIds.add(pos.id);
+          dirty = true;
+        }
+      } else if (config.mode === "direct") {
+        const provider = brokers.get(config);
+        if (provider && typeof provider.closeInstrument === "function") {
+          const res = await provider.closeInstrument(config, pos.symbol);
+          if (res.ok) {
+            pos.timeExitRequestedAt = new Date().toISOString();
+            moved.push({ symbol: pos.symbol, side: pos.side, closed: "time-exit" });
+            dirty = true;
+          } else {
+            errors.push({ symbol: pos.symbol, reason: res.error || "close refused" });
+          }
+        }
+      }
+      continue;
+    }
+
+    // Trailing stop: 2.0x ATR(14 at signal) behind the best close since entry.
+    const trailAtr = Number(rule.trailAtr) || 0;
+    if (!(trailAtr > 0)) continue;
+    const closes = afterEntry.map((b) => Number(b.c)).filter(Number.isFinite);
+    if (!closes.length) continue;
+    const best = pos.side === "BUY" ? Math.max(...closes) : Math.min(...closes);
+    const dist = trailAtr * Number(rule.atr);
+    if (!(dist > 0)) continue;
+    const desired = pos.side === "BUY" ? best - dist : best + dist;
+    const improves = pos.side === "BUY" ? desired > Number(pos.stop) : desired < Number(pos.stop);
+    if (!improves) continue;
+
+    if (config.mode === "paper") {
+      pos.stop = Number(desired.toFixed(6));
+      pos.trail = [
+        ...(pos.trail || []),
+        { at: new Date().toISOString(), stop: pos.stop, rule: rule.id, via: "paper" },
+      ];
+      moved.push({ symbol: pos.symbol, side: pos.side, stop: pos.stop, rule: rule.id });
+      dirty = true;
+    } else {
+      const sent =
+        config.mode === "bridge" ? await modifyAtBridge(pos, desired) : await modifyAtBroker(pos, desired);
+      if (!sent.ok) {
+        pos.trailError = sent.reason;
+        errors.push({ symbol: pos.symbol, stop: desired, reason: sent.reason });
+        dirty = true;
+        continue;
+      }
+      pos.stop = Number(sent.stop);
+      pos.trailError = null;
+      pos.trail = [
+        ...(pos.trail || []),
+        { at: new Date().toISOString(), stop: pos.stop, rule: rule.id, via: config.mode },
+      ];
+      moved.push({ symbol: pos.symbol, side: pos.side, stop: pos.stop, rule: rule.id });
+      dirty = true;
+    }
+  }
+
+  if (closed.length) {
+    state.open = state.open.filter((p) => !closedIds.has(p.id));
+    state.closed.push(...closed);
+    state.balance = Number((state.balance + closed.reduce((a, c) => a + c.pnl, 0)).toFixed(2));
+    dirty = true;
+  }
+  if (dirty) {
+    if (errors.length && !state.lastError) {
+      state.lastError = `daily rule: ${errors[0].symbol} — ${errors[0].reason}`;
+    }
+    writeState(state);
+  }
+  return { moved, closed, errors };
+}
+
 /** Read-only view of the executor book for the Old trades / Exness orders split. */
 function directBook() {
   const state = readState();
@@ -1919,6 +2058,7 @@ module.exports = {
   place,
   mark,
   trailStops,
+  manageDailyRules,
   status,
   kill,
   revive,

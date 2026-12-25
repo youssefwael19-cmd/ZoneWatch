@@ -643,7 +643,8 @@ async function place(config, order) {
   if (!symbol) return { ok: false, error: "order has no symbol" };
   if (!["BUY", "SELL"].includes(side)) return { ok: false, error: "side must be BUY or SELL" };
   if (!(lots > 0)) return { ok: false, error: "lots must be positive" };
-  if (!(stop > 0) || !(target > 0)) {
+  const noTarget = order && order.noTarget === true;
+  if (!(stop > 0) || (!noTarget && !(target > 0))) {
     return { ok: false, error: "refusing to open a position without a stop loss and take profit" };
   }
 
@@ -678,7 +679,7 @@ async function place(config, order) {
     side,
     volume: lots,
     stopLoss: roundPrice(stop, digits),
-    takeProfit: roundPrice(target, digits),
+    ...(noTarget ? {} : { takeProfit: roundPrice(target, digits) }),
   };
 
   const beforeOpen = await openTradesFor(cfg);

@@ -16,7 +16,8 @@ const cycleCache = require("./cycleCache");
 
 const market = require("./market");
 const marketscope = require("./marketscope");
-const { demoWindow, liveRuleFor } = require("./liverule");
+const { demoWindow, liveRuleFor, liveRulesSummary } = require("./liverule");
+const dailyRuleMod = require("./dailyrule");
 const newsPlaybook = require("./newsplaybook");
 const zonesStore = require("./zones");
 const news = require("./news");
@@ -448,6 +449,9 @@ const announcedNews = new Map();
 const autoZoneCache = new Map();
 const lastSignalKey = new Map();
 const lastSignalSentAt = new Map();
+// One entry per market and completed daily signal bar, so a daily rule never
+// re-enters the same bar after a stop-out or a restart.
+const dailyRuleSeen = new Map();
 const lastAutoAlertAt = new Map();
 const sessionStates = new Map();
 const announcedSessions = new Map();
@@ -857,7 +861,8 @@ async function buildSnapshot() {
       } catch {}
     }
     try {
-      dailyBySymbol[inst.symbol] = await candlesMod.getCandles(inst.candleSymbol, "1d", "1y");
+      // Two years of daily bars covers SMA(200) plus its 20-day slope with room.
+      dailyBySymbol[inst.symbol] = await candlesMod.getCandles(inst.candleSymbol, "1d", "2y");
     } catch {}
   }
 
@@ -1037,6 +1042,9 @@ async function buildSnapshot() {
     const bars = candleBySymbol[inst.symbol];
     const price = priceBySymbol.get(inst.symbol);
     if (!bars || !Number.isFinite(price)) continue;
+    // A market with a live daily rule trades that rule only; the old 15m zone
+    // setup is not used for it.
+    if (liveRuleFor(inst.symbol).daily) continue;
 
     const zonesForSymbol = evaluated.filter((z) => z.symbol === inst.symbol);
     const signal = signalsMod.evaluateLiveSignal({
@@ -1706,6 +1714,58 @@ async function buildSnapshot() {
     approvedSignals.push({ signal, gate: gateVerdict });
   }
 
+  // Live daily rules (XAUUSD Round 27 v2; BTCUSD Round 30 v1). They are
+  // standalone rules: no zone and no confluence checklist. A signal fires once
+  // per completed daily bar, enters at the next daily open (the live quote),
+  // and is sized by the same 0.5% risk setting as every other trade.
+  if (execConfig.enabled) {
+    try {
+      const book = executor.directBook();
+      for (const inst of instruments) {
+        const rule = liveRuleFor(inst.symbol).daily;
+        if (!rule) continue;
+        const bars = dailyBySymbol[inst.symbol];
+        if (!bars || !bars.length) continue;
+        const evaluation = dailyRuleMod.evaluate({ symbol: inst.symbol, bars, rule, at: Date.now() });
+        if (!evaluation) continue;
+        const status = marketCalendar.status(inst.symbol, new Date());
+        if (!status.open) continue;
+        const price = priceBySymbol.get(inst.symbol);
+        if (!Number.isFinite(price)) continue;
+        const key = `${inst.symbol}|${evaluation.signalBarAt}`;
+        if (dailyRuleSeen.has(key)) continue;
+        const already = [...(book.open || []), ...(book.closed || [])].some(
+          (o) => o && o.symbol === inst.symbol && o.signalBarAt === evaluation.signalBarAt
+        );
+        if (already) {
+          dailyRuleSeen.set(key, Date.now());
+          continue;
+        }
+        const spreadInfo = costsMod.spreadInfo(inst.symbol, execConfig, executor.liveSpreads());
+        const signal = dailyRuleMod.buildSignal({
+          evaluation,
+          rule,
+          price,
+          spread: spreadInfo.units,
+          decimals: inst.decimals,
+          at: Date.now(),
+        });
+        if (!signal) continue;
+        signal.profile = profileFor(inst.symbol);
+        signal.providerSymbol = quotes.find((q) => q.symbol === inst.symbol)?.providerSymbol;
+        if (dailyRuleSeen.size > 200) dailyRuleSeen.clear();
+        dailyRuleSeen.set(key, Date.now());
+        signals.push(signal);
+        approvedSignals.push({ signal, gate: { blocked: false, condition: null, verdict: null } });
+        console.log(
+          `daily rule: ${signal.symbol} ${signal.side} at next open ${signal.entry} (${rule.id}, bar ${evaluation.signalBarAt})`
+        );
+      }
+    } catch (err) {
+      console.error("daily rule signal:", err.message);
+    }
+  }
+
   // What the app decided, written down whether or not a channel is configured.
   // Before this, only delivered signals reached the journal, so the panel showed
   // fewer trades than the tracker had scored and the two could never agree.
@@ -2143,6 +2203,16 @@ async function buildSnapshot() {
     for (const fail of trailed.errors) {
       console.error(`executor: could not move the ${fail.symbol} stop — ${fail.reason}`);
     }
+    // Live daily rules: 2.0x ATR trail for BTCUSD and the rule time exits.
+    const dailyManaged = await executor.manageDailyRules(priceBySymbol, dailyBySymbol);
+    for (const step of dailyManaged.moved) {
+      console.log(
+        `daily rule: ${step.symbol} ${step.side} ${step.closed ? "time exit" : `stop -> ${step.stop}`}${step.rule ? ` (${step.rule})` : ""}`
+      );
+    }
+    for (const fail of dailyManaged.errors) {
+      console.error(`daily rule: ${fail.symbol} — ${fail.reason}`);
+    }
   } catch (err) {
     console.error("executor mark:", err.message);
   }
@@ -2284,6 +2354,8 @@ async function buildSnapshot() {
     resourcesRestored: stateRestored,
     signalStats,
     trading,
+    demoWindow: demo,
+    rules: liveRulesSummary(),
     blackout,
     guard,
     blockReason,

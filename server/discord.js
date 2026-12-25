@@ -311,7 +311,11 @@ async function sendSignal(signal) {
           fields: [
             { name: "Entry", value: String(signal.entry), inline: true },
             { name: "Stop", value: String(signal.stop), inline: true },
-            { name: "Target", value: String(signal.target), inline: true },
+            {
+              name: "Target",
+              value: signal.noTarget ? `None · trail ${signal.dailyRule && signal.dailyRule.trailAtr}× ATR` : String(signal.target),
+              inline: true,
+            },
             {
               name: "Risk",
               value: pips.pipsLabel(
@@ -321,15 +325,19 @@ async function sendSignal(signal) {
               ),
               inline: true,
             },
-            {
-              name: "Reward",
-              value: pips.pipsLabel(
-                signal.symbol,
-                Math.abs(pips.pipsBetween(signal.symbol, signal.entry, signal.target)),
-                { signed: false }
-              ),
-              inline: true,
-            },
+            ...(signal.noTarget
+              ? []
+              : [
+                  {
+                    name: "Reward",
+                    value: pips.pipsLabel(
+                      signal.symbol,
+                      Math.abs(pips.pipsBetween(signal.symbol, signal.entry, signal.target)),
+                      { signed: false }
+                    ),
+                    inline: true,
+                  },
+                ]),
             {
               name: "Spread",
               // The trade has to clear this before it is a winner. A 4-pip

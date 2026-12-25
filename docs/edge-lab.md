@@ -2682,3 +2682,14 @@ NASDAQ data: `research/nasdaq-long/ndx-1d-1985-2026.json` (^NDX daily, 1985-10-0
 - **NQ=F check:** **no test passed on the index, so the NQ=F repeat was not triggered.** The NQ=F series was fetched and is ready for any future index pass: Yahoo NQ=F daily, 6,622 bars, 2000-09-18 to 2026-12-09, cut before 2026-12-10T00:00:00Z.
 - **NASDAQ verdict: close, not ready for approval.** No new family passed the fixed gate on the index. The closest is time-series momentum v2 (250-day lookback), which clears net, trade count and blocks in full and both halves but falls short on t-stat (full 1.95; halves 1.18 and 1.74).
 - Gold and BTC stay as found (Round 27 and Round 30). No live rule changed; demo keeps the old rule until 9 January.
+
+---
+
+## Live deployment (25 December 2026) — two passing daily rules go live on the demo account
+
+Youssef approved both passing daily rules for live use on 25 December 2026 and ended the 9 January wait for the Exness demo account.
+
+- **XAUUSD:** daily SMA(200) trend v2 (Round 27): BUY at the next daily open when the daily close is above SMA(200) and SMA(200) is above its value 20 daily bars ago; SELL is the mirror. Stop 2.0× ATR(14) with the tested 4× spread floor. Target 2R. Time exit at the close of the 20th daily bar. The tested rule had no 07:00–21:00 UTC entry window, so none is used.
+- **BTCUSD:** daily 20-day closing breakout with 2.0× ATR trailing exit v1 (Round 30, BTC test design): BUY at the next daily open when the daily close is above the highest high of the prior 20 daily bars and above SMA(200); SELL is the mirror. Stop 2.0× ATR(14) with the tested 4× spread floor. Trail the stop 2.0× ATR behind the best close since entry. No fixed target. Safety time exit at the close of the 100th daily bar.
+- **NASDAQ:** keeps the current base rule. Live risk stays 0.5% per trade. Orders stay on the Exness MT5 demo through TickerAll (direct mode, demo only).
+- The sealed hold-out records and research files are unchanged. The live rules are in `server/liverule.js`, evaluated by `server/dailyrule.js`, and exposed in `/api/watch` (`rules`, `demoWindow`) and `/api/money` (`account.demoWindow`).

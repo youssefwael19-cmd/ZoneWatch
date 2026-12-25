@@ -3788,8 +3788,8 @@ async function loadHero() {
         const dw = money.account.demoWindow;
         pauseNotice.style.display = "";
         pauseNotice.innerHTML =
-          '<strong style="font-size:13px;color:#7ff0cf">Demo trading is on · Exness demo via TickerAll · current live rule until 9 January 2027</strong>' +
-          `<div class="hint">Live rule per market: XAUUSD 24× spread floor and 07:00–21:00 UTC window; Nasdaq and Bitcoin 4× floor; targetR 1. Daily limits are unchanged. ${Math.ceil((dw.minutesLeft || 0) / 60)} hours left in the window.</div>`;
+          '<strong style="font-size:13px;color:#7ff0cf">Demo trading is on · Exness demo via TickerAll · live rules · 0.5% risk per trade</strong>' +
+          `<div class="hint">XAUUSD: daily SMA(200) trend v2 (2R target, 20-bar exit). BTCUSD: daily 20-day breakout with 2.0× ATR trail (no fixed target). NASDAQ: base rule. Daily limits are unchanged.</div>`;
       } else if (paused.length) {
         pauseNotice.style.display = "";
         pauseNotice.innerHTML =
