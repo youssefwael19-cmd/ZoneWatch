@@ -84,6 +84,8 @@ const dailyTurtleChannel = require("./daily-turtle-channel-lab");
 const dailyRangeExpansion = require("./daily-range-expansion-lab");
 const dailyBreakout50 = require("./daily-breakout-50-lab");
 const dailyBreakoutTrail = require("./daily-breakout-trail-lab");
+const dailyTurtle70 = require("./daily-turtle-70-lab");
+const dailyPullback3down = require("./daily-pullback-3down-lab");
 
 const ALL_PROFILES = ["exness-standard", "justmarkets-standard"];
 const PROFILES = ALL_PROFILES;
@@ -128,6 +130,8 @@ const FAMILIES = {
   "daily-range-expansion": { mod: dailyRangeExpansion, symbols: dailyRangeExpansion.SYMBOLS, defaultTimeframe: "1d" },
   "daily-breakout-50": { mod: dailyBreakout50, symbols: dailyBreakout50.SYMBOLS, defaultTimeframe: "1d" },
   "daily-breakout-trail": { mod: dailyBreakoutTrail, symbols: dailyBreakoutTrail.SYMBOLS, defaultTimeframe: "1d" },
+  "daily-turtle-70": { mod: dailyTurtle70, symbols: dailyTurtle70.SYMBOLS, defaultTimeframe: "1d" },
+  "daily-pullback-3down": { mod: dailyPullback3down, symbols: dailyPullback3down.SYMBOLS, defaultTimeframe: "1d" },
   "live-rule": { mod: null, symbols: retest.SYMBOLS, defaultTimeframe: "15m" },
 };
 

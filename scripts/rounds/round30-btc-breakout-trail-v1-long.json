@@ -1,0 +1,16 @@
+{
+  "round": "Round 30 BTC design — 20-day closing breakout with trailing exit v1 on longer Bitstamp BTCUSD daily history",
+  "note": "Pre-registered before any test runs. BTC design (full sample): 100 or more trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. BTC design (halves): both halves must be net above +0.08R per trade, t-stat 2.0 or more each and 2 of 3 blocks positive; the halves may hold fewer than 100 trades on BTC only because BTC daily history is short (starts 2011 on Bitstamp), so a two-way time split cannot give 100 trades per half at this trade frequency. This changes the test design for BTC, not the profit bar. Rule: same as Round 29 20-day closing breakout with trailing exit v1 (daily-breakout-trail-v1): BUY when the daily close is above the highest high of the prior 20 daily bars and above SMA(200); SELL when the daily close is below the lowest low of the prior 20 daily bars and below SMA(200); entry at the next daily open; one open trade at a time; initial stop and trail distance = 2.0x ATR(14 at signal) from entry with 4x spread floor; no fixed target; after each bar close the stop trails 2.0x ATR(14 at signal) behind the best close since entry (highest close for BUY, lowest for SELL) and applies from the next bar; gaps fill at the open; safety time exit at the close of the 100th daily bar after entry; half spread on entry and exit, adverse slippage 0.25x spread; no pyramiding. Longer old BTCUSD daily history from the Bitstamp public OHLC API (no key, no card): 5,593 bars, 2011-08-18 to 2026-12-09, every bar at or after 2026-12-10T00:00:00Z dropped before use (research/btc-long/btcusd-1d-2011-2026.json). Costs: Exness Standard only (BTCUSD spread 6.4, slippage 1.6; no commission). Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gold daily SMA(200) trend v2 stays as found in Round 27; live rules are not changed.",
+  "profiles": ["exness-standard"],
+  "ideas": [
+    {
+      "id": "btc-breakout-trail-v1-long-2011",
+      "family": "daily-breakout-trail",
+      "timeframe": "1d",
+      "symbols": ["BTCUSD"],
+      "dataFile": "research/btc-long/btcusd-1d-2011-2026.json",
+      "hypothesis": "On BTCUSD daily bars 2011-2026 from Bitstamp, the 20-day closing breakout with 2.0x ATR trailing exit v1 clears the BTC full-sample gate (100+ trades, net above +0.08R, t 2.0+, 2/3 blocks) and both halves meet the BTC half gate (net above +0.08R and t 2.0+ each, 2/3 blocks; half trade count may be under 100).",
+      "versions": ["v1"]
+    }
+  ]
+}

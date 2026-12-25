@@ -1,0 +1,185 @@
+{
+  "round": "Round 30 BTC design — Turtle-style channel trend v1 early and late half checks on longer Bitstamp BTCUSD daily history",
+  "registration": {
+    "type": "zonewatch-lab-preregistration",
+    "round": "Round 30 BTC design — Turtle-style channel trend v1 early and late half checks on longer Bitstamp BTCUSD daily history",
+    "registeredAt": "2026-12-25T02:56:06.354Z",
+    "definitionHash": "cc11532da55e3ca2088b9e7636e60d8e54f64fb728ce18cae5143f6288f31e18",
+    "gate": {
+      "trades": 0,
+      "fullTrades": 100,
+      "expectancy": 0.08,
+      "tStat": 2,
+      "positiveFolds": 2,
+      "blocks": 3
+    },
+    "brokerProfiles": [
+      "exness-standard"
+    ],
+    "holdoutStart": "2026-12-10T00:00:00.000Z",
+    "definition": {
+      "round": "Round 30 BTC design — Turtle-style channel trend v1 early and late half checks on longer Bitstamp BTCUSD daily history",
+      "note": "Pre-registered before the half-split checks run. BTC design: halves must be net above +0.08R per trade, t-stat 2.0 or more each, 2 of 3 blocks positive; halves may hold fewer than 100 trades on BTC only (halvesMinTrades = 0) because BTC daily history starts 2011 and a two-way split cannot give 100 trades per half at this trade frequency. This changes the test design for BTC, not the profit bar. Same rule as Round 29 Turtle-style channel trend v1 (daily-turtle-channel-v1): BUY when the daily close is above the highest high of the prior 55 daily bars and above SMA(200); SELL when the daily close is below the lowest low of the prior 55 daily bars and below SMA(200); entry at the next daily open; stop = 2.0x ATR(14 at signal) with 4x spread floor; no fixed target; channel exit when the daily close is beyond the prior 20-day low (long) or 20-day high (short), filled at the next daily open; safety time exit at the close of the 60th daily bar after entry; one open trade at a time; half spread on entry and exit, adverse slippage 0.25x spread. Data: Bitstamp public OHLC API (no key) daily BTCUSD cut before 2026-12-10T00:00:00Z: 5,593 bars, 2011-08-18 to 2026-12-09 (research/btc-long/btcusd-1d-2011-2026.json). Each half runs the same rule from scratch with its own warm-up. Exness Standard costs only (BTCUSD spread 6.4, slippage 1.6; no commission). Live rules are not changed.",
+      "family": "daily-turtle-channel",
+      "ruleVersion": "v1",
+      "rule": {
+        "id": "daily-turtle-channel-v1",
+        "entryLookback": 55,
+        "exitLookback": 20,
+        "maPeriod": 200,
+        "atrPeriod": 14,
+        "stopAtr": 2,
+        "minStopSpreads": 4,
+        "maxHoldBars": 60
+      },
+      "split": "time midpoint between first and last bar",
+      "holdoutCut": "2026-12-10T00:00:00.000Z",
+      "profile": "exness-standard",
+      "halvesMinTrades": 0,
+      "BTCdesign": "Halves may hold fewer than 100 trades on BTC only; halves must be net above +0.08R, t-stat 2.0 or more each, 2 of 3 blocks positive. Full sample still needs 100+ trades.",
+      "markets": {
+        "BTCUSD": {
+          "dataFile": "research/btc-long/btcusd-1d-2011-2026.json"
+        }
+      }
+    }
+  },
+  "family": "daily-turtle-channel",
+  "rule": {
+    "id": "daily-turtle-channel-v1",
+    "entryLookback": 55,
+    "exitLookback": 20,
+    "maPeriod": 200,
+    "atrPeriod": 14,
+    "stopAtr": 2,
+    "minStopSpreads": 4,
+    "maxHoldBars": 60
+  },
+  "timeframe": "1d",
+  "holdoutCut": "2026-12-10T00:00:00.000Z",
+  "split": "time midpoint between first and last bar",
+  "halvesMinTrades": 0,
+  "gate": {
+    "trades": 0,
+    "fullTrades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "markets": {
+    "BTCUSD": {
+      "dataFile": "research/btc-long/btcusd-1d-2011-2026.json",
+      "splitAt": "2019-04-14T00:00:00.000Z",
+      "early": {
+        "label": "early",
+        "symbol": "BTCUSD",
+        "timeframe": "1d",
+        "n": 29,
+        "winrate": 41.4,
+        "totalR": 95.46,
+        "expectancy": 3.292,
+        "tStat": 2.31,
+        "grossExpectancy": 3.535,
+        "avgCostR": 0.2438,
+        "blocks": [
+          {
+            "fold": 1,
+            "n": 9,
+            "winrate": 22.2,
+            "totalR": 30.08,
+            "expectancy": 3.342,
+            "tStat": 1.02
+          },
+          {
+            "fold": 2,
+            "n": 9,
+            "winrate": 55.6,
+            "totalR": 22.22,
+            "expectancy": 2.469,
+            "tStat": 2.18
+          },
+          {
+            "fold": 3,
+            "n": 11,
+            "winrate": 45.5,
+            "totalR": 43.16,
+            "expectancy": 3.923,
+            "tStat": 1.49
+          }
+        ],
+        "positiveFolds": 3,
+        "stats": {
+          "signalsSeen": 29
+        },
+        "from": "2011-08-18T00:00:00.000Z",
+        "to": "2019-04-13T00:00:00.000Z",
+        "bars": 2796,
+        "reasons": [],
+        "pass": true
+      },
+      "late": {
+        "label": "late",
+        "symbol": "BTCUSD",
+        "timeframe": "1d",
+        "n": 40,
+        "winrate": 40,
+        "totalR": 39.3,
+        "expectancy": 0.982,
+        "tStat": 1.87,
+        "grossExpectancy": 0.987,
+        "avgCostR": 0.0049,
+        "blocks": [
+          {
+            "fold": 1,
+            "n": 14,
+            "winrate": 35.7,
+            "totalR": 15.64,
+            "expectancy": 1.117,
+            "tStat": 0.95
+          },
+          {
+            "fold": 2,
+            "n": 14,
+            "winrate": 28.6,
+            "totalR": 9.34,
+            "expectancy": 0.667,
+            "tStat": 0.94
+          },
+          {
+            "fold": 3,
+            "n": 12,
+            "winrate": 58.3,
+            "totalR": 14.32,
+            "expectancy": 1.193,
+            "tStat": 1.48
+          }
+        ],
+        "positiveFolds": 3,
+        "stats": {
+          "signalsSeen": 40
+        },
+        "from": "2019-04-14T00:00:00.000Z",
+        "to": "2026-12-09T00:00:00.000Z",
+        "bars": 2797,
+        "reasons": [
+          "t-stat 1.87 (needs 2)"
+        ],
+        "pass": false
+      },
+      "costModel": {
+        "spread": 6.4,
+        "slippage": 1.6,
+        "commissionPerLot": 0,
+        "valuePerUnit": 1,
+        "profile": "exness-standard",
+        "estimated": false,
+        "source": "broker-profile"
+      }
+    }
+  },
+  "finishedAt": "2026-12-25T02:56:08.508Z"
+}

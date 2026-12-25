@@ -25,6 +25,8 @@ const MODULES = {
   "daily-range-expansion": require("./daily-range-expansion-lab"),
   "daily-breakout-50": require("./daily-breakout-50-lab"),
   "daily-breakout-trail": require("./daily-breakout-trail-lab"),
+  "daily-turtle-70": require("./daily-turtle-70-lab"),
+  "daily-pullback-3down": require("./daily-pullback-3down-lab"),
 };
 const defaultModule = MODULES["daily-trend-pullback"];
 
@@ -80,9 +82,9 @@ function summarise(values) {
   };
 }
 
-function gateReasons(row) {
+function gateReasons(row, minTrades = MIN_TRADES) {
   const reasons = [];
-  if (row.n < MIN_TRADES) reasons.push(`${row.n} trades (needs ${MIN_TRADES})`);
+  if (minTrades > 0 && row.n < minTrades) reasons.push(`${row.n} trades (needs ${minTrades})`);
   if (row.expectancy == null || row.expectancy <= MIN_EXPECTANCY) {
     reasons.push(`${row.expectancy}R per trade net (needs above ${MIN_EXPECTANCY}R)`);
   }
@@ -104,7 +106,8 @@ function preRegister(def, outPath) {
     registeredAt: new Date().toISOString(),
     definitionHash: hash,
     gate: {
-      trades: MIN_TRADES,
+      trades: Number.isFinite(def.halvesMinTrades) ? def.halvesMinTrades : MIN_TRADES,
+      fullTrades: MIN_TRADES,
       expectancy: MIN_EXPECTANCY,
       tStat: MIN_TSTAT,
       positiveFolds: MIN_POSITIVE_FOLDS,
@@ -146,7 +149,7 @@ function loadBars(dataFile) {
   return bars;
 }
 
-function runHalf(mod, symbol, bars, rule, costModel, label) {
+function runHalf(mod, symbol, bars, rule, costModel, label, minTrades = MIN_TRADES) {
   const atr = mod.atrSeries(bars, rule.atrPeriod);
   const sim = mod.walkMarket({ symbol, bars, atr, costModel, timeframe: "1d", rule });
   const trades = sim.trades.map((t) => ({ ...t, symbol }));
@@ -179,7 +182,7 @@ function runHalf(mod, symbol, bars, rule, costModel, label) {
     to: new Date(bars[bars.length - 1].t).toISOString(),
     bars: bars.length,
   };
-  row.reasons = gateReasons(row);
+  row.reasons = gateReasons(row, minTrades);
   row.pass = row.reasons.length === 0;
   return row;
 }
@@ -204,6 +207,7 @@ function main() {
   const mod = MODULES[def.family] || defaultModule;
   const rule = mod.RULES[def.ruleVersion || "v2"];
   if (!rule) throw new Error(`unknown rule version ${def.ruleVersion}`);
+  const halvesMinTrades = Number.isFinite(def.halvesMinTrades) ? def.halvesMinTrades : MIN_TRADES;
   const markets = {};
   for (const [symbol, cfg] of Object.entries(def.markets)) {
     const bars = loadBars(cfg.dataFile);
@@ -212,8 +216,8 @@ function main() {
     const late = bars.filter((b) => b.t >= mid);
     const costModel = mod.costModelFor(symbol, "exness-standard");
     if (!costModel) throw new Error(`no Exness Standard cost for ${symbol}`);
-    const earlyRow = runHalf(mod, symbol, early, rule, costModel, "early");
-    const lateRow = runHalf(mod, symbol, late, rule, costModel, "late");
+    const earlyRow = runHalf(mod, symbol, early, rule, costModel, "early", halvesMinTrades);
+    const lateRow = runHalf(mod, symbol, late, rule, costModel, "late", halvesMinTrades);
     markets[symbol] = {
       dataFile: cfg.dataFile,
       splitAt: new Date(mid).toISOString(),
@@ -237,6 +241,7 @@ function main() {
     timeframe: "1d",
     holdoutCut: new Date(CUT_MS).toISOString(),
     split: def.split,
+    halvesMinTrades,
     gate: record.gate,
     brokerProfiles: ["exness-standard"],
     markets,

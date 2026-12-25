@@ -1,0 +1,211 @@
+{
+  "round": "Round 30 BTC design — Turtle-style channel trend v1 on longer Bitstamp BTCUSD daily history",
+  "registration": {
+    "type": "zonewatch-lab-preregistration",
+    "round": "Round 30 BTC design — Turtle-style channel trend v1 on longer Bitstamp BTCUSD daily history",
+    "registeredAt": "2026-12-25T02:56:06.248Z",
+    "definitionHash": "4d4d5edcf8806edc14c49d6a71a682b6ace31e505fc136db32710512bdba0ab3",
+    "gate": {
+      "trades": 100,
+      "expectancy": 0.08,
+      "tStat": 2,
+      "positiveFolds": 2,
+      "blocks": 3
+    },
+    "brokerProfiles": [
+      "exness-standard"
+    ],
+    "holdoutStart": "2026-12-10T00:00:00.000Z",
+    "versions": "v1 and v2 only, at most 2 per idea",
+    "definition": {
+      "round": "Round 30 BTC design — Turtle-style channel trend v1 on longer Bitstamp BTCUSD daily history",
+      "note": "Pre-registered before any test runs. BTC design (full sample): 100 or more trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. BTC design (halves): both halves must be net above +0.08R per trade, t-stat 2.0 or more each and 2 of 3 blocks positive; the halves may hold fewer than 100 trades on BTC only because BTC daily history is short (starts 2011 on Bitstamp), so a two-way time split cannot give 100 trades per half at this trade frequency. This changes the test design for BTC, not the profit bar. Rule: same as Round 29 Turtle-style channel trend v1 (daily-turtle-channel-v1): BUY when the daily close is above the highest high of the prior 55 daily bars and above SMA(200); SELL when the daily close is below the lowest low of the prior 55 daily bars and below SMA(200); entry at the next daily open; one open trade at a time; stop = 2.0x ATR(14 at signal) from entry with 4x spread floor; no fixed target; channel exit when the daily close is below the lowest low of the prior 20 daily bars (long) or above the highest high of the prior 20 daily bars (short), filled at the next daily open; safety time exit at the close of the 60th daily bar after entry; gaps fill at the open; half spread on entry and exit, adverse slippage 0.25x spread; no pyramiding. Longer old BTCUSD daily history from the Bitstamp public OHLC API (no key, no card): 5,593 bars, 2011-08-18 to 2026-12-09, every bar at or after 2026-12-10T00:00:00Z dropped before use (research/btc-long/btcusd-1d-2011-2026.json). Costs: Exness Standard only (BTCUSD spread 6.4, slippage 1.6; no commission). Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gold daily SMA(200) trend v2 stays as found in Round 27; live rules are not changed.",
+      "profiles": [
+        "exness-standard"
+      ],
+      "ideas": [
+        {
+          "id": "btc-turtle-v1-long-2011",
+          "family": "daily-turtle-channel",
+          "timeframe": "1d",
+          "symbols": [
+            "BTCUSD"
+          ],
+          "dataFile": "research/btc-long/btcusd-1d-2011-2026.json",
+          "hypothesis": "On BTCUSD daily bars 2011-2026 from Bitstamp, the 55-day Turtle channel rule v1 clears the BTC full-sample gate (100+ trades, net above +0.08R, t 2.0+, 2/3 blocks) and both halves meet the BTC half gate (net above +0.08R and t 2.0+ each, 2/3 blocks; half trade count may be under 100).",
+          "versions": [
+            "v1"
+          ]
+        }
+      ]
+    }
+  },
+  "startedAt": "2026-12-25T02:56:06.248Z",
+  "finishedAt": "2026-12-25T02:56:07.478Z",
+  "totalMs": 56,
+  "history": "deepest default (3y intraday, 10y daily)",
+  "parallel": 1,
+  "gate": {
+    "trades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "ideas": {
+    "btc-turtle-v1-long-2011": {
+      "id": "btc-turtle-v1-long-2011",
+      "family": "daily-turtle-channel",
+      "timeframe": "1d",
+      "versions": {
+        "v1": {
+          "profiles": {
+            "exness-standard": {
+              "symbols": {
+                "BTCUSD": {
+                  "symbol": "BTCUSD",
+                  "timeframe": "1d",
+                  "n": 71,
+                  "winrate": 39.4,
+                  "totalR": 146.1,
+                  "expectancy": 2.058,
+                  "usdTotal": 365.24,
+                  "usdPerTrade": 5.14,
+                  "tStat": 3.03,
+                  "blocks": [
+                    {
+                      "fold": 1,
+                      "n": 19,
+                      "winrate": 36.8,
+                      "totalR": 50.93,
+                      "expectancy": 2.68,
+                      "usdTotal": 127.32,
+                      "usdPerTrade": 6.7
+                    },
+                    {
+                      "fold": 2,
+                      "n": 26,
+                      "winrate": 38.5,
+                      "totalR": 71.51,
+                      "expectancy": 2.75,
+                      "usdTotal": 178.78,
+                      "usdPerTrade": 6.88
+                    },
+                    {
+                      "fold": 3,
+                      "n": 26,
+                      "winrate": 42.3,
+                      "totalR": 23.66,
+                      "expectancy": 0.91,
+                      "usdTotal": 59.14,
+                      "usdPerTrade": 2.27
+                    }
+                  ],
+                  "positiveFolds": 3,
+                  "grossExpectancy": 2.16,
+                  "avgCostR": 0.1027,
+                  "stats": {
+                    "signalsSeen": 71
+                  },
+                  "covered": {
+                    "from": "2011-08-18T00:00:00.000Z",
+                    "to": "2026-12-09T00:00:00.000Z",
+                    "bars": 5593
+                  },
+                  "provider": "Bitstamp public OHLC API (BTC/USD daily, step 86400, no key), cut before 2026-12-10T00:00:00Z",
+                  "providerSymbol": "BTCUSD",
+                  "range": "2011-2026",
+                  "costModel": {
+                    "spread": 6.4,
+                    "slippage": 1.6,
+                    "commissionPerLot": 0,
+                    "estimated": false,
+                    "source": "broker-profile"
+                  },
+                  "reasons": [
+                    "71 trades (needs 100)"
+                  ],
+                  "pass": false
+                }
+              },
+              "pooled": {
+                "n": 71,
+                "winrate": 39.4,
+                "totalR": 146.1,
+                "expectancy": 2.058,
+                "usdTotal": 365.24,
+                "usdPerTrade": 5.14,
+                "tStat": 3.03,
+                "blocks": [
+                  {
+                    "fold": 1,
+                    "n": 19,
+                    "winrate": 36.8,
+                    "totalR": 50.93,
+                    "expectancy": 2.68,
+                    "usdTotal": 127.32,
+                    "usdPerTrade": 6.7
+                  },
+                  {
+                    "fold": 2,
+                    "n": 26,
+                    "winrate": 38.5,
+                    "totalR": 71.51,
+                    "expectancy": 2.75,
+                    "usdTotal": 178.78,
+                    "usdPerTrade": 6.88
+                  },
+                  {
+                    "fold": 3,
+                    "n": 26,
+                    "winrate": 42.3,
+                    "totalR": 23.66,
+                    "expectancy": 0.91,
+                    "usdTotal": 59.14,
+                    "usdPerTrade": 2.27
+                  }
+                ],
+                "positiveFolds": 3,
+                "grossExpectancy": null,
+                "avgCostR": 0.1027,
+                "reasons": [
+                  "71 trades (needs 100)"
+                ],
+                "pass": false
+              }
+            }
+          },
+          "ms": 45,
+          "passesBothProfiles": false
+        }
+      },
+      "timing": {
+        "cells": 1,
+        "ms": 45
+      }
+    }
+  },
+  "series": [
+    {
+      "symbol": "BTCUSD",
+      "timeframe": "1d",
+      "range": "2011-2026",
+      "bars": 5593,
+      "cached": true,
+      "fetchMs": 11,
+      "provider": "Bitstamp public OHLC API (BTC/USD daily, step 86400, no key), cut before 2026-12-10T00:00:00Z"
+    }
+  ],
+  "cache": {
+    "hits": 0,
+    "misses": 0,
+    "writes": 0,
+    "bytes": 0,
+    "dir": "/workspace/chats/7c0ec214b485adcb6fd7aebd/.candle-cache",
+    "ttlMs": 86400000
+  },
+  "errors": []
+}

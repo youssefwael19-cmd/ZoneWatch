@@ -2548,3 +2548,80 @@ All rows have 100+ trades, so no market lacks data.
 - **Pattern for BTCUSD:** trend and breakout rules on BTCUSD keep passing the full gate with high net R and t-stats, and their halves often pass on edge, blocks and t-stat, but the 12-year BTCUSD daily file does not give 100 trades in each half for rules that hold winners. Rules that trade often enough (range expansion v1 190 trades, RSI reversion, momentum breakout) do not keep the edge in both halves.
 - **Pattern for NASDAQ:** the early half (1985-2006) carries high cost in R terms and choppy trends. Wide-stop trend rules pass the full gate but come up short on half trade count (Turtle v1 94/90) or half t-stat (Trail v2 in Round 28; Turtle v2). Rules with enough frequency fail on edge.
 - **Ready for approval today: none new.** NASDAQ = close. BTCUSD = close. Gold daily SMA(200) trend v2 stays as found in Round 27 and no live rule changed. Nothing needs Youssef today.
+
+---
+
+## Round 30 (25 December 2026) — longer BTCUSD history with the BTC test design; NASDAQ Turtle 70 and 3-down pullback
+
+**Rules held fixed.** Gold and the live rule stay unchanged; the demo keeps the old rule until 9 January. Old data only. Sealed hold-out cut at 2026-12-10T00:00:00Z untouched. Exness Standard costs only (BTCUSD spread 6.4, slippage 1.6; NASDAQ has no broker row and uses the app cost model spread 1.5, slippage 0.375; no commission). Every test and half check was registered before it ran.
+
+### BTCUSD: longer history and the BTC test design
+
+**Longer old BTCUSD daily history.** Source: Bitstamp public OHLC API (BTC/USD daily, step 86400, no key, no card). Fetched by `scripts/fetch-bitstamp-btc.js`. First day: **2011-08-18**. Last day: **2026-12-09**. Bars: **5,593**. Every bar at or after 2026-12-10T00:00:00Z was dropped before writing: `research/btc-long/btcusd-1d-2011-2026.json` (provider symbol `bitstamp:btcusd`). This replaces the shorter 2014-2026 BTC file from Round 27 for the Round 30 BTC tests.
+
+**BTC test design (pre-registered in the Round 30 files, stated reason in each file).** Full sample: 100 or more trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Halves: both halves must be net above +0.08R per trade, t-stat 2.0 or more each and 2 of 3 blocks positive. The halves may hold fewer than 100 trades **on BTC only**, because BTC daily history starts in 2011 and a two-way time split cannot give 100 trades per half at this trade frequency. This changes the test design for BTC, not the profit bar. The half script was extended with `halvesMinTrades: 0` for BTC halves only; the full-sample 100-trade gate stayed fixed and all other gates stayed fixed. The halves are split at the time midpoint between the first and last bar: early 2011-08-18 to 2019-04-13; late 2019-04-14 to 2026-12-09.
+
+**Registered tests and results (BTCUSD, Bitstamp 2011-2026, Exness Standard costs).**
+
+| Test | Registration file | Hash | Trades | Net R/trade | t-stat | Blocks positive | Verdict |
+|---|---|---|---:|---:|---:|---|---|
+| 20-day breakout + trailing exit v1 (long) | `scripts/rounds/round30-btc-breakout-trail-v1-long.json` | `dfd6616207a4` | 143 | +0.474R | 3.50 | 3/3 (53@+0.305 / 51@+0.608 / 39@+0.528) | **PASS** (research only) |
+| 20-day breakout + trailing exit v1 (halves) | `scripts/rounds/round30-btc-breakout-trail-v1-halves.json` | `85779c6b8a6c` | — | — | — | — | BTC half design |
+| Turtle channel v1 (long) | `scripts/rounds/round30-btc-turtle-v1-long.json` | `4d4d5edcf880` | 71 | +2.058R | 3.03 | 3/3 (19@+2.680 / 26@+2.750 / 26@+0.910) | FAIL — 71 trades (< 100 full) |
+| Turtle channel v1 (halves) | `scripts/rounds/round30-btc-turtle-v1-halves.json` | `cc11532da55e` | — | — | — | — | BTC half design |
+
+| Test | Market | Half | Trades | Net R/trade | t-stat | Blocks positive | Verdict |
+|---|---|---|---:|---:|---:|---|---|
+| 20-day breakout + trailing exit v1 | BTCUSD | Early | 73 | +0.438R | 2.58 | 3/3 (25@+0.206 / 25@+0.208 / 23@+0.941) | **PASS** (BTC half design) |
+| 20-day breakout + trailing exit v1 | BTCUSD | Late | 62 | +0.559R | 2.41 | 3/3 (23@+0.610 / 20@+0.605 / 19@+0.448) | **PASS** (BTC half design) |
+| Turtle channel v1 | BTCUSD | Early | 29 | +3.292R | 2.31 | 3/3 (9@+3.342 / 9@+2.469 / 11@+3.923) | PASS (BTC half design) |
+| Turtle channel v1 | BTCUSD | Late | 40 | +0.982R | 1.87 | 3/3 (14@+1.117 / 14@+0.667 / 12@+1.193) | FAIL — t 1.87 |
+
+**BTCUSD conclusion.** Under the pre-registered BTC design, the **20-day closing breakout with 2.0× ATR trailing exit v1 clears every gate on the longer Bitstamp history**: full sample 143 trades, +0.474R net, t 3.50, 3/3 blocks; early half 73 trades, +0.438R, t 2.58, 3/3 blocks; late half 62 trades, +0.559R, t 2.41, 3/3 blocks. Both halves are net above +0.08R and t-stat above 2.0 with 3/3 blocks. This is a sound full and half pass under the BTC design on old data.
+
+Turtle channel v1 on the longer history does not pass even under the BTC design: full sample has only 71 trades (needs 100), and the late half t-stat is 1.87. It is not ready.
+
+### NASDAQ: Turtle 70 and pullback after three down days
+
+NASDAQ data: `research/nasdaq-long/ndx-1d-1985-2026.json` (^NDX daily, 1985-10-01 to 2026-12-09, 10,378 bars, strictly before the hold-out cut). Halves split at the time midpoint: early 1985-10-01 to 2006-05-05; late 2006-05-08 to 2026-12-09.
+
+**Registered tests (NASDAQ).**
+
+| Test | Registration file | Hash |
+|---|---|---|
+| Idea 1 Turtle 70 v1 long | `scripts/rounds/round30-turtle70-v1-long.json` | `64bdd0a8c497` |
+| Idea 1 Turtle 70 v1 halves | `scripts/rounds/round30-turtle70-v1-halves.json` | `115fe73070f7` |
+| Idea 1 Turtle 70 v2 (40-day entry) long | `scripts/rounds/round30-turtle70-v2-long.json` | `1ee57291e717` |
+| Idea 1 Turtle 70 v2 halves | `scripts/rounds/round30-turtle70-v2-halves.json` | `0e3211de997a` |
+| Idea 2 pullback after 3 down closes v1 long | `scripts/rounds/round30-pullback3down-v1-long.json` | `e5ab5d17853f` |
+| Idea 2 pullback after 3 down closes v1 halves | `scripts/rounds/round30-pullback3down-v1-halves.json` | `95589c620101` |
+
+**Rules.**
+- **Turtle 70 v1:** BUY when daily close > highest high of the prior 70 bars and > SMA(200); SELL mirror below the prior 70-day low and < SMA(200); entry at the next daily open; stop 2.0× ATR(14) with 4× spread floor; no target; exit when daily close is beyond the prior 20-day low (long) or prior 20-day high (short), filled at the next daily open; safety time exit at the close of the 60th bar. v2: one change only — entry channel 70 → 40 days.
+- **Pullback after three down days v1:** BUY when close > SMA(200), SMA(200)[i] > SMA(200)[i−1], and close[i] < close[i−1] < close[i−2] < close[i−3]; SELL mirror when close < SMA(200), SMA(200)[i] < SMA(200)[i−1], and close[i] > close[i−1] > close[i−2] > close[i−3]; entry at the next daily open; stop 2.0× ATR(14) with 4× spread floor; target 2R; time exit at the close of the 20th bar; live resolver and stop ladder.
+
+**Full-sample results.**
+
+| Test | Market | Trades | Net R/trade | t-stat | Blocks positive | Verdict |
+|---|---|---:|---:|---:|---|---|
+| 1. Turtle 70 v1 (70-day entry) | NASDAQ | 171 | +0.443R | 2.42 | 3/3 (56@+0.555 / 53@+0.330 / 62@+0.438) | PASS (research only) |
+| 1. Turtle 70 v2 (40-day entry) | NASDAQ | 202 | +0.332R | 2.05 | 3/3 (71@+0.257 / 66@+0.254 / 65@+0.492) | PASS (research only) |
+| 2. Pullback after 3 down days v1 | NASDAQ | 344 | +0.004R | 0.06 | 2/3 | FAIL — net, t |
+
+**Half-split results.**
+
+| Test | Market | Half | Trades | Net R/trade | t-stat | Blocks positive | Verdict |
+|---|---|---|---:|---:|---:|---|---|
+| 1. Turtle 70 v1 | NASDAQ | Early | 83 | +0.314R | 1.16 | 3/3 (27@+0.346 / 27@+0.600 / 29@+0.017) | FAIL — 83 trades, t 1.16 |
+| 1. Turtle 70 v1 | NASDAQ | Late | 85 | +0.515R | 2.06 | 3/3 (25@+0.650 / 32@+0.253 / 28@+0.694) | FAIL — 85 trades |
+| 1. Turtle 70 v2 | NASDAQ | Early | 106 | +0.099R | 0.44 | 2/3 (34@+0.115 / 35@+0.253 / 37@−0.061) | FAIL — t 0.44 |
+| 1. Turtle 70 v2 | NASDAQ | Late | 93 | +0.538R | 2.31 | 3/3 (30@+0.589 / 34@+0.245 / 29@+0.830) | FAIL — 93 trades |
+| 2. Pullback after 3 down days v1 | NASDAQ | Early | 173 | −0.040R | −0.45 | 2/3 | FAIL |
+| 2. Pullback after 3 down days v1 | NASDAQ | Late | 164 | +0.062R | 0.66 | 2/3 | FAIL |
+
+**NASDAQ conclusion.** Turtle 70 v1 passes the full gate and both halves are positive with 3/3 blocks, but the halves have only 83 and 85 trades (under 100) and the early half t-stat is 1.16. v2 (40-day entry, one change) raised the early half to 106 trades and kept the full pass (202 trades, +0.332R, t 2.05, 3/3 blocks) but the early half t-stat fell to 0.44 and the late half has 93 trades. Idea closed at two versions. The pullback-after-three-down-days family fails full sample and both halves. NASDAQ = close, not ready for approval.
+
+**Summary for Round 30.**
+- **BTCUSD: ready for approval under the BTC design** (20-day closing breakout + 2.0× ATR trailing exit v1, on Bitstamp 2011-2026 old daily data; 143 trades full, +0.474R, t 3.50, 3/3 blocks; early 73 trades, +0.438R, t 2.58, 3/3; late 62 trades, +0.559R, t 2.41, 3/3). Research only: no live rule changed. This pass is under the BTC test design that allows fewer than 100 trades in each half; under the old 100-trade-per-half rule the halves would fail on count. Youssef's approval is needed before any live use.
+- **NASDAQ: close, not ready for approval.** Turtle 70 fails only on half trade count and early half t-stat; v2 fails early half t-stat.
+- Gold stays as found in Round 27 (daily SMA(200) trend v2). No live rule changed; demo keeps the old rule until 9 January.

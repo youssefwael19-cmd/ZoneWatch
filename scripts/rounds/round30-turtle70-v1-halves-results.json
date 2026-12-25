@@ -1,0 +1,186 @@
+{
+  "round": "Round 30 NASDAQ idea 1 v1 — Turtle-style channel trend with a slower 70-day entry early and late half proof checks on longer NASDAQ daily history",
+  "registration": {
+    "type": "zonewatch-lab-preregistration",
+    "round": "Round 30 NASDAQ idea 1 v1 — Turtle-style channel trend with a slower 70-day entry early and late half proof checks on longer NASDAQ daily history",
+    "registeredAt": "2026-12-25T02:56:06.996Z",
+    "definitionHash": "115fe73070f7cfca1b610e6988b45bdfadcb8a03eea0f898b6a24786f9a8d19b",
+    "gate": {
+      "trades": 100,
+      "fullTrades": 100,
+      "expectancy": 0.08,
+      "tStat": 2,
+      "positiveFolds": 2,
+      "blocks": 3
+    },
+    "brokerProfiles": [
+      "exness-standard"
+    ],
+    "holdoutStart": "2026-12-10T00:00:00.000Z",
+    "definition": {
+      "round": "Round 30 NASDAQ idea 1 v1 — Turtle-style channel trend with a slower 70-day entry early and late half proof checks on longer NASDAQ daily history",
+      "note": "Pre-registered before the half-split checks run. Same rule as Round 30 Turtle 70 v1: BUY when the daily close is above the highest high of the prior 70 daily bars and above SMA(200); SELL when the daily close is below the lowest low of the prior 70 daily bars and below SMA(200); entry at the next daily open; stop = 2.0x ATR(14 at signal) with 4x spread floor; no fixed target; channel exit when the daily close is beyond the prior 20-day low (long) or 20-day high (short), filled at the next daily open; safety time exit at the close of the 60th daily bar after entry; one open trade at a time; half spread on entry and exit, adverse slippage 0.25x spread. NASDAQ only. Each half runs the same rule from scratch with its own warm-up, Exness Standard costs, old data only, hold-out cut at 2026-12-10T00:00:00Z, and the same gate (100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 blocks positive). Data: Yahoo Finance chart API daily file cut at 2026-12-10: NASDAQ ^NDX 1985-10-01 to 2026-12-09. Live rules are not changed.",
+      "family": "daily-turtle-70",
+      "ruleVersion": "v1",
+      "rule": {
+        "id": "daily-turtle-70-v1",
+        "entryLookback": 70,
+        "exitLookback": 20,
+        "maPeriod": 200,
+        "atrPeriod": 14,
+        "stopAtr": 2,
+        "minStopSpreads": 4,
+        "maxHoldBars": 60
+      },
+      "split": "time midpoint between first and last bar",
+      "holdoutCut": "2026-12-10T00:00:00.000Z",
+      "profile": "exness-standard",
+      "markets": {
+        "NASDAQ": {
+          "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json"
+        }
+      }
+    }
+  },
+  "family": "daily-turtle-70",
+  "rule": {
+    "id": "daily-turtle-70-v1",
+    "entryLookback": 70,
+    "exitLookback": 20,
+    "maPeriod": 200,
+    "atrPeriod": 14,
+    "stopAtr": 2,
+    "minStopSpreads": 4,
+    "maxHoldBars": 60
+  },
+  "timeframe": "1d",
+  "holdoutCut": "2026-12-10T00:00:00.000Z",
+  "split": "time midpoint between first and last bar",
+  "halvesMinTrades": 100,
+  "gate": {
+    "trades": 100,
+    "fullTrades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "markets": {
+    "NASDAQ": {
+      "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json",
+      "splitAt": "2006-05-06T14:00:00.000Z",
+      "early": {
+        "label": "early",
+        "symbol": "NASDAQ",
+        "timeframe": "1d",
+        "n": 83,
+        "winrate": 30.1,
+        "totalR": 26.04,
+        "expectancy": 0.314,
+        "tStat": 1.16,
+        "grossExpectancy": 0.469,
+        "avgCostR": 0.1547,
+        "blocks": [
+          {
+            "fold": 1,
+            "n": 27,
+            "winrate": 33.3,
+            "totalR": 9.35,
+            "expectancy": 0.346,
+            "tStat": 0.69
+          },
+          {
+            "fold": 2,
+            "n": 27,
+            "winrate": 29.6,
+            "totalR": 16.19,
+            "expectancy": 0.6,
+            "tStat": 1.06
+          },
+          {
+            "fold": 3,
+            "n": 29,
+            "winrate": 27.6,
+            "totalR": 0.5,
+            "expectancy": 0.017,
+            "tStat": 0.05
+          }
+        ],
+        "positiveFolds": 3,
+        "stats": {
+          "signalsSeen": 83
+        },
+        "from": "1985-10-01T13:30:00.000Z",
+        "to": "2006-05-05T13:30:00.000Z",
+        "bars": 5197,
+        "reasons": [
+          "83 trades (needs 100)",
+          "t-stat 1.16 (needs 2)"
+        ],
+        "pass": false
+      },
+      "late": {
+        "label": "late",
+        "symbol": "NASDAQ",
+        "timeframe": "1d",
+        "n": 85,
+        "winrate": 36.5,
+        "totalR": 43.81,
+        "expectancy": 0.515,
+        "tStat": 2.06,
+        "grossExpectancy": 0.535,
+        "avgCostR": 0.0196,
+        "blocks": [
+          {
+            "fold": 1,
+            "n": 25,
+            "winrate": 36,
+            "totalR": 16.25,
+            "expectancy": 0.65,
+            "tStat": 1.33
+          },
+          {
+            "fold": 2,
+            "n": 32,
+            "winrate": 31.3,
+            "totalR": 8.11,
+            "expectancy": 0.253,
+            "tStat": 0.63
+          },
+          {
+            "fold": 3,
+            "n": 28,
+            "winrate": 42.9,
+            "totalR": 19.44,
+            "expectancy": 0.694,
+            "tStat": 1.62
+          }
+        ],
+        "positiveFolds": 3,
+        "stats": {
+          "signalsSeen": 85
+        },
+        "from": "2006-05-08T13:30:00.000Z",
+        "to": "2026-12-09T14:30:00.000Z",
+        "bars": 5181,
+        "reasons": [
+          "85 trades (needs 100)"
+        ],
+        "pass": false
+      },
+      "costModel": {
+        "spread": 1.5,
+        "slippage": 0.375,
+        "commissionPerLot": 0,
+        "valuePerUnit": 1,
+        "profile": "exness-standard",
+        "estimated": true,
+        "source": "live-cost-fallback"
+      }
+    }
+  },
+  "finishedAt": "2026-12-25T02:56:08.951Z"
+}

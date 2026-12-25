@@ -1,0 +1,22 @@
+{
+  "round": "Round 30 NASDAQ idea 1 v1 — Turtle-style channel trend with a slower 70-day entry early and late half proof checks on longer NASDAQ daily history",
+  "note": "Pre-registered before the half-split checks run. Same rule as Round 30 Turtle 70 v1: BUY when the daily close is above the highest high of the prior 70 daily bars and above SMA(200); SELL when the daily close is below the lowest low of the prior 70 daily bars and below SMA(200); entry at the next daily open; stop = 2.0x ATR(14 at signal) with 4x spread floor; no fixed target; channel exit when the daily close is beyond the prior 20-day low (long) or 20-day high (short), filled at the next daily open; safety time exit at the close of the 60th daily bar after entry; one open trade at a time; half spread on entry and exit, adverse slippage 0.25x spread. NASDAQ only. Each half runs the same rule from scratch with its own warm-up, Exness Standard costs, old data only, hold-out cut at 2026-12-10T00:00:00Z, and the same gate (100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 blocks positive). Data: Yahoo Finance chart API daily file cut at 2026-12-10: NASDAQ ^NDX 1985-10-01 to 2026-12-09. Live rules are not changed.",
+  "family": "daily-turtle-70",
+  "ruleVersion": "v1",
+  "rule": {
+    "id": "daily-turtle-70-v1",
+    "entryLookback": 70,
+    "exitLookback": 20,
+    "maPeriod": 200,
+    "atrPeriod": 14,
+    "stopAtr": 2.0,
+    "minStopSpreads": 4,
+    "maxHoldBars": 60
+  },
+  "split": "time midpoint between first and last bar",
+  "holdoutCut": "2026-12-10T00:00:00.000Z",
+  "profile": "exness-standard",
+  "markets": {
+    "NASDAQ": { "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json" }
+  }
+}
