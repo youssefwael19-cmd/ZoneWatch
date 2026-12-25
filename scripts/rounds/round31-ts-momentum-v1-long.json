@@ -1,0 +1,16 @@
+{
+  "round": "Round 31 NASDAQ idea 3 v1 — time-series momentum on longer NASDAQ daily history",
+  "note": "Pre-registered before any test runs. NASDAQ idea 3, version 1 (only version). Rule daily-ts-momentum-v1: check once a day at the daily close; close above the close 126 days ago = long regime, close below it = short regime. While flat, enter at the next daily open in the direction of the regime (BUY in the long regime, SELL in the short regime). Exit at the next daily open when the close crosses to the other side of the close 126 days ago (long exits when close < close 126 days ago; short exits when close > close 126 days ago); the rule is checked once a day; if stopped out, a trade can re-enter on a later day while the regime stays the same. Initial stop = 2.0x ATR(14 at signal) with 4x spread floor; trailing exit at 3.0x ATR(14 at signal) behind the best close since entry (highest close for BUY, lowest for SELL) applied from the next bar; no fixed target and no time exit; an open position at the last bar closes at the last close; gaps fill at the open; half spread on entry and exit, adverse slippage 0.25x spread; one open trade at a time; no pyramiding. Longer old daily history from the public Yahoo Finance chart API (no key, no card), every bar at or after 2026-12-10T00:00:00Z dropped before use: NASDAQ ^NDX 1985-10-01 to 2026-12-09 (research/nasdaq-long/ndx-1d-1985-2026.json). Costs: Exness Standard only (NASDAQ has no broker row and uses the app cost model spread 1.5, slippage 0.375; no commission). Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Gold and BTC results stay as found; live rules are not changed.",
+  "profiles": ["exness-standard"],
+  "ideas": [
+    {
+      "id": "ts-momentum-nasdaq-v1-long",
+      "family": "daily-ts-momentum",
+      "timeframe": "1d",
+      "symbols": ["NASDAQ"],
+      "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json",
+      "hypothesis": "On NASDAQ daily bars 1985-2026, holding the 126-day time-series momentum regime with a 2.0x ATR stop and 3.0x ATR trailing exit clears the fixed gate.",
+      "versions": ["v1"]
+    }
+  ]
+}

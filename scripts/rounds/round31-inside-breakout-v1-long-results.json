@@ -1,0 +1,213 @@
+{
+  "round": "Round 31 NASDAQ idea 2 v1 — volatility contraction breakout after an inside day on longer NASDAQ daily history",
+  "registration": {
+    "type": "zonewatch-lab-preregistration",
+    "round": "Round 31 NASDAQ idea 2 v1 — volatility contraction breakout after an inside day on longer NASDAQ daily history",
+    "registeredAt": "2026-12-25T03:19:40.892Z",
+    "definitionHash": "d22b33f04c2ff7171198f5c94a3600571a51b3c6e8f22cb1a901df0e49fe917f",
+    "gate": {
+      "trades": 100,
+      "expectancy": 0.08,
+      "tStat": 2,
+      "positiveFolds": 2,
+      "blocks": 3
+    },
+    "brokerProfiles": [
+      "exness-standard"
+    ],
+    "holdoutStart": "2026-12-10T00:00:00.000Z",
+    "versions": "v1 and v2 only, at most 2 per idea",
+    "definition": {
+      "round": "Round 31 NASDAQ idea 2 v1 — volatility contraction breakout after an inside day on longer NASDAQ daily history",
+      "note": "Pre-registered before any test runs. NASDAQ idea 2, version 1 (only version). Rule daily-inside-breakout-v1: inside day at bar i means high[i] <= high[i-1] and low[i] >= low[i-1]. In an uptrend (close[i] > SMA(200)) when the next day's close breaks above the inside day's high (close[i+1] > high[i]), BUY at the open of bar i+2. Mirror for shorts: downtrend close[i] < SMA(200) and close[i+1] < low[i] -> SELL at open i+2. Stop = 1.5x ATR(14 at signal bar i+1) from entry with 4x spread floor; target 2R; time exit at the close of the 15th daily bar after entry; one open trade at a time; live resolver and stop ladder (break-even at +1R, trail above 1.5R); no pyramiding. Longer old daily history from the public Yahoo Finance chart API (no key, no card), every bar at or after 2026-12-10T00:00:00Z dropped before use: NASDAQ ^NDX 1985-10-01 to 2026-12-09 (research/nasdaq-long/ndx-1d-1985-2026.json). Costs: Exness Standard only (NASDAQ has no broker row and uses the app cost model spread 1.5, slippage 0.375; no commission). Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Gold and BTC results stay as found; live rules are not changed.",
+      "profiles": [
+        "exness-standard"
+      ],
+      "ideas": [
+        {
+          "id": "inside-breakout-nasdaq-v1-long",
+          "family": "daily-inside-breakout",
+          "timeframe": "1d",
+          "symbols": [
+            "NASDAQ"
+          ],
+          "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json",
+          "hypothesis": "On NASDAQ daily bars 1985-2026, an inside-day breakout in the SMA(200) trend with a 1.5x ATR stop, 2R target and 15-bar exit clears the fixed gate.",
+          "versions": [
+            "v1"
+          ]
+        }
+      ]
+    }
+  },
+  "startedAt": "2026-12-25T03:19:40.892Z",
+  "finishedAt": "2026-12-25T03:19:41.737Z",
+  "totalMs": 55,
+  "history": "deepest default (3y intraday, 10y daily)",
+  "parallel": 1,
+  "gate": {
+    "trades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "ideas": {
+    "inside-breakout-nasdaq-v1-long": {
+      "id": "inside-breakout-nasdaq-v1-long",
+      "family": "daily-inside-breakout",
+      "timeframe": "1d",
+      "versions": {
+        "v1": {
+          "profiles": {
+            "exness-standard": {
+              "symbols": {
+                "NASDAQ": {
+                  "symbol": "NASDAQ",
+                  "timeframe": "1d",
+                  "n": 315,
+                  "winrate": 40,
+                  "totalR": -6.38,
+                  "expectancy": -0.02,
+                  "usdTotal": -15.96,
+                  "usdPerTrade": -0.05,
+                  "tStat": -0.3,
+                  "blocks": [
+                    {
+                      "fold": 1,
+                      "n": 112,
+                      "winrate": 43.8,
+                      "totalR": 1.1,
+                      "expectancy": 0.01,
+                      "usdTotal": 2.74,
+                      "usdPerTrade": 0.02
+                    },
+                    {
+                      "fold": 2,
+                      "n": 93,
+                      "winrate": 35.5,
+                      "totalR": -12.4,
+                      "expectancy": -0.133,
+                      "usdTotal": -30.99,
+                      "usdPerTrade": -0.33
+                    },
+                    {
+                      "fold": 3,
+                      "n": 110,
+                      "winrate": 40,
+                      "totalR": 4.92,
+                      "expectancy": 0.045,
+                      "usdTotal": 12.3,
+                      "usdPerTrade": 0.11
+                    }
+                  ],
+                  "positiveFolds": 2,
+                  "grossExpectancy": 0.075,
+                  "avgCostR": 0.0674,
+                  "stats": {
+                    "signalsSeen": 315
+                  },
+                  "covered": {
+                    "from": "1985-10-01T13:30:00.000Z",
+                    "to": "2026-12-09T14:30:00.000Z",
+                    "bars": 10378
+                  },
+                  "provider": "Yahoo Finance chart API, Nasdaq 100 ^NDX daily (^NDX), daily, cut before 2026-12-10T00:00:00Z",
+                  "providerSymbol": "NASDAQ",
+                  "range": "1985-2026",
+                  "costModel": {
+                    "spread": 1.5,
+                    "slippage": 0.375,
+                    "commissionPerLot": 0,
+                    "estimated": true,
+                    "source": "live-cost-fallback"
+                  },
+                  "reasons": [
+                    "-0.02R per trade net (needs above 0.08R)",
+                    "t-stat -0.3 (needs 2)"
+                  ],
+                  "pass": false
+                }
+              },
+              "pooled": {
+                "n": 315,
+                "winrate": 40,
+                "totalR": -6.38,
+                "expectancy": -0.02,
+                "usdTotal": -15.96,
+                "usdPerTrade": -0.05,
+                "tStat": -0.3,
+                "blocks": [
+                  {
+                    "fold": 1,
+                    "n": 112,
+                    "winrate": 43.8,
+                    "totalR": 1.1,
+                    "expectancy": 0.01,
+                    "usdTotal": 2.74,
+                    "usdPerTrade": 0.02
+                  },
+                  {
+                    "fold": 2,
+                    "n": 93,
+                    "winrate": 35.5,
+                    "totalR": -12.4,
+                    "expectancy": -0.133,
+                    "usdTotal": -30.99,
+                    "usdPerTrade": -0.33
+                  },
+                  {
+                    "fold": 3,
+                    "n": 110,
+                    "winrate": 40,
+                    "totalR": 4.92,
+                    "expectancy": 0.045,
+                    "usdTotal": 12.3,
+                    "usdPerTrade": 0.11
+                  }
+                ],
+                "positiveFolds": 2,
+                "grossExpectancy": null,
+                "avgCostR": 0.0674,
+                "reasons": [
+                  "-0.02R per trade net (needs above 0.08R)",
+                  "t-stat -0.3 (needs 2)"
+                ],
+                "pass": false
+              }
+            }
+          },
+          "ms": 29,
+          "passesBothProfiles": false
+        }
+      },
+      "timing": {
+        "cells": 1,
+        "ms": 29
+      }
+    }
+  },
+  "series": [
+    {
+      "symbol": "NASDAQ",
+      "timeframe": "1d",
+      "range": "1985-2026",
+      "bars": 10378,
+      "cached": true,
+      "fetchMs": 24,
+      "provider": "Yahoo Finance chart API, Nasdaq 100 ^NDX daily (^NDX), daily, cut before 2026-12-10T00:00:00Z"
+    }
+  ],
+  "cache": {
+    "hits": 0,
+    "misses": 0,
+    "writes": 0,
+    "bytes": 0,
+    "dir": "/workspace/chats/7c0ec214b485adcb6fd7aebd/.candle-cache",
+    "ttlMs": 86400000
+  },
+  "errors": []
+}

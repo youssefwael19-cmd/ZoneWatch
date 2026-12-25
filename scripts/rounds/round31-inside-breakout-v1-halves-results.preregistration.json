@@ -1,0 +1,41 @@
+{
+  "type": "zonewatch-lab-preregistration",
+  "round": "Round 31 NASDAQ idea 2 v1 — volatility contraction breakout after an inside day early and late half proof checks on longer NASDAQ daily history",
+  "registeredAt": "2026-12-25T03:19:41.007Z",
+  "definitionHash": "cc877f8cf7f0315f3dbc19487b6184565b5c55c492d131fc4bb5847964102b6f",
+  "gate": {
+    "trades": 100,
+    "fullTrades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "holdoutStart": "2026-12-10T00:00:00.000Z",
+  "definition": {
+    "round": "Round 31 NASDAQ idea 2 v1 — volatility contraction breakout after an inside day early and late half proof checks on longer NASDAQ daily history",
+    "note": "Pre-registered before the half-split checks run. Same rule as Round 31 inside-day breakout v1: inside day high[i] <= high[i-1] and low[i] >= low[i-1]; BUY at the open of bar i+2 when close[i] > SMA(200) and close[i+1] > high[i]; SELL mirror when close[i] < SMA(200) and close[i+1] < low[i]; stop = 1.5x ATR(14 at signal bar i+1) with 4x spread floor; target 2R; time exit at the close of the 15th daily bar after entry; live resolver and stop ladder; one open trade at a time. NASDAQ only. Each half runs the same rule from scratch with its own warm-up, Exness Standard costs, old data only, hold-out cut at 2026-12-10T00:00:00Z, and the same gate (100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 blocks positive). Data: Yahoo Finance chart API daily file cut at 2026-12-10: NASDAQ ^NDX 1985-10-01 to 2026-12-09. Live rules are not changed.",
+    "family": "daily-inside-breakout",
+    "ruleVersion": "v1",
+    "rule": {
+      "id": "daily-inside-breakout-v1",
+      "maPeriod": 200,
+      "atrPeriod": 14,
+      "stopAtr": 1.5,
+      "minStopSpreads": 4,
+      "targetR": 2,
+      "maxHoldBars": 15
+    },
+    "split": "time midpoint between first and last bar",
+    "holdoutCut": "2026-12-10T00:00:00.000Z",
+    "profile": "exness-standard",
+    "markets": {
+      "NASDAQ": {
+        "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json"
+      }
+    }
+  }
+}

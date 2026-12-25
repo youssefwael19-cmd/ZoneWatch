@@ -2625,3 +2625,60 @@ NASDAQ data: `research/nasdaq-long/ndx-1d-1985-2026.json` (^NDX daily, 1985-10-0
 - **BTCUSD: ready for approval under the BTC design** (20-day closing breakout + 2.0× ATR trailing exit v1, on Bitstamp 2011-2026 old daily data; 143 trades full, +0.474R, t 3.50, 3/3 blocks; early 73 trades, +0.438R, t 2.58, 3/3; late 62 trades, +0.559R, t 2.41, 3/3). Research only: no live rule changed. This pass is under the BTC test design that allows fewer than 100 trades in each half; under the old 100-trade-per-half rule the halves would fail on count. Youssef's approval is needed before any live use.
 - **NASDAQ: close, not ready for approval.** Turtle 70 fails only on half trade count and early half t-stat; v2 fails early half t-stat.
 - Gold stays as found in Round 27 (daily SMA(200) trend v2). No live rule changed; demo keeps the old rule until 9 January.
+
+---
+
+## Round 31 (25 December 2026) — NASDAQ only: golden cross, inside-day breakout, time-series momentum, and the NQ=F check
+
+**Rules held fixed.** Gold and BTC stay as they are; no live rule changes. Old data only. Sealed hold-out cut at 2026-12-10T00:00:00Z untouched. Exness Standard costs only (NASDAQ has no broker row and uses the app cost model spread 1.5, slippage 0.375; no commission). Gate: 100+ trades full sample and in each half, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 blocks positive. Every test and half check was pre-registered before it ran.
+
+**NASDAQ data.** Index series: `research/nasdaq-long/ndx-1d-1985-2026.json` (Yahoo Finance ^NDX daily; 10,378 bars; 1985-10-01 to 2026-12-09). Second independent series: Yahoo Finance NQ=F daily futures, fetched by `scripts/fetch-nqf-daily.js` (no key, no card); **6,622 bars; first day 2000-09-18; last day 2026-12-09**; every bar at or after 2026-12-10T00:00:00Z dropped; file `research/nasdaq-long/nqf-1d-yahoo-2026.json`. Halves split at the time midpoint: early 1985-10-01 to 2006-05-05; late 2006-05-08 to 2026-12-09.
+
+**Registered tests (hashes computed before the run).**
+
+| Test | Registration file | Hash |
+|---|---|---|
+| Idea 1 Golden cross v1 long | `scripts/rounds/round31-golden-cross-v1-long.json` | `0f2f717bbdaa` |
+| Idea 1 Golden cross v1 halves | `scripts/rounds/round31-golden-cross-v1-halves.json` | `0c1901411463` |
+| Idea 2 Inside-day breakout v1 long | `scripts/rounds/round31-inside-breakout-v1-long.json` | `d22b33f04c2f` |
+| Idea 2 Inside-day breakout v1 halves | `scripts/rounds/round31-inside-breakout-v1-halves.json` | `cc877f8cf7f0` |
+| Idea 3 Time-series momentum v1 (126-day) long | `scripts/rounds/round31-ts-momentum-v1-long.json` | `7cd9b02d7963` |
+| Idea 3 Time-series momentum v1 halves | `scripts/rounds/round31-ts-momentum-v1-halves.json` | `0d3ab7f0995f` |
+| Idea 3 Time-series momentum v2 (250-day) long | `scripts/rounds/round31-ts-momentum-v2-long.json` | `f59c7aa95956` |
+| Idea 3 Time-series momentum v2 halves | `scripts/rounds/round31-ts-momentum-v2-halves.json` | `18fe4a108894` |
+
+**Rule definitions (all fixed before running).**
+- **Idea 1 — Golden cross trend v1:** SMA(50) above SMA(200) after being at or below it on the prior bar = upward cross; SMA(50) below SMA(200) after being at or above it = downward cross. BUY at the next daily open on an upward cross; SELL at the next daily open on a downward cross (mirror for shorts). If in a position and the opposite cross happens, exit at the next open and enter the opposite side at that same open. Initial stop and trail distance = 2.0× ATR(14 at cross signal) with 4× spread floor; no target; no time exit; stop trails behind the best close since entry and applies from the next bar; gaps fill at the open; last bar closes any open trade at the last close; half spread on entry and exit, adverse slippage 0.25× spread.
+- **Idea 2 — Inside-day volatility contraction breakout v1:** inside day at bar i: high[i] ≤ high[i−1] and low[i] ≥ low[i−1]. In an uptrend (close[i] > SMA(200)) when the next day's close breaks above the inside day's high (close[i+1] > high[i]), BUY at the open of bar i+2. Mirror for shorts: downtrend close[i] < SMA(200) and close[i+1] < low[i] → SELL at open i+2. Stop = 1.5× ATR(14 at signal bar i+1) with 4× spread floor; target 2R; time exit at the close of the 15th bar; live resolver and stop ladder.
+- **Idea 3 — Time-series momentum v1:** once a day at the close, close above the close 126 days ago = long regime; close below it = short regime. While flat, enter at the next open in the regime direction. Exit at the next open when the close crosses to the other side of the close 126 days ago; after a stop-out a trade can re-enter on a later day while the regime stays the same. Initial stop = 2.0× ATR(14 at signal) with 4× spread floor; trailing exit at 3.0× ATR(14 at signal) behind the best close since entry applied from the next bar; no target; no time exit; last bar closes any open trade at the last close; half spread on entry and exit, adverse slippage 0.25× spread. v2: one change only — lookback 126 → 250 days.
+
+**Full-sample results (NASDAQ ^NDX, 1985-2026).**
+
+| Test | Market | Trades | Net R/trade | t-stat | Blocks positive | Verdict |
+|---|---|---:|---:|---:|---|---|
+| 1. Golden cross v1 | NASDAQ | 50 | −0.035R | −0.24 | 1/3 | FAIL — 50 trades, net, t, blocks |
+| 2. Inside-day breakout v1 | NASDAQ | 315 | −0.020R | −0.30 | 2/3 | FAIL — net, t |
+| 3. Time-series momentum v1 (126-day) | NASDAQ | 556 | +0.063R | 0.98 | 2/3 | FAIL — net, t |
+| 3. Time-series momentum v2 (250-day) | NASDAQ | 485 | +0.151R | 1.95 | 3/3 | FAIL — t only |
+
+**Half-split results.**
+
+| Test | Market | Half | Trades | Net R/trade | t-stat | Blocks positive | Verdict |
+|---|---|---|---:|---:|---:|---|---|
+| 1. Golden cross v1 | NASDAQ | Early | 24 | −0.126R | −0.64 | 1/3 | FAIL |
+| 1. Golden cross v1 | NASDAQ | Late | 24 | +0.083R | 0.37 | 2/3 | FAIL |
+| 2. Inside-day breakout v1 | NASDAQ | Early | 154 | −0.030R | −0.30 | 1/3 | FAIL |
+| 2. Inside-day breakout v1 | NASDAQ | Late | 155 | 0.000R | 0.00 | 1/3 | FAIL |
+| 3. TS momentum v1 (126-day) | NASDAQ | Early | 297 | −0.056R | −0.66 | 2/3 | FAIL |
+| 3. TS momentum v1 (126-day) | NASDAQ | Late | 245 | +0.226R | 2.20 | 3/3 | PASS |
+| 3. TS momentum v2 (250-day) | NASDAQ | Early | 245 | +0.127R | 1.18 | 2/3 | FAIL — t |
+| 3. TS momentum v2 (250-day) | NASDAQ | Late | 223 | +0.204R | 1.74 | 3/3 | FAIL — t |
+
+**What Round 31 says.**
+
+- **Golden cross v1:** only 50 trades in 41 years and negative net; fails everywhere. Not close.
+- **Inside-day breakout v1:** enough trades (315), but flat/negative net on full and both halves; fails. Not close.
+- **Time-series momentum v1 (126-day):** full net +0.063R, t 0.98; early half negative, late half PASS. v2 (250-day lookback, one change) made both halves positive, above +0.08R, with 100+ trades and 3/3 full and late blocks: full 485 trades, +0.151R, t 1.95, 3/3 blocks; early 245 trades, +0.127R, t 1.18, 2/3; late 223 trades, +0.204R, t 1.74, 3/3. It fails only the t-stat: 1.95 full (needs 2.0), 1.18 early, 1.74 late. Close, but no pass. Idea closed at two versions.
+- **NQ=F check:** **no test passed on the index, so the NQ=F repeat was not triggered.** The NQ=F series was fetched and is ready for any future index pass: Yahoo NQ=F daily, 6,622 bars, 2000-09-18 to 2026-12-09, cut before 2026-12-10T00:00:00Z.
+- **NASDAQ verdict: close, not ready for approval.** No new family passed the fixed gate on the index. The closest is time-series momentum v2 (250-day lookback), which clears net, trade count and blocks in full and both halves but falls short on t-stat (full 1.95; halves 1.18 and 1.74).
+- Gold and BTC stay as found (Round 27 and Round 30). No live rule changed; demo keeps the old rule until 9 January.

@@ -1,0 +1,40 @@
+{
+  "type": "zonewatch-lab-preregistration",
+  "round": "Round 31 NASDAQ idea 1 v1 — golden cross trend on longer NASDAQ daily history",
+  "registeredAt": "2026-12-25T03:19:40.615Z",
+  "definitionHash": "0f2f717bbdaa4bd27e7d9e933c2b16fd45ddf0da8dea6fe10955c6faf67ead11",
+  "gate": {
+    "trades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "holdoutStart": "2026-12-10T00:00:00.000Z",
+  "versions": "v1 and v2 only, at most 2 per idea",
+  "definition": {
+    "round": "Round 31 NASDAQ idea 1 v1 — golden cross trend on longer NASDAQ daily history",
+    "note": "Pre-registered before any test runs. NASDAQ idea 1, version 1 (only version). Rule daily-golden-cross-v1: SMA(50) above SMA(200) after being at or below it on the prior bar is an upward cross; SMA(50) below SMA(200) after being at or above it is a downward cross. BUY at the next daily open on an upward cross; SELL at the next daily open on a downward cross (mirror for shorts). If a position is open and the opposite cross happens, exit at the next open and enter the opposite side at that same open. Initial stop and trail distance = 2.0x ATR(14 at cross signal) from entry with 4x spread floor; no fixed target and no time exit; after each bar close the stop trails behind the best close since entry (highest close for BUY, lowest for SELL) and applies from the next bar; gaps fill at the open; an open position at the last bar closes at the last close; half spread on entry and exit, adverse slippage 0.25x spread; one open trade at a time; no pyramiding. Longer old daily history from the public Yahoo Finance chart API (no key, no card), every bar at or after 2026-12-10T00:00:00Z dropped before use: NASDAQ ^NDX 1985-10-01 to 2026-12-09 (research/nasdaq-long/ndx-1d-1985-2026.json). Costs: Exness Standard only (NASDAQ has no broker row and uses the app cost model spread 1.5, slippage 0.375; no commission). Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Gold and BTC results stay as found; live rules are not changed.",
+    "profiles": [
+      "exness-standard"
+    ],
+    "ideas": [
+      {
+        "id": "golden-cross-nasdaq-v1-long",
+        "family": "daily-golden-cross",
+        "timeframe": "1d",
+        "symbols": [
+          "NASDAQ"
+        ],
+        "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json",
+        "hypothesis": "On NASDAQ daily bars 1985-2026, the SMA(50)/SMA(200) golden cross with 2.0x ATR stop and trailing exit clears the fixed gate.",
+        "versions": [
+          "v1"
+        ]
+      }
+    ]
+  }
+}

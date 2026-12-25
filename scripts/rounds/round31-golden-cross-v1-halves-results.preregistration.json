@@ -1,0 +1,41 @@
+{
+  "type": "zonewatch-lab-preregistration",
+  "round": "Round 31 NASDAQ idea 1 v1 — golden cross trend early and late half proof checks on longer NASDAQ daily history",
+  "registeredAt": "2026-12-25T03:19:40.731Z",
+  "definitionHash": "0c1901411463e2f704338afb505d0d13c828c616c94c0d82d5a6ec6e6d1a1049",
+  "gate": {
+    "trades": 100,
+    "fullTrades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "holdoutStart": "2026-12-10T00:00:00.000Z",
+  "definition": {
+    "round": "Round 31 NASDAQ idea 1 v1 — golden cross trend early and late half proof checks on longer NASDAQ daily history",
+    "note": "Pre-registered before the half-split checks run. Same rule as Round 31 golden cross trend v1: SMA(50) crossing above SMA(200) = BUY at the next daily open, crossing below = SELL at the next daily open (mirror for shorts); if in a position and the opposite cross happens, exit at the next open and enter the opposite side at that same open; initial stop and trail distance = 2.0x ATR(14 at cross signal) with 4x spread floor; no fixed target and no time exit; stop trails behind the best close since entry and applies from the next bar; gaps fill at the open; last bar closes any open trade at the last close; one open trade at a time; half spread on entry and exit, adverse slippage 0.25x spread. NASDAQ only. Each half runs the same rule from scratch with its own warm-up, Exness Standard costs, old data only, hold-out cut at 2026-12-10T00:00:00Z, and the same gate (100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 blocks positive). Data: Yahoo Finance chart API daily file cut at 2026-12-10: NASDAQ ^NDX 1985-10-01 to 2026-12-09. Live rules are not changed.",
+    "family": "daily-golden-cross",
+    "ruleVersion": "v1",
+    "rule": {
+      "id": "daily-golden-cross-v1",
+      "fastSma": 50,
+      "slowSma": 200,
+      "atrPeriod": 14,
+      "stopAtr": 2,
+      "trailAtr": 2,
+      "minStopSpreads": 4
+    },
+    "split": "time midpoint between first and last bar",
+    "holdoutCut": "2026-12-10T00:00:00.000Z",
+    "profile": "exness-standard",
+    "markets": {
+      "NASDAQ": {
+        "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json"
+      }
+    }
+  }
+}

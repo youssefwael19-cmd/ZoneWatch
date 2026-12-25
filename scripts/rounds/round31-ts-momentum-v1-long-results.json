@@ -1,0 +1,213 @@
+{
+  "round": "Round 31 NASDAQ idea 3 v1 — time-series momentum on longer NASDAQ daily history",
+  "registration": {
+    "type": "zonewatch-lab-preregistration",
+    "round": "Round 31 NASDAQ idea 3 v1 — time-series momentum on longer NASDAQ daily history",
+    "registeredAt": "2026-12-25T03:19:41.185Z",
+    "definitionHash": "7cd9b02d796351930198cc53db790e3219f1b926cd7f408e0532ccbfde77e38f",
+    "gate": {
+      "trades": 100,
+      "expectancy": 0.08,
+      "tStat": 2,
+      "positiveFolds": 2,
+      "blocks": 3
+    },
+    "brokerProfiles": [
+      "exness-standard"
+    ],
+    "holdoutStart": "2026-12-10T00:00:00.000Z",
+    "versions": "v1 and v2 only, at most 2 per idea",
+    "definition": {
+      "round": "Round 31 NASDAQ idea 3 v1 — time-series momentum on longer NASDAQ daily history",
+      "note": "Pre-registered before any test runs. NASDAQ idea 3, version 1 (only version). Rule daily-ts-momentum-v1: check once a day at the daily close; close above the close 126 days ago = long regime, close below it = short regime. While flat, enter at the next daily open in the direction of the regime (BUY in the long regime, SELL in the short regime). Exit at the next daily open when the close crosses to the other side of the close 126 days ago (long exits when close < close 126 days ago; short exits when close > close 126 days ago); the rule is checked once a day; if stopped out, a trade can re-enter on a later day while the regime stays the same. Initial stop = 2.0x ATR(14 at signal) with 4x spread floor; trailing exit at 3.0x ATR(14 at signal) behind the best close since entry (highest close for BUY, lowest for SELL) applied from the next bar; no fixed target and no time exit; an open position at the last bar closes at the last close; gaps fill at the open; half spread on entry and exit, adverse slippage 0.25x spread; one open trade at a time; no pyramiding. Longer old daily history from the public Yahoo Finance chart API (no key, no card), every bar at or after 2026-12-10T00:00:00Z dropped before use: NASDAQ ^NDX 1985-10-01 to 2026-12-09 (research/nasdaq-long/ndx-1d-1985-2026.json). Costs: Exness Standard only (NASDAQ has no broker row and uses the app cost model spread 1.5, slippage 0.375; no commission). Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Gold and BTC results stay as found; live rules are not changed.",
+      "profiles": [
+        "exness-standard"
+      ],
+      "ideas": [
+        {
+          "id": "ts-momentum-nasdaq-v1-long",
+          "family": "daily-ts-momentum",
+          "timeframe": "1d",
+          "symbols": [
+            "NASDAQ"
+          ],
+          "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json",
+          "hypothesis": "On NASDAQ daily bars 1985-2026, holding the 126-day time-series momentum regime with a 2.0x ATR stop and 3.0x ATR trailing exit clears the fixed gate.",
+          "versions": [
+            "v1"
+          ]
+        }
+      ]
+    }
+  },
+  "startedAt": "2026-12-25T03:19:41.185Z",
+  "finishedAt": "2026-12-25T03:19:41.977Z",
+  "totalMs": 63,
+  "history": "deepest default (3y intraday, 10y daily)",
+  "parallel": 1,
+  "gate": {
+    "trades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "ideas": {
+    "ts-momentum-nasdaq-v1-long": {
+      "id": "ts-momentum-nasdaq-v1-long",
+      "family": "daily-ts-momentum",
+      "timeframe": "1d",
+      "versions": {
+        "v1": {
+          "profiles": {
+            "exness-standard": {
+              "symbols": {
+                "NASDAQ": {
+                  "symbol": "NASDAQ",
+                  "timeframe": "1d",
+                  "n": 556,
+                  "winrate": 33.8,
+                  "totalR": 35.04,
+                  "expectancy": 0.063,
+                  "usdTotal": 87.61,
+                  "usdPerTrade": 0.16,
+                  "tStat": 0.98,
+                  "blocks": [
+                    {
+                      "fold": 1,
+                      "n": 204,
+                      "winrate": 29.9,
+                      "totalR": -17.24,
+                      "expectancy": -0.084,
+                      "usdTotal": -43.09,
+                      "usdPerTrade": -0.21
+                    },
+                    {
+                      "fold": 2,
+                      "n": 203,
+                      "winrate": 34.5,
+                      "totalR": 7.01,
+                      "expectancy": 0.035,
+                      "usdTotal": 17.52,
+                      "usdPerTrade": 0.09
+                    },
+                    {
+                      "fold": 3,
+                      "n": 149,
+                      "winrate": 38.3,
+                      "totalR": 45.27,
+                      "expectancy": 0.304,
+                      "usdTotal": 113.19,
+                      "usdPerTrade": 0.76
+                    }
+                  ],
+                  "positiveFolds": 2,
+                  "grossExpectancy": 0.156,
+                  "avgCostR": 0.0926,
+                  "stats": {
+                    "signalsSeen": 556
+                  },
+                  "covered": {
+                    "from": "1985-10-01T13:30:00.000Z",
+                    "to": "2026-12-09T14:30:00.000Z",
+                    "bars": 10378
+                  },
+                  "provider": "Yahoo Finance chart API, Nasdaq 100 ^NDX daily (^NDX), daily, cut before 2026-12-10T00:00:00Z",
+                  "providerSymbol": "NASDAQ",
+                  "range": "1985-2026",
+                  "costModel": {
+                    "spread": 1.5,
+                    "slippage": 0.375,
+                    "commissionPerLot": 0,
+                    "estimated": true,
+                    "source": "live-cost-fallback"
+                  },
+                  "reasons": [
+                    "0.063R per trade net (needs above 0.08R)",
+                    "t-stat 0.98 (needs 2)"
+                  ],
+                  "pass": false
+                }
+              },
+              "pooled": {
+                "n": 556,
+                "winrate": 33.8,
+                "totalR": 35.04,
+                "expectancy": 0.063,
+                "usdTotal": 87.61,
+                "usdPerTrade": 0.16,
+                "tStat": 0.98,
+                "blocks": [
+                  {
+                    "fold": 1,
+                    "n": 204,
+                    "winrate": 29.9,
+                    "totalR": -17.24,
+                    "expectancy": -0.084,
+                    "usdTotal": -43.09,
+                    "usdPerTrade": -0.21
+                  },
+                  {
+                    "fold": 2,
+                    "n": 203,
+                    "winrate": 34.5,
+                    "totalR": 7.01,
+                    "expectancy": 0.035,
+                    "usdTotal": 17.52,
+                    "usdPerTrade": 0.09
+                  },
+                  {
+                    "fold": 3,
+                    "n": 149,
+                    "winrate": 38.3,
+                    "totalR": 45.27,
+                    "expectancy": 0.304,
+                    "usdTotal": 113.19,
+                    "usdPerTrade": 0.76
+                  }
+                ],
+                "positiveFolds": 2,
+                "grossExpectancy": null,
+                "avgCostR": 0.0926,
+                "reasons": [
+                  "0.063R per trade net (needs above 0.08R)",
+                  "t-stat 0.98 (needs 2)"
+                ],
+                "pass": false
+              }
+            }
+          },
+          "ms": 32,
+          "passesBothProfiles": false
+        }
+      },
+      "timing": {
+        "cells": 1,
+        "ms": 32
+      }
+    }
+  },
+  "series": [
+    {
+      "symbol": "NASDAQ",
+      "timeframe": "1d",
+      "range": "1985-2026",
+      "bars": 10378,
+      "cached": true,
+      "fetchMs": 28,
+      "provider": "Yahoo Finance chart API, Nasdaq 100 ^NDX daily (^NDX), daily, cut before 2026-12-10T00:00:00Z"
+    }
+  ],
+  "cache": {
+    "hits": 0,
+    "misses": 0,
+    "writes": 0,
+    "bytes": 0,
+    "dir": "/workspace/chats/7c0ec214b485adcb6fd7aebd/.candle-cache",
+    "ttlMs": 86400000
+  },
+  "errors": []
+}

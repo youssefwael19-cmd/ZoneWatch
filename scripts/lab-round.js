@@ -86,6 +86,9 @@ const dailyBreakout50 = require("./daily-breakout-50-lab");
 const dailyBreakoutTrail = require("./daily-breakout-trail-lab");
 const dailyTurtle70 = require("./daily-turtle-70-lab");
 const dailyPullback3down = require("./daily-pullback-3down-lab");
+const dailyGoldenCross = require("./daily-golden-cross-lab");
+const dailyInsideBreakout = require("./daily-inside-breakout-lab");
+const dailyTsMomentum = require("./daily-ts-momentum-lab");
 
 const ALL_PROFILES = ["exness-standard", "justmarkets-standard"];
 const PROFILES = ALL_PROFILES;
@@ -132,6 +135,9 @@ const FAMILIES = {
   "daily-breakout-trail": { mod: dailyBreakoutTrail, symbols: dailyBreakoutTrail.SYMBOLS, defaultTimeframe: "1d" },
   "daily-turtle-70": { mod: dailyTurtle70, symbols: dailyTurtle70.SYMBOLS, defaultTimeframe: "1d" },
   "daily-pullback-3down": { mod: dailyPullback3down, symbols: dailyPullback3down.SYMBOLS, defaultTimeframe: "1d" },
+  "daily-golden-cross": { mod: dailyGoldenCross, symbols: dailyGoldenCross.SYMBOLS, defaultTimeframe: "1d" },
+  "daily-inside-breakout": { mod: dailyInsideBreakout, symbols: dailyInsideBreakout.SYMBOLS, defaultTimeframe: "1d" },
+  "daily-ts-momentum": { mod: dailyTsMomentum, symbols: dailyTsMomentum.SYMBOLS, defaultTimeframe: "1d" },
   "live-rule": { mod: null, symbols: retest.SYMBOLS, defaultTimeframe: "15m" },
 };
 

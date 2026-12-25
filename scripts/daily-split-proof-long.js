@@ -27,6 +27,9 @@ const MODULES = {
   "daily-breakout-trail": require("./daily-breakout-trail-lab"),
   "daily-turtle-70": require("./daily-turtle-70-lab"),
   "daily-pullback-3down": require("./daily-pullback-3down-lab"),
+  "daily-golden-cross": require("./daily-golden-cross-lab"),
+  "daily-inside-breakout": require("./daily-inside-breakout-lab"),
+  "daily-ts-momentum": require("./daily-ts-momentum-lab"),
 };
 const defaultModule = MODULES["daily-trend-pullback"];
 
