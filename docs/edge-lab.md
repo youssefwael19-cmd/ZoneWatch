@@ -2845,3 +2845,48 @@ NQ=F halves: TS momentum early 88 trades, +0.171R, t 1.15, 3/3 (fails 100 trades
 - **Neither filter clears the gate, and neither comes close.** Even without the 100-trade bar, both variants fail net R and t-stat. The idea that a calm/stormy volatility filter fixes the NASDAQ base rule is **not supported**.
 - **Gold and BTC were not tested.** The repeat on gold and BTC was planned only if the filter worked on NASDAQ; it did not, so those tests were not run.
 - **Plain answer — which state the NASDAQ rule belongs in:** neither. The volatility regime does not separate a winning state from a losing state for this rule. The unfiltered rule loses a little, the calm filter loses more, and the stormy filter is only about flat. No live rule changed; the sealed hold-out was not read or changed.
+
+---
+
+## Round 35 (25 December 2026) — NASDAQ momentum v2: trend guard + 2.5× ATR disaster stop (test only)
+
+**Question.** The Round 32 NASDAQ long-only 250-day time-series momentum rule (v1) passed the full sample on both ^NDX and NQ=F and missed only the early half t-stat on ^NDX (1.95 vs 2.0). Version 2 is the last version of this idea. One principled change package aimed at the early-half weakness (the 2000-2002 and 2008 crashes, where long-only momentum buys failed rallies): a trend guard on new entries and a 2.5× ATR disaster stop.
+
+**Rules held fixed.** Test only: no live rule or setting changed; sealed hold-out cut at 2026-12-10T00:00:00Z untouched; old data only; Exness Standard costs only. Series: ^NDX daily 1985-10-01 to 2026-12-09 (`research/nasdaq-long/ndx-1d-1985-2026.json`) and NQ=F daily 2000-09-18 to 2026-12-09 (`research/nasdaq-long/nqf-1d-yahoo-2026.json`). Gate: 100+ trades full sample and in each half, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive.
+
+**Rule daily-ts-momentum-long-v2 (pre-registered before running).** Same entry as v1: at the daily close, close above the close 250 days ago = long regime; while flat and in the long regime, BUY at the next daily open. **Trend guard (new):** take a new long only when the daily close is above SMA(200) and SMA(200) is above its value 20 daily bars ago. **Exit:** momentum flip at the close of the daily bar where the close falls back to or below the close 250 days ago. **Disaster stop:** 2.5× ATR(14 at signal) below entry with 4× spread floor. The v1 3.0× ATR(14 at signal) trailing stop behind the best close stays. No fixed target and no time exit; last bar closes at the close; gaps fill at the open; half spread on entry and exit, adverse slippage 0.25× spread; one trade at a time; no shorts; no pyramiding.
+
+**Pre-registration.** Registered before any test ran: ^NDX full `scripts/rounds/round35-tsmom-v2-ndx.json` (hash `273aea54bc27`), ^NDX halves `scripts/rounds/round35-tsmom-v2-ndx-halves.json` (hash `468f26b744bc`), NQ=F full `scripts/rounds/round35-tsmom-v2-nqf.json` (hash `71ec57e19fe6`), NQ=F halves `scripts/rounds/round35-tsmom-v2-nqf-halves.json` (hash `3b3c248506f8`).
+
+### Side by side on ^NDX (daily, Exness Standard costs)
+
+| Version | Sample | Trades | Net R/trade | Total R | t-stat | Blocks | Max DD (R) | Gate |
+|---|---|---:|---:|---:|---:|---|---:|---|
+| v1 | Full | 366 | +0.284R | +103.98R | 2.95 | 3/3 (+0.320 / +0.140 / +0.377) | 10.70 | **PASS** |
+| v2 | Full | 277 | +0.250R | +69.32R | 2.59 | 3/3 (+0.252 / +0.091 / +0.380) | 6.95 | **PASS** |
+| v1 | Early | 186 | +0.260R | +48.41R | 1.95 | 3/3 | 10.70 | fail — t |
+| v2 | Early | 144 | +0.187R | +26.95R | 1.48 | 3/3 (+0.101 / +0.255 / +0.186) | 6.95 | **FAIL** — t |
+| v1 | Late | 168 | +0.329R | +55.28R | 2.26 | 3/3 | 8.53 | **PASS** |
+| v2 | Late | 130 | +0.311R | +40.43R | 2.09 | 3/3 (+0.202 / +0.346 / +0.375) | 5.59 | **PASS** |
+
+^NDX guard removed: 89 filled trades (366 → 277) and blocked 1,118 entry-signal bars (611 early, 441 late). Max drawdown fell from 10.70R to 6.95R.
+
+### Side by side on NQ=F (daily, Exness Standard costs)
+
+| Version | Sample | Trades | Net R/trade | Total R | t-stat | Blocks | Max DD (R) | Gate |
+|---|---|---:|---:|---:|---:|---|---:|---|
+| v1 | Full | 186 | +0.252R | +46.94R | 2.08 | 3/3 (+0.032 / +0.471 / +0.302) | 6.94 | **PASS** |
+| v2 | Full | 135 | +0.236R | +31.90R | 1.84 | 2/3 (−0.029 / +0.413 / +0.272) | 6.16 | fail — t, blocks |
+| v1 | Early | 88 | +0.171R | +15.07R | 1.15 | 3/3 | 6.94 | fail — 88 trades, t |
+| v2 | Early | 55 | +0.122R | +6.71R | 0.68 | 1/3 (−0.093 / −0.034 / +0.397) | 6.16 | **FAIL** — 55 trades, t, blocks |
+| v1 | Late | 92 | +0.294R | +27.04R | 1.52 | 3/3 | 6.78 | fail — 92 trades, t |
+| v2 | Late | 75 | +0.277R | +20.76R | 1.50 | 3/3 (+0.289 / +0.142 / +0.407) | 4.47 | fail — 75 trades, t |
+
+NQ=F guard removed: 51 filled trades (186 → 135) and blocked 610 entry-signal bars (369 early, 241 late). Max drawdown fell from 6.94R to 6.16R.
+
+**What Round 35 says.**
+
+- **v2 does not clear every gate on both series.** It lowers drawdown and keeps the net edge, but the trend guard and wider disaster stop do not fix the early half.
+- **^NDX:** v2 passes the full sample (277 trades, +0.250R, t 2.59, 3/3) and the late half (130 trades, +0.311R, t 2.09, 3/3). The early half still fails the t-stat: **t 1.48** (needs 2.0) on 144 trades, +0.187R, 3/3. That is worse than v1's early-half t 1.95. The guard cut early-half trades from 186 to 144 and the max drawdown from 10.70R to 6.95R, but the early edge per trade also fell (+0.260R → +0.187R).
+- **NQ=F:** v2 fails the full sample on t-stat (1.84) and blocks (2/3, first block −0.029R). Both halves fail on trade count (55 and 75, under 100) and t-stat (0.68 and 1.50).
+- **Plain v1 stays the better pick for NASDAQ.** v1 passes the full gate on both series (^NDX 366 trades, +0.284R, t 2.95, 3/3; NQ=F 186 trades, +0.252R, t 2.08, 3/3) and misses only the ^NDX early-half t-stat (1.95) and the NQ=F half trade counts (88 and 92). v2 misses more gate bars on both series. No third version was tried. No live rule changed; the sealed hold-out was not read or changed.

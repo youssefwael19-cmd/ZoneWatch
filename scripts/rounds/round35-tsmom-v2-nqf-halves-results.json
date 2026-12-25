@@ -1,0 +1,194 @@
+{
+  "round": "Round 35 NASDAQ momentum v2 — 250-day long-only time-series momentum with SMA(200) trend guard and 2.5x ATR disaster stop, early and late half proof checks on NQ=F daily history",
+  "registration": {
+    "type": "zonewatch-lab-preregistration",
+    "round": "Round 35 NASDAQ momentum v2 — 250-day long-only time-series momentum with SMA(200) trend guard and 2.5x ATR disaster stop, early and late half proof checks on NQ=F daily history",
+    "registeredAt": "2026-12-25T23:55:07.363Z",
+    "definitionHash": "3b3c248506f8aeb48a08d069e91bac43d75033425878f03a648015a4ebde738f",
+    "gate": {
+      "trades": 100,
+      "fullTrades": 100,
+      "expectancy": 0.08,
+      "tStat": 2,
+      "positiveFolds": 2,
+      "blocks": 3
+    },
+    "brokerProfiles": [
+      "exness-standard"
+    ],
+    "holdoutStart": "2026-12-10T00:00:00.000Z",
+    "definition": {
+      "round": "Round 35 NASDAQ momentum v2 — 250-day long-only time-series momentum with SMA(200) trend guard and 2.5x ATR disaster stop, early and late half proof checks on NQ=F daily history",
+      "note": "Pre-registered before the half-split checks run. Same rule as Round 35 NASDAQ momentum v2: once a day at the close, close above the close 250 days ago = long regime; while flat and in the long regime, BUY at the next daily open only when the daily close is above SMA(200) and SMA(200) is above its value 20 daily bars ago (trend guard); exit at the close of the daily bar where the close falls back to or below the close 250 days ago; disaster stop = 2.5x ATR(14 at signal) below entry with 4x spread floor; the v1 trailing stop of 3.0x ATR(14 at signal) behind the best close since entry stays and applies from the next bar; no fixed target and no time exit; an open position at the last bar closes at the last close; gaps fill at the open; half spread on entry and exit, adverse slippage 0.25x spread capped at 25% of risk; one open trade at a time; no short trades. NQ=F only. Each half runs the same rule from scratch with its own warm-up, Exness Standard costs, old data only, hold-out cut at 2026-12-10T00:00:00Z, and the same gate (100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 blocks positive). Data: Yahoo Finance NQ=F daily futures file cut at 2026-12-10: 2000-09-18 to 2026-12-09 (research/nasdaq-long/nqf-1d-yahoo-2026.json). Live rules are not changed.",
+      "family": "daily-ts-momentum-long",
+      "ruleVersion": "v2",
+      "rule": {
+        "id": "daily-ts-momentum-long-v2",
+        "lookback": 250,
+        "atrPeriod": 14,
+        "stopAtr": 2.5,
+        "trailAtr": 3,
+        "minStopSpreads": 4,
+        "trendGuard": {
+          "maPeriod": 200,
+          "slopeLookback": 20
+        }
+      },
+      "split": "time midpoint between first and last bar",
+      "holdoutCut": "2026-12-10T00:00:00.000Z",
+      "profile": "exness-standard",
+      "markets": {
+        "NASDAQ": {
+          "dataFile": "research/nasdaq-long/nqf-1d-yahoo-2026.json"
+        }
+      }
+    }
+  },
+  "family": "daily-ts-momentum-long",
+  "rule": {
+    "id": "daily-ts-momentum-long-v2",
+    "lookback": 250,
+    "atrPeriod": 14,
+    "stopAtr": 2.5,
+    "trailAtr": 3,
+    "minStopSpreads": 4,
+    "trendGuard": {
+      "maPeriod": 200,
+      "slopeLookback": 20
+    }
+  },
+  "timeframe": "1d",
+  "holdoutCut": "2026-12-10T00:00:00.000Z",
+  "split": "time midpoint between first and last bar",
+  "halvesMinTrades": 100,
+  "gate": {
+    "trades": 100,
+    "fullTrades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "markets": {
+    "NASDAQ": {
+      "dataFile": "research/nasdaq-long/nqf-1d-yahoo-2026.json",
+      "splitAt": "2013-10-29T04:30:00.000Z",
+      "early": {
+        "label": "early",
+        "symbol": "NASDAQ",
+        "timeframe": "1d",
+        "n": 55,
+        "winrate": 43.6,
+        "totalR": 6.71,
+        "expectancy": 0.122,
+        "tStat": 0.68,
+        "grossExpectancy": 0.151,
+        "avgCostR": 0.0287,
+        "blocks": [
+          {
+            "fold": 1,
+            "n": 15,
+            "winrate": 46.7,
+            "totalR": -1.4,
+            "expectancy": -0.093,
+            "tStat": -0.44
+          },
+          {
+            "fold": 2,
+            "n": 18,
+            "winrate": 38.9,
+            "totalR": -0.61,
+            "expectancy": -0.034,
+            "tStat": -0.12
+          },
+          {
+            "fold": 3,
+            "n": 22,
+            "winrate": 45.5,
+            "totalR": 8.72,
+            "expectancy": 0.397,
+            "tStat": 1.11
+          }
+        ],
+        "positiveFolds": 1,
+        "stats": {
+          "signalsSeen": 55,
+          "guardRemoved": 369
+        },
+        "from": "2000-09-18T04:00:00.000Z",
+        "to": "2013-10-29T04:00:00.000Z",
+        "bars": 3324,
+        "reasons": [
+          "55 trades (needs 100)",
+          "t-stat 0.68 (needs 2)",
+          "1/3 blocks positive (needs 2)"
+        ],
+        "pass": false
+      },
+      "late": {
+        "label": "late",
+        "symbol": "NASDAQ",
+        "timeframe": "1d",
+        "n": 75,
+        "winrate": 37.3,
+        "totalR": 20.76,
+        "expectancy": 0.277,
+        "tStat": 1.5,
+        "grossExpectancy": 0.283,
+        "avgCostR": 0.0061,
+        "blocks": [
+          {
+            "fold": 1,
+            "n": 22,
+            "winrate": 40.9,
+            "totalR": 6.36,
+            "expectancy": 0.289,
+            "tStat": 0.9
+          },
+          {
+            "fold": 2,
+            "n": 27,
+            "winrate": 29.6,
+            "totalR": 3.82,
+            "expectancy": 0.142,
+            "tStat": 0.48
+          },
+          {
+            "fold": 3,
+            "n": 26,
+            "winrate": 42.3,
+            "totalR": 10.57,
+            "expectancy": 0.407,
+            "tStat": 1.17
+          }
+        ],
+        "positiveFolds": 3,
+        "stats": {
+          "signalsSeen": 75,
+          "guardRemoved": 241
+        },
+        "from": "2013-10-30T04:00:00.000Z",
+        "to": "2026-12-09T05:00:00.000Z",
+        "bars": 3298,
+        "reasons": [
+          "75 trades (needs 100)",
+          "t-stat 1.5 (needs 2)"
+        ],
+        "pass": false
+      },
+      "costModel": {
+        "spread": 1.5,
+        "slippage": 0.375,
+        "commissionPerLot": 0,
+        "valuePerUnit": 1,
+        "profile": "exness-standard",
+        "estimated": true,
+        "source": "live-cost-fallback"
+      }
+    }
+  },
+  "finishedAt": "2026-12-25T23:55:08.036Z"
+}

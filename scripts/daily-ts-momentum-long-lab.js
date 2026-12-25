@@ -16,6 +16,12 @@
  *   5. One open trade at a time. Gaps fill at the open. Fills: half spread on
  *      entry and exit, adverse slippage 0.25 x spread. No pyramiding.
  *
+ * Round 35 version 2 (daily-ts-momentum-long-v2): same 250-day long-only
+ * momentum entry, plus a trend guard — a new long needs close above SMA(200)
+ * and SMA(200) above its value 20 days ago. Exit stays on the momentum flip.
+ * Disaster stop = 2.5 x ATR(14 at signal) below entry with 4 x spread floor.
+ * The v1 3.0 x ATR trailing stop stays. Everything else stays v1.
+ *
  * Old cached daily bars only; the lab round runner refuses any bar at or after
  * 2026-12-10T00:00:00Z. No live rule or setting moves.
  */
@@ -32,7 +38,16 @@ const RULE_V1 = Object.freeze({
   trailAtr: 3.0,
   minStopSpreads: 4,
 });
-const RULES = { v1: RULE_V1 };
+const RULE_V2 = Object.freeze({
+  id: "daily-ts-momentum-long-v2",
+  lookback: 250,
+  atrPeriod: 14,
+  stopAtr: 2.5,
+  trailAtr: 3.0,
+  minStopSpreads: 4,
+  trendGuard: Object.freeze({ maPeriod: 200, slopeLookback: 20 }),
+});
+const RULES = { v1: RULE_V1, v2: RULE_V2 };
 
 function atrSeries(bars, period = 14) {
   const out = new Array(bars.length).fill(null);
@@ -55,6 +70,17 @@ function atrSeries(bars, period = 14) {
       }
     }
     out[i] = n ? sum / n : null;
+  }
+  return out;
+}
+
+function smaSeries(values, period) {
+  const out = new Array(values.length).fill(null);
+  let sum = 0;
+  for (let i = 0; i < values.length; i++) {
+    sum += values[i];
+    if (i >= period) sum -= values[i - period];
+    if (i >= period - 1) out[i] = sum / period;
   }
   return out;
 }
@@ -90,9 +116,11 @@ function costModelFor(symbol, profile) {
 
 function walkMarket({ symbol, bars, atr, costModel, timeframe, rule }) {
   const closes = bars.map((b) => Number(b.c));
+  const guard = rule.trendGuard || null;
+  const guardSma = guard ? smaSeries(closes, guard.maPeriod) : null;
   const n = bars.length;
   const trades = [];
-  const stats = { signalsSeen: 0 };
+  const stats = { signalsSeen: 0, guardRemoved: 0 };
   const spread = costModel.spread;
   const half = spread / 2;
 
@@ -169,21 +197,40 @@ function walkMarket({ symbol, bars, atr, costModel, timeframe, rule }) {
     }
     if (pos) {
       pos.bestClose = Math.max(pos.bestClose, c);
-      pos.stop = Math.max(pos.stop, pos.bestClose - pos.trailDist);
+      if (pos.trailDist > 0) {
+        pos.stop = Math.max(pos.stop, pos.bestClose - pos.trailDist);
+      }
       if (!regimeLong) {
         record(pos, b, c, "regime");
         pos = null;
       }
     }
     if (!pos && regimeLong && b + 1 < n && atr[b] > 0) {
-      stats.signalsSeen += 1;
-      const risk = Math.max(rule.stopAtr * atr[b], rule.minStopSpreads * spread);
-      entryPending = {
-        risk,
-        trailDist: Math.max(rule.trailAtr * atr[b], rule.minStopSpreads * spread),
-        atr: atr[b],
-        refClose: Number(closes[b - rule.lookback]),
-      };
+      let guardOk = true;
+      if (guard) {
+        const sma = guardSma[b];
+        const prior = guardSma[b - guard.slopeLookback];
+        guardOk =
+          Number.isFinite(sma) &&
+          Number.isFinite(prior) &&
+          c > sma &&
+          sma > prior;
+      }
+      if (!guardOk) {
+        stats.guardRemoved += 1;
+      } else {
+        stats.signalsSeen += 1;
+        const risk = Math.max(rule.stopAtr * atr[b], rule.minStopSpreads * spread);
+        entryPending = {
+          risk,
+          trailDist:
+            Number(rule.trailAtr) > 0
+              ? Math.max(rule.trailAtr * atr[b], rule.minStopSpreads * spread)
+              : 0,
+          atr: atr[b],
+          refClose: Number(closes[b - rule.lookback]),
+        };
+      }
     }
   }
 

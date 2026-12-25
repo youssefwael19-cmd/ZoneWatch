@@ -1,0 +1,44 @@
+{
+  "type": "zonewatch-lab-preregistration",
+  "round": "Round 35 NASDAQ momentum v2 — 250-day long-only time-series momentum with SMA(200) trend guard and 2.5x ATR disaster stop, early and late half proof checks on ^NDX daily history",
+  "registeredAt": "2026-12-25T23:55:07.282Z",
+  "definitionHash": "468f26b744bc6c639e2fbafa409d5c683bc6bef8c0cc3732502f9aaaee30e47c",
+  "gate": {
+    "trades": 100,
+    "fullTrades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "holdoutStart": "2026-12-10T00:00:00.000Z",
+  "definition": {
+    "round": "Round 35 NASDAQ momentum v2 — 250-day long-only time-series momentum with SMA(200) trend guard and 2.5x ATR disaster stop, early and late half proof checks on ^NDX daily history",
+    "note": "Pre-registered before the half-split checks run. Same rule as Round 35 NASDAQ momentum v2: once a day at the close, close above the close 250 days ago = long regime; while flat and in the long regime, BUY at the next daily open only when the daily close is above SMA(200) and SMA(200) is above its value 20 daily bars ago (trend guard); exit at the close of the daily bar where the close falls back to or below the close 250 days ago; disaster stop = 2.5x ATR(14 at signal) below entry with 4x spread floor; the v1 trailing stop of 3.0x ATR(14 at signal) behind the best close since entry stays and applies from the next bar; no fixed target and no time exit; an open position at the last bar closes at the last close; gaps fill at the open; half spread on entry and exit, adverse slippage 0.25x spread capped at 25% of risk; one open trade at a time; no short trades. ^NDX only. Each half runs the same rule from scratch with its own warm-up, Exness Standard costs, old data only, hold-out cut at 2026-12-10T00:00:00Z, and the same gate (100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 blocks positive). Data: Yahoo Finance chart API daily file cut at 2026-12-10: NASDAQ ^NDX 1985-10-01 to 2026-12-09. Live rules are not changed.",
+    "family": "daily-ts-momentum-long",
+    "ruleVersion": "v2",
+    "rule": {
+      "id": "daily-ts-momentum-long-v2",
+      "lookback": 250,
+      "atrPeriod": 14,
+      "stopAtr": 2.5,
+      "trailAtr": 3,
+      "minStopSpreads": 4,
+      "trendGuard": {
+        "maPeriod": 200,
+        "slopeLookback": 20
+      }
+    },
+    "split": "time midpoint between first and last bar",
+    "holdoutCut": "2026-12-10T00:00:00.000Z",
+    "profile": "exness-standard",
+    "markets": {
+      "NASDAQ": {
+        "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json"
+      }
+    }
+  }
+}
