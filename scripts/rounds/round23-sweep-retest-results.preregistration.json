@@ -1,0 +1,66 @@
+{
+  "type": "zonewatch-lab-preregistration",
+  "round": "Round 23 — liquidity sweep, retest and confirmation rule v1 on XAUUSD, NASDAQ and BTCUSD (15m, extended old data)",
+  "registeredAt": "2026-12-25T00:26:19.641Z",
+  "definitionHash": "d7fb1646fab9d24a3eb0cfcd724d943f06db998973851d0a408213e0692d937f",
+  "gate": {
+    "trades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "holdoutStart": "2026-12-10T00:00:00.000Z",
+  "versions": "v1 and v2 only, at most 2 per idea",
+  "definition": {
+    "round": "Round 23 — liquidity sweep, retest and confirmation rule v1 on XAUUSD, NASDAQ and BTCUSD (15m, extended old data)",
+    "note": "Pre-registered before any test runs. Idea taken from Youssef's hand trading: a liquidity sweep (bar takes out the high or low of the recent 10-bar swing, then closes back inside), then a retest of the sweep zone with a confirmation candle. Fixed v1 rule: 10-bar swing high/low before the sweep bar; BUY sweep = low < swing low and close > swing low, SELL sweep = high > swing high and close < swing high; zone = swept level to sweep wick extreme; first retest touch in w+1..w+20; confirmation = first bar in retest..retest+3 that closes in trade direction and beyond the zone; entry at confirmation close; stop behind the sweep extreme plus 0.25x ATR(14); skip stops thinner than 4x spread; target 2R; 7-day hold; one open trade at a time; 30-minute cooldown; live resolver and stop ladder. One change per market: this single new rule v1 replaces the live entry, stop and target for each market. Old data only: XAUUSD uses research/gold-long/xauusd-15m.json (2010-2025); NASDAQ uses research/nasdaq-long/qqq-15m-2021-2026.json (Twelve Data QQQ 15m, New York time converted to UTC, scaled by the median NDX/QQQ ratio, 2021-01-04 to 2026-12-09); BTCUSD uses research/btc-long/btcusd-15m-2021-2026.json (Binance.US BTCUSDT 15m klines, 2021-01-01 to 2026-12-09). Costs: Exness Standard only. Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Live rules are not changed.",
+    "profiles": [
+      "exness-standard"
+    ],
+    "ideas": [
+      {
+        "id": "sweep-retest-xauusd",
+        "family": "sweep-retest",
+        "timeframe": "15m",
+        "symbols": [
+          "XAUUSD"
+        ],
+        "dataFile": "research/gold-long/xauusd-15m.json",
+        "hypothesis": "On XAUUSD 15m, replace the live zone-limit rule with the v1 liquidity sweep rule: sweep of the 10-bar swing extreme with a close back inside, first retest of the sweep zone in 20 bars, confirmation candle close beyond the zone, stop 0.25x ATR behind the sweep extreme, target 2R, 7-day hold. One change on this market; no session, trend or news filter.",
+        "versions": [
+          "v1"
+        ]
+      },
+      {
+        "id": "sweep-retest-nasdaq",
+        "family": "sweep-retest",
+        "timeframe": "15m",
+        "symbols": [
+          "NASDAQ"
+        ],
+        "dataFile": "research/nasdaq-long/qqq-15m-2021-2026.json",
+        "hypothesis": "On NASDAQ 15m, replace the live base zone-limit rule with the v1 liquidity sweep rule: sweep of the 10-bar swing extreme with a close back inside, first retest of the sweep zone in 20 bars, confirmation candle close beyond the zone, stop 0.25x ATR behind the sweep extreme, target 2R, 7-day hold. One change on this market; no session, trend or news filter.",
+        "versions": [
+          "v1"
+        ]
+      },
+      {
+        "id": "sweep-retest-btcusd",
+        "family": "sweep-retest",
+        "timeframe": "15m",
+        "symbols": [
+          "BTCUSD"
+        ],
+        "dataFile": "research/btc-long/btcusd-15m-2021-2026.json",
+        "hypothesis": "On BTCUSD 15m, replace the live base zone-limit rule with the v1 liquidity sweep rule: sweep of the 10-bar swing extreme with a close back inside, first retest of the sweep zone in 20 bars, confirmation candle close beyond the zone, stop 0.25x ATR behind the sweep extreme, target 2R, 7-day hold. One change on this market; no session, trend or news filter.",
+        "versions": [
+          "v1"
+        ]
+      }
+    ]
+  }
+}

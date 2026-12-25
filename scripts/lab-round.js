@@ -65,6 +65,7 @@ const asalya = require("./asalya-lab");
 const asalyaRetest = require("./asalya-retest-lab");
 const asalyaRetestTargets = require("./asalya-retest-targets-lab");
 const asalyaRetestGold = require("./asalya-retest-gold-lab");
+const sweepRetest = require("./sweep-retest-lab");
 
 const ALL_PROFILES = ["exness-standard", "justmarkets-standard"];
 const PROFILES = ALL_PROFILES;
@@ -90,6 +91,7 @@ const FAMILIES = {
     symbols: asalyaRetestGold.SYMBOLS,
     defaultTimeframe: "15m",
   },
+  "sweep-retest": { mod: sweepRetest, symbols: sweepRetest.SYMBOLS, defaultTimeframe: "15m" },
   "live-rule": { mod: null, symbols: retest.SYMBOLS, defaultTimeframe: "15m" },
 };
 

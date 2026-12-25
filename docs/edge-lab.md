@@ -2122,3 +2122,21 @@ Two Groq models (`openai/gpt-oss-120b` and `llama-3.3-70b-versatile`) are pre-re
 | volatility-target-btcusd | BTCUSD | Fixed 1R target → 2.0× ATR(14) from limit fill; base entry/stop/hold kept | 702 | −0.029R | −0.71 | 0/3 (208@−0.007 / 210@−0.067 / 284@−0.016) | FAIL — net, t-stat, blocks |
 
 **What Round 22 says.** No pre-registered test passed the gate. XAUUSD break-even off raised net R to +0.103R and kept 2/3 blocks positive on 273 trades, but t-stat fell to 1.45 (needs 2.0). NASDAQ and BTCUSD now have enough old 15m depth for a 100+ trade verdict (120 and 702 trades), and both show that the 2.0× ATR target does not improve the base rule: net is slightly negative and blocks do not support it. Keep the live rules unchanged: XAUUSD keeps its 2.0× ATR target and live stop ladder; NASDAQ and BTCUSD keep targetR 1. The extended data are research files only; no live series or settings changed.
+
+---
+
+## Round 23 (25 December 2026) — liquidity sweep, retest and confirmation, v1 on all three markets
+
+**Question.** Does Youssef's hand-trading entry — a liquidity sweep of a recent swing, a retest of the sweep zone with a confirmation candle, stop behind the sweep and a 2R target — clear the unchanged gate on old 15m data on XAUUSD, NASDAQ and BTCUSD?
+
+**Pre-registration.** Registered before any test ran in `scripts/rounds/round23-sweep-retest.json` (record `round23-sweep-retest-results.preregistration.json`, hash `d7fb1646fab9`, 2026-12-25T00:26:19.641Z). Exness Standard only, fixed gate: 100+ trades, above +0.08R net per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Round 22 research files used: XAUUSD 2010–2025 (376,837 bars), NASDAQ QQQ-scaled 2021–2026 (38,644 bars), BTCUSD 2021–2026 (208,114 bars). One change per market, v1 only: 10-bar swing sweep with close back inside, first retest touch within 20 bars, confirmation close beyond the zone within 4 bars, entry at confirmation close, stop 0.25× ATR(14) behind the sweep extreme (4× spread floor), target 2R, 7-day hold, one open trade, 30-minute cooldown, live resolver and stop ladder. Live rules were not changed.
+
+**Round 23 results (Exness Standard costs, old data).**
+
+| Idea | Market | Change only | Trades | Net R/trade | t-stat | Blocks | Gate |
+|---|---|---|---:|---:|---:|---|---|
+| sweep-retest-xauusd | XAUUSD | New v1 sweep/retest/confirm rule replaces live entry, stop and target | 15,029 | −0.202R | −21.01 | 0/3 (4,607@−0.171 / 4,448@−0.254 / 5,974@−0.187) | FAIL — net, t-stat, blocks |
+| sweep-retest-nasdaq | NASDAQ | New v1 sweep/retest/confirm rule replaces live entry, stop and target | 1,914 | −0.208R | −6.22 | 0/3 (642@−0.177 / 654@−0.251 / 618@−0.194) | FAIL — net, t-stat, blocks |
+| sweep-retest-btcusd | BTCUSD | New v1 sweep/retest/confirm rule replaces live entry, stop and target | 8,767 | −0.157R | −12.61 | 0/3 (3,145@−0.119 / 2,897@−0.186 / 2,725@−0.169) | FAIL — net, t-stat, blocks |
+
+**What Round 23 says.** All three markets fail the gate with strong negative t-stats and 0 of 3 blocks positive. The loss is not caused by costs alone: gross expectancy before costs is also negative on all three (XAUUSD −0.032R, NASDAQ −0.145R, BTCUSD −0.081R), with win rates of 31–32% against a 2R target (break-even before the stop ladder needs 33.3%). The rule also fires very often (15,029 gold trades, 1,914 NASDAQ, 8,767 BTCUSD), so most setups are low-quality noise in flat or choppy conditions. Live rules are unchanged. `scripts/sweep-retest-lab.js` holds the fixed v1 rule and `scripts/lab-round.js` registers the `sweep-retest` family.
