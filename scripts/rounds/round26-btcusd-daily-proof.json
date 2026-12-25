@@ -1,0 +1,22 @@
+{
+  "round": "Round 26 — BTCUSD daily momentum breakout v1 proof check (early vs late old data)",
+  "symbol": "BTCUSD",
+  "timeframe": "1d",
+  "dataFile": ".candle-cache/deep_yahoo_BTC-USD_BTC-USD_1d_10y_cut_1796860800000-44051bc63223.json",
+  "note": "Pre-registered before the split check runs. Proof check on the passing Round 25 rule daily-momentum-breakout-v1 (10-day high/low close breakout in the daily EMA(50) direction, next-open entry, 2.0x ATR(14) stop, 2R target, 20-bar time exit, one open trade at a time, live resolver and stop ladder). The old BTCUSD daily series is split into two halves by time: the split point is the midpoint between the first and last bar timestamp. Early = bars before the split point; Late = bars at or after it. Each half runs the same rule from scratch with its own 60-bar warm-up, Exness Standard costs, old data only, and the same hold-out cut at 2026-12-10T00:00:00Z. Each half is measured on the same gate (100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 blocks positive) and the half-by-half net R per trade and t-stat are reported. A pass that only works in one half is weak.",
+  "rule": {
+    "id": "daily-momentum-breakout-v1",
+    "lookback": 10,
+    "trendEmaPeriod": 50,
+    "atrPeriod": 14,
+    "stopAtr": 2.0,
+    "targetR": 2,
+    "maxHoldBars": 20,
+    "minStopSpreads": 4,
+    "entry": "next daily open",
+    "warmupBars": 60
+  },
+  "split": "time midpoint between first and last bar",
+  "holdoutCut": "2026-12-10T00:00:00.000Z",
+  "profile": "exness-standard"
+}

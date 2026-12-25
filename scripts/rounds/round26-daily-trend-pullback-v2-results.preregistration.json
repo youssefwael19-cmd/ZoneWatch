@@ -1,0 +1,66 @@
+{
+  "type": "zonewatch-lab-preregistration",
+  "round": "Round 26 next family — daily EMA20/50 pullback continuation v2 (2.0x ATR stop) on XAUUSD, NASDAQ and BTCUSD (daily, 10-year old data)",
+  "registeredAt": "2026-12-25T01:14:32.566Z",
+  "definitionHash": "f6932c5ec096a404086d05b907efe4e1c5dd16b35a0abb0fdf4d363e205e4c92",
+  "gate": {
+    "trades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "holdoutStart": "2026-12-10T00:00:00.000Z",
+  "versions": "v1 and v2 only, at most 2 per idea",
+  "definition": {
+    "round": "Round 26 next family — daily EMA20/50 pullback continuation v2 (2.0x ATR stop) on XAUUSD, NASDAQ and BTCUSD (daily, 10-year old data)",
+    "note": "Pre-registered before any test runs. Version 2 of the Round V daily EMA20/50 pullback continuation idea. One change only from Round V v1: the stop is 2.0x ATR(14) from entry instead of 1.5x ATR(14); the 4x spread floor is kept. Everything else stays Round V: daily uptrend close > EMA50 and EMA20 > EMA50; pullback day low <= EMA20 and close > EMA20; BUY at the next day's open; mirror SELL in a downtrend (close < EMA50, EMA20 < EMA50, high >= EMA20, close < EMA20); target 2R; time exit at the close of the 20th daily bar after entry; one open trade at a time; live resolver and stop ladder; no pyramiding. Old daily data only from the cached Yahoo 10-year series, all bars strictly before the 2026-12-10T00:00:00Z cut: XAUUSD GC=F (.candle-cache/deep_yahoo_GC_F_GC_F_1d_10y_cut_1796860800000-4adb493af5b8.json); NASDAQ NDX (.candle-cache/deep_yahoo_NDX_NDX_1d_10y_cut_1796860800000-885d578a7f39.json); BTCUSD BTC-USD (.candle-cache/deep_yahoo_BTC-USD_BTC-USD_1d_10y_cut_1796860800000-44051bc63223.json). Costs: Exness Standard only (XAUUSD spread 0.22; BTCUSD spread 6.4; NASDAQ uses the app cost model spread 1.5, slippage 0.375; slippage 0.25x spread on the others; no commission). Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Live rules are not changed.",
+    "profiles": [
+      "exness-standard"
+    ],
+    "ideas": [
+      {
+        "id": "daily-trend-pullback-xauusd-v2",
+        "family": "daily-trend-pullback",
+        "timeframe": "1d",
+        "symbols": [
+          "XAUUSD"
+        ],
+        "dataFile": ".candle-cache/deep_yahoo_GC_F_GC_F_1d_10y_cut_1796860800000-4adb493af5b8.json",
+        "hypothesis": "On XAUUSD daily bars, test daily EMA20/50 pullback continuation v2: same as Round V with a 2.0x ATR(14) stop instead of 1.5x.",
+        "versions": [
+          "v2"
+        ]
+      },
+      {
+        "id": "daily-trend-pullback-nasdaq-v2",
+        "family": "daily-trend-pullback",
+        "timeframe": "1d",
+        "symbols": [
+          "NASDAQ"
+        ],
+        "dataFile": ".candle-cache/deep_yahoo_NDX_NDX_1d_10y_cut_1796860800000-885d578a7f39.json",
+        "hypothesis": "On NASDAQ daily bars, test daily EMA20/50 pullback continuation v2: same as Round V with a 2.0x ATR(14) stop instead of 1.5x.",
+        "versions": [
+          "v2"
+        ]
+      },
+      {
+        "id": "daily-trend-pullback-btcusd-v2",
+        "family": "daily-trend-pullback",
+        "timeframe": "1d",
+        "symbols": [
+          "BTCUSD"
+        ],
+        "dataFile": ".candle-cache/deep_yahoo_BTC-USD_BTC-USD_1d_10y_cut_1796860800000-44051bc63223.json",
+        "hypothesis": "On BTCUSD daily bars, test daily EMA20/50 pullback continuation v2: same as Round V with a 2.0x ATR(14) stop instead of 1.5x.",
+        "versions": [
+          "v2"
+        ]
+      }
+    ]
+  }
+}

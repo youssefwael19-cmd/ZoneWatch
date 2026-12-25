@@ -32,7 +32,15 @@ const RULE_V1 = Object.freeze({
   maxHoldBars: 20,
   minStopSpreads: 4,
 });
-const RULES = { v1: RULE_V1 };
+// v2 (pre-registered for Round 26 before running, after seeing v1 only):
+// one change — the breakout lookback is 20 daily bars instead of 10. Stop,
+// target, time exit, trend filter and costs are unchanged.
+const RULE_V2 = Object.freeze({
+  ...RULE_V1,
+  id: "daily-momentum-breakout-v2",
+  lookback: 20,
+});
+const RULES = { v1: RULE_V1, v2: RULE_V2 };
 
 function atrSeries(bars, period = 14) {
   const out = new Array(bars.length).fill(null);
@@ -181,6 +189,7 @@ function walkMarket({ symbol, bars, atr, costModel, timeframe, rule }) {
 module.exports = {
   RULES,
   RULE_V1,
+  RULE_V2,
   SYMBOLS,
   WARMUP,
   atrSeries,

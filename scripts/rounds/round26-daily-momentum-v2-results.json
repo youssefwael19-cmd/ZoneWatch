@@ -1,0 +1,520 @@
+{
+  "round": "Round 26 — daily momentum breakout v2 (20-day lookback) on XAUUSD, NASDAQ and BTCUSD (daily, 10-year old data)",
+  "registration": {
+    "type": "zonewatch-lab-preregistration",
+    "round": "Round 26 — daily momentum breakout v2 (20-day lookback) on XAUUSD, NASDAQ and BTCUSD (daily, 10-year old data)",
+    "registeredAt": "2026-12-25T01:08:58.049Z",
+    "definitionHash": "c414095fe1d4c0c2f60bd286fde025cd3ce8c79834fcba3ce4b3ad58761a0442",
+    "gate": {
+      "trades": 100,
+      "expectancy": 0.08,
+      "tStat": 2,
+      "positiveFolds": 2,
+      "blocks": 3
+    },
+    "brokerProfiles": [
+      "exness-standard"
+    ],
+    "holdoutStart": "2026-12-10T00:00:00.000Z",
+    "versions": "v1 and v2 only, at most 2 per idea",
+    "definition": {
+      "round": "Round 26 — daily momentum breakout v2 (20-day lookback) on XAUUSD, NASDAQ and BTCUSD (daily, 10-year old data)",
+      "note": "Pre-registered before any test runs. Version 2 of the Round 25 daily momentum breakout family. One change only from v1: the breakout lookback is 20 daily bars (highest high / lowest low of the prior 20 daily bars) instead of 10. Everything else stays v1: signal on the daily close in the direction of the daily EMA(50) (BUY: close above the 20-day high and above EMA(50); SELL: close below the 20-day low and below EMA(50)); entry at the open of the next daily bar (no same-bar fill); stop = 2.0x ATR(14) from entry; skip stops thinner than 4x spread; target 2R; time exit at the close of the 20th daily bar after entry; one open trade at a time; live resolver and stop ladder (break-even at +1R, trail above 1.5R); no pyramiding. Old daily data only from the cached Yahoo 10-year series, all bars strictly before the 2026-12-10T00:00:00Z cut: XAUUSD GC=F (.candle-cache/deep_yahoo_GC_F_GC_F_1d_10y_cut_1796860800000-4adb493af5b8.json, 2016-12-23 to 2026-12-09); NASDAQ NDX (.candle-cache/deep_yahoo_NDX_NDX_1d_10y_cut_1796860800000-885d578a7f39.json, 2016-12-27 to 2026-12-09); BTCUSD BTC-USD (.candle-cache/deep_yahoo_BTC-USD_BTC-USD_1d_10y_cut_1796860800000-44051bc63223.json, 2016-12-24 to 2026-12-09). Costs: Exness Standard only (XAUUSD spread 0.22; BTCUSD spread 6.4; NASDAQ uses the app cost model spread 1.5, slippage 0.375; slippage 0.25x spread on the others). Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Live rules are not changed.",
+      "profiles": [
+        "exness-standard"
+      ],
+      "ideas": [
+        {
+          "id": "daily-momentum-breakout-xauusd-v2",
+          "family": "daily-momentum-breakout",
+          "timeframe": "1d",
+          "symbols": [
+            "XAUUSD"
+          ],
+          "dataFile": ".candle-cache/deep_yahoo_GC_F_GC_F_1d_10y_cut_1796860800000-4adb493af5b8.json",
+          "hypothesis": "On XAUUSD daily bars, test daily momentum breakout v2: 20-day high/low close breakout in the EMA(50) direction, next-open entry, 2.0x ATR stop, 2R target, 20-bar time exit.",
+          "versions": [
+            "v2"
+          ]
+        },
+        {
+          "id": "daily-momentum-breakout-nasdaq-v2",
+          "family": "daily-momentum-breakout",
+          "timeframe": "1d",
+          "symbols": [
+            "NASDAQ"
+          ],
+          "dataFile": ".candle-cache/deep_yahoo_NDX_NDX_1d_10y_cut_1796860800000-885d578a7f39.json",
+          "hypothesis": "On NASDAQ daily bars, test daily momentum breakout v2: 20-day high/low close breakout in the EMA(50) direction, next-open entry, 2.0x ATR stop, 2R target, 20-bar time exit.",
+          "versions": [
+            "v2"
+          ]
+        },
+        {
+          "id": "daily-momentum-breakout-btcusd-v2",
+          "family": "daily-momentum-breakout",
+          "timeframe": "1d",
+          "symbols": [
+            "BTCUSD"
+          ],
+          "dataFile": ".candle-cache/deep_yahoo_BTC-USD_BTC-USD_1d_10y_cut_1796860800000-44051bc63223.json",
+          "hypothesis": "On BTCUSD daily bars, test daily momentum breakout v2: 20-day high/low close breakout in the EMA(50) direction, next-open entry, 2.0x ATR stop, 2R target, 20-bar time exit.",
+          "versions": [
+            "v2"
+          ]
+        }
+      ]
+    }
+  },
+  "startedAt": "2026-12-25T01:08:58.049Z",
+  "finishedAt": "2026-12-25T01:08:58.512Z",
+  "totalMs": 84,
+  "history": "deepest default (3y intraday, 10y daily)",
+  "parallel": 1,
+  "gate": {
+    "trades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "ideas": {
+    "daily-momentum-breakout-xauusd-v2": {
+      "id": "daily-momentum-breakout-xauusd-v2",
+      "family": "daily-momentum-breakout",
+      "timeframe": "1d",
+      "versions": {
+        "v2": {
+          "profiles": {
+            "exness-standard": {
+              "symbols": {
+                "XAUUSD": {
+                  "symbol": "XAUUSD",
+                  "timeframe": "1d",
+                  "n": 111,
+                  "winrate": 39.6,
+                  "totalR": 12.94,
+                  "expectancy": 0.117,
+                  "usdTotal": 32.35,
+                  "usdPerTrade": 0.29,
+                  "tStat": 1.08,
+                  "blocks": [
+                    {
+                      "fold": 1,
+                      "n": 42,
+                      "winrate": 38.1,
+                      "totalR": 1.78,
+                      "expectancy": 0.042,
+                      "usdTotal": 4.45,
+                      "usdPerTrade": 0.11
+                    },
+                    {
+                      "fold": 2,
+                      "n": 35,
+                      "winrate": 31.4,
+                      "totalR": -0.41,
+                      "expectancy": -0.012,
+                      "usdTotal": -1.02,
+                      "usdPerTrade": -0.03
+                    },
+                    {
+                      "fold": 3,
+                      "n": 34,
+                      "winrate": 50,
+                      "totalR": 11.57,
+                      "expectancy": 0.34,
+                      "usdTotal": 28.93,
+                      "usdPerTrade": 0.85
+                    }
+                  ],
+                  "positiveFolds": 2,
+                  "grossExpectancy": 0.125,
+                  "avgCostR": 0.0059,
+                  "stats": {
+                    "signalsSeen": 111,
+                    "droppedThin": 0
+                  },
+                  "covered": {
+                    "from": "2016-12-23T05:00:00.000Z",
+                    "to": "2026-12-09T05:00:00.000Z",
+                    "bars": 2505
+                  },
+                  "provider": "data-file",
+                  "providerSymbol": "XAUUSD",
+                  "range": "file-series",
+                  "costModel": {
+                    "spread": 0.22,
+                    "slippage": 0.055,
+                    "commissionPerLot": 0,
+                    "estimated": false,
+                    "source": "broker-profile"
+                  },
+                  "reasons": [
+                    "t-stat 1.08 (needs 2)"
+                  ],
+                  "pass": false
+                }
+              },
+              "pooled": {
+                "n": 111,
+                "winrate": 39.6,
+                "totalR": 12.94,
+                "expectancy": 0.117,
+                "usdTotal": 32.35,
+                "usdPerTrade": 0.29,
+                "tStat": 1.08,
+                "blocks": [
+                  {
+                    "fold": 1,
+                    "n": 42,
+                    "winrate": 38.1,
+                    "totalR": 1.78,
+                    "expectancy": 0.042,
+                    "usdTotal": 4.45,
+                    "usdPerTrade": 0.11
+                  },
+                  {
+                    "fold": 2,
+                    "n": 35,
+                    "winrate": 31.4,
+                    "totalR": -0.41,
+                    "expectancy": -0.012,
+                    "usdTotal": -1.02,
+                    "usdPerTrade": -0.03
+                  },
+                  {
+                    "fold": 3,
+                    "n": 34,
+                    "winrate": 50,
+                    "totalR": 11.57,
+                    "expectancy": 0.34,
+                    "usdTotal": 28.93,
+                    "usdPerTrade": 0.85
+                  }
+                ],
+                "positiveFolds": 2,
+                "grossExpectancy": null,
+                "avgCostR": 0.0059,
+                "reasons": [
+                  "t-stat 1.08 (needs 2)"
+                ],
+                "pass": false
+              }
+            }
+          },
+          "ms": 28,
+          "passesBothProfiles": false
+        }
+      },
+      "timing": {
+        "cells": 1,
+        "ms": 28
+      }
+    },
+    "daily-momentum-breakout-nasdaq-v2": {
+      "id": "daily-momentum-breakout-nasdaq-v2",
+      "family": "daily-momentum-breakout",
+      "timeframe": "1d",
+      "versions": {
+        "v2": {
+          "profiles": {
+            "exness-standard": {
+              "symbols": {
+                "NASDAQ": {
+                  "symbol": "NASDAQ",
+                  "timeframe": "1d",
+                  "n": 121,
+                  "winrate": 43,
+                  "totalR": 17.82,
+                  "expectancy": 0.147,
+                  "usdTotal": 44.54,
+                  "usdPerTrade": 0.37,
+                  "tStat": 1.38,
+                  "blocks": [
+                    {
+                      "fold": 1,
+                      "n": 41,
+                      "winrate": 48.8,
+                      "totalR": 9.15,
+                      "expectancy": 0.223,
+                      "usdTotal": 22.88,
+                      "usdPerTrade": 0.56
+                    },
+                    {
+                      "fold": 2,
+                      "n": 41,
+                      "winrate": 39,
+                      "totalR": 2.67,
+                      "expectancy": 0.065,
+                      "usdTotal": 6.68,
+                      "usdPerTrade": 0.16
+                    },
+                    {
+                      "fold": 3,
+                      "n": 39,
+                      "winrate": 41,
+                      "totalR": 5.99,
+                      "expectancy": 0.154,
+                      "usdTotal": 14.98,
+                      "usdPerTrade": 0.38
+                    }
+                  ],
+                  "positiveFolds": 3,
+                  "grossExpectancy": 0.154,
+                  "avgCostR": 0.0048,
+                  "stats": {
+                    "signalsSeen": 121,
+                    "droppedThin": 0
+                  },
+                  "covered": {
+                    "from": "2016-12-27T14:30:00.000Z",
+                    "to": "2026-12-09T14:30:00.000Z",
+                    "bars": 2502
+                  },
+                  "provider": "data-file",
+                  "providerSymbol": "XAUUSD",
+                  "range": "file-series",
+                  "costModel": {
+                    "spread": 1.5,
+                    "slippage": 0.375,
+                    "commissionPerLot": 0,
+                    "estimated": true,
+                    "source": "live-cost-fallback"
+                  },
+                  "reasons": [
+                    "t-stat 1.38 (needs 2)"
+                  ],
+                  "pass": false
+                }
+              },
+              "pooled": {
+                "n": 121,
+                "winrate": 43,
+                "totalR": 17.82,
+                "expectancy": 0.147,
+                "usdTotal": 44.54,
+                "usdPerTrade": 0.37,
+                "tStat": 1.38,
+                "blocks": [
+                  {
+                    "fold": 1,
+                    "n": 41,
+                    "winrate": 48.8,
+                    "totalR": 9.15,
+                    "expectancy": 0.223,
+                    "usdTotal": 22.88,
+                    "usdPerTrade": 0.56
+                  },
+                  {
+                    "fold": 2,
+                    "n": 41,
+                    "winrate": 39,
+                    "totalR": 2.67,
+                    "expectancy": 0.065,
+                    "usdTotal": 6.68,
+                    "usdPerTrade": 0.16
+                  },
+                  {
+                    "fold": 3,
+                    "n": 39,
+                    "winrate": 41,
+                    "totalR": 5.99,
+                    "expectancy": 0.154,
+                    "usdTotal": 14.98,
+                    "usdPerTrade": 0.38
+                  }
+                ],
+                "positiveFolds": 3,
+                "grossExpectancy": null,
+                "avgCostR": 0.0048,
+                "reasons": [
+                  "t-stat 1.38 (needs 2)"
+                ],
+                "pass": false
+              }
+            }
+          },
+          "ms": 25,
+          "passesBothProfiles": false
+        }
+      },
+      "timing": {
+        "cells": 1,
+        "ms": 25
+      }
+    },
+    "daily-momentum-breakout-btcusd-v2": {
+      "id": "daily-momentum-breakout-btcusd-v2",
+      "family": "daily-momentum-breakout",
+      "timeframe": "1d",
+      "versions": {
+        "v2": {
+          "profiles": {
+            "exness-standard": {
+              "symbols": {
+                "BTCUSD": {
+                  "symbol": "BTCUSD",
+                  "timeframe": "1d",
+                  "n": 177,
+                  "winrate": 44.6,
+                  "totalR": 28.57,
+                  "expectancy": 0.161,
+                  "usdTotal": 71.42,
+                  "usdPerTrade": 0.4,
+                  "tStat": 1.74,
+                  "blocks": [
+                    {
+                      "fold": 1,
+                      "n": 66,
+                      "winrate": 48.5,
+                      "totalR": 16.18,
+                      "expectancy": 0.245,
+                      "usdTotal": 40.45,
+                      "usdPerTrade": 0.61
+                    },
+                    {
+                      "fold": 2,
+                      "n": 56,
+                      "winrate": 41.1,
+                      "totalR": 8.47,
+                      "expectancy": 0.151,
+                      "usdTotal": 21.19,
+                      "usdPerTrade": 0.38
+                    },
+                    {
+                      "fold": 3,
+                      "n": 55,
+                      "winrate": 43.6,
+                      "totalR": 3.92,
+                      "expectancy": 0.071,
+                      "usdTotal": 9.79,
+                      "usdPerTrade": 0.18
+                    }
+                  ],
+                  "positiveFolds": 3,
+                  "grossExpectancy": 0.175,
+                  "avgCostR": 0.0101,
+                  "stats": {
+                    "signalsSeen": 177,
+                    "droppedThin": 0
+                  },
+                  "covered": {
+                    "from": "2016-12-24T00:00:00.000Z",
+                    "to": "2026-12-09T00:00:00.000Z",
+                    "bars": 3638
+                  },
+                  "provider": "data-file",
+                  "providerSymbol": "XAUUSD",
+                  "range": "file-series",
+                  "costModel": {
+                    "spread": 6.4,
+                    "slippage": 1.6,
+                    "commissionPerLot": 0,
+                    "estimated": false,
+                    "source": "broker-profile"
+                  },
+                  "reasons": [
+                    "t-stat 1.74 (needs 2)"
+                  ],
+                  "pass": false
+                }
+              },
+              "pooled": {
+                "n": 177,
+                "winrate": 44.6,
+                "totalR": 28.57,
+                "expectancy": 0.161,
+                "usdTotal": 71.42,
+                "usdPerTrade": 0.4,
+                "tStat": 1.74,
+                "blocks": [
+                  {
+                    "fold": 1,
+                    "n": 66,
+                    "winrate": 48.5,
+                    "totalR": 16.18,
+                    "expectancy": 0.245,
+                    "usdTotal": 40.45,
+                    "usdPerTrade": 0.61
+                  },
+                  {
+                    "fold": 2,
+                    "n": 56,
+                    "winrate": 41.1,
+                    "totalR": 8.47,
+                    "expectancy": 0.151,
+                    "usdTotal": 21.19,
+                    "usdPerTrade": 0.38
+                  },
+                  {
+                    "fold": 3,
+                    "n": 55,
+                    "winrate": 43.6,
+                    "totalR": 3.92,
+                    "expectancy": 0.071,
+                    "usdTotal": 9.79,
+                    "usdPerTrade": 0.18
+                  }
+                ],
+                "positiveFolds": 3,
+                "grossExpectancy": null,
+                "avgCostR": 0.0101,
+                "reasons": [
+                  "t-stat 1.74 (needs 2)"
+                ],
+                "pass": false
+              }
+            }
+          },
+          "ms": 9,
+          "passesBothProfiles": false
+        }
+      },
+      "timing": {
+        "cells": 1,
+        "ms": 9
+      }
+    }
+  },
+  "series": [
+    {
+      "symbol": "XAUUSD",
+      "timeframe": "1d",
+      "range": "file-series",
+      "bars": 2505,
+      "cached": true,
+      "fetchMs": 7,
+      "provider": "data-file"
+    },
+    {
+      "symbol": "NASDAQ",
+      "timeframe": "1d",
+      "range": "file-series",
+      "bars": 2502,
+      "cached": true,
+      "fetchMs": 6,
+      "provider": "data-file"
+    },
+    {
+      "symbol": "BTCUSD",
+      "timeframe": "1d",
+      "range": "file-series",
+      "bars": 3638,
+      "cached": true,
+      "fetchMs": 6,
+      "provider": "data-file"
+    }
+  ],
+  "cache": {
+    "hits": 0,
+    "misses": 0,
+    "writes": 0,
+    "bytes": 0,
+    "dir": "/workspace/chats/7c0ec214b485adcb6fd7aebd/.candle-cache",
+    "ttlMs": 86400000
+  },
+  "errors": []
+}

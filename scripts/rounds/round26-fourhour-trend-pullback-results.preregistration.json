@@ -1,0 +1,66 @@
+{
+  "type": "zonewatch-lab-preregistration",
+  "round": "Round 26 next family — 4-hour EMA20/50 pullback continuation v1 on XAUUSD, NASDAQ and BTCUSD (4h bars from old 15m data)",
+  "registeredAt": "2026-12-25T01:30:34.185Z",
+  "definitionHash": "a320d0b0acf372d71cac3e43f2fb1b3afd10aedc4de765a17cd6216d7ddbb65d",
+  "gate": {
+    "trades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "holdoutStart": "2026-12-10T00:00:00.000Z",
+  "versions": "v1 and v2 only, at most 2 per idea",
+  "definition": {
+    "round": "Round 26 next family — 4-hour EMA20/50 pullback continuation v1 on XAUUSD, NASDAQ and BTCUSD (4h bars from old 15m data)",
+    "note": "Pre-registered before any test runs. New family after the daily pullback and RSI families did not clear the gate. Fixed v1 rule on 4-hour UTC bars (00, 04, 08, 12, 16, 20 UTC built from old 15m bars): 4h uptrend close > EMA50 and EMA20 > EMA50; pullback bar low <= EMA20 and close > EMA20; BUY at the next 4h bar open; mirror SELL in a downtrend. Stop = 1.5x ATR(14) from entry, floor 4x spread; target 2R; time exit at the close of the 20th 4h bar after entry; one open trade at a time; live resolver and stop ladder; no pyramiding. Old data only: XAUUSD uses research/gold-long/xauusd-15m.json (2010-2025); NASDAQ uses research/nasdaq-long/qqq-15m-2021-2026.json (Twelve Data QQQ 15m, New York time converted to UTC, scaled by the median NDX/QQQ ratio, 2021-01-04 to 2026-12-09); BTCUSD uses research/btc-long/btcusd-15m-2021-2026.json (Binance.US BTCUSDT 15m klines, 2021-01-01 to 2026-12-09). Costs: Exness Standard only (XAUUSD spread 0.22; BTCUSD spread 6.4; NASDAQ uses the app cost model spread 1.5, slippage 0.375; slippage 0.25x spread on the others; no commission). Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Live rules are not changed.",
+    "profiles": [
+      "exness-standard"
+    ],
+    "ideas": [
+      {
+        "id": "fourhour-trend-pullback-xauusd",
+        "family": "fourhour-trend-pullback",
+        "timeframe": "4h",
+        "symbols": [
+          "XAUUSD"
+        ],
+        "dataFile": "research/gold-long/xauusd-15m.json",
+        "hypothesis": "On XAUUSD 4h bars built from old 15m data, test 4h EMA20/50 pullback continuation v1: 1.5x ATR stop, 2R target, 20-bar time exit.",
+        "versions": [
+          "v1"
+        ]
+      },
+      {
+        "id": "fourhour-trend-pullback-nasdaq",
+        "family": "fourhour-trend-pullback",
+        "timeframe": "4h",
+        "symbols": [
+          "NASDAQ"
+        ],
+        "dataFile": "research/nasdaq-long/qqq-15m-2021-2026.json",
+        "hypothesis": "On NASDAQ 4h bars built from old 15m data, test 4h EMA20/50 pullback continuation v1: 1.5x ATR stop, 2R target, 20-bar time exit.",
+        "versions": [
+          "v1"
+        ]
+      },
+      {
+        "id": "fourhour-trend-pullback-btcusd",
+        "family": "fourhour-trend-pullback",
+        "timeframe": "4h",
+        "symbols": [
+          "BTCUSD"
+        ],
+        "dataFile": "research/btc-long/btcusd-15m-2021-2026.json",
+        "hypothesis": "On BTCUSD 4h bars built from old 15m data, test 4h EMA20/50 pullback continuation v1: 1.5x ATR stop, 2R target, 20-bar time exit.",
+        "versions": [
+          "v1"
+        ]
+      }
+    ]
+  }
+}

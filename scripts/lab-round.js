@@ -71,6 +71,10 @@ const sessionBreakout = require("./session-breakout-lab");
 const sessionBreakout1r = require("./session-breakout-1r-lab");
 const meanReversion = require("./mean-reversion-lab");
 const dailyMomentum = require("./daily-momentum-lab");
+const dailyTrendPullback = require("./daily-trend-pullback-lab");
+const dailyPullbackConfirm = require("./daily-pullback-confirm-lab");
+const dailyRsiReversion = require("./daily-rsi-reversion-lab");
+const fourHourTrendPullback = require("./fourhour-trend-pullback-lab");
 
 const ALL_PROFILES = ["exness-standard", "justmarkets-standard"];
 const PROFILES = ALL_PROFILES;
@@ -102,6 +106,10 @@ const FAMILIES = {
   "session-breakout-1r": { mod: sessionBreakout1r, symbols: sessionBreakout1r.SYMBOLS, defaultTimeframe: "15m" },
   "mean-reversion": { mod: meanReversion, symbols: meanReversion.SYMBOLS, defaultTimeframe: "15m" },
   "daily-momentum-breakout": { mod: dailyMomentum, symbols: dailyMomentum.SYMBOLS, defaultTimeframe: "1d" },
+  "daily-trend-pullback": { mod: dailyTrendPullback, symbols: dailyTrendPullback.SYMBOLS, defaultTimeframe: "1d" },
+  "daily-pullback-confirm": { mod: dailyPullbackConfirm, symbols: dailyPullbackConfirm.SYMBOLS, defaultTimeframe: "1d" },
+  "daily-rsi-reversion": { mod: dailyRsiReversion, symbols: dailyRsiReversion.SYMBOLS, defaultTimeframe: "1d" },
+  "fourhour-trend-pullback": { mod: fourHourTrendPullback, symbols: fourHourTrendPullback.SYMBOLS, defaultTimeframe: "4h" },
   "live-rule": { mod: null, symbols: retest.SYMBOLS, defaultTimeframe: "15m" },
 };
 

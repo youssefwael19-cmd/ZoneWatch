@@ -2210,3 +2210,59 @@ All rows have 100+ trades, so no market lacks data.
 - **The three 15m families of the round all failed.** Pullback in a strong trend is negative even before costs on all three (gross −0.017R / −0.127R / −0.074R). Mean reversion has positive gross on gold (+0.058R) and BTC (+0.019R), but costs (0.27R on gold from the 1×ATR risk unit against the 0.22 spread) remove it. Session breakout is the best intraday family (NASDAQ +0.080R net, BTC +0.041R net, 2–3/3 blocks) but t-stat stays near 1.2; 1h trend agreement and a 1R target did not fix it.
 - **The sweep-and-retest family is closed** (Rounds 23–24). The three new 15m families are also closed on old data; each has used v1 and the follow-up tests did not pass.
 - **All three markets now have at least one research pass on old data:** XAUUSD with the live 15m zone rule (Round 21 v1, +0.168R, t 2.57, 3/3, 275 trades), NASDAQ with the daily EMA20/50 pullback (Round V, +0.3986R, t 2.92, 3/3, 108 trades), and BTCUSD with daily momentum breakout v1 (Round 25). No live rule moves without Youssef's separate approval.
+
+---
+
+## Round 26 (25 December 2026) — daily momentum v2, BTCUSD proof check, then next families
+
+**Question.** Does the daily momentum breakout idea hold with a 20-day lookback on all three markets, does the BTCUSD pass survive an early/late split, and can the next daily families clear the unchanged gate?
+
+**Pre-registration.** Every test was registered before it ran. Old data only, Exness Standard costs only, sealed hold-out cut at 2026-12-10T00:00:00Z, fixed gate: 100+ trades, above +0.08R net per trade, t-stat 2.0 or more, 2 of 3 blocks positive.
+
+| Test | Registration file | Hash | Registered (UTC) |
+|---|---|---|---|
+| Daily momentum v2 (20-day lookback) | `scripts/rounds/round26-daily-momentum-v2.json` | `c414095fe1d4` | 2026-12-25T01:08:58.049Z |
+| BTCUSD daily momentum v1 proof check | `scripts/rounds/round26-btcusd-daily-proof.json` | `e765f8bb976c` | 2026-12-25T01:08:58.167Z |
+| Daily EMA20/50 trend pullback v2 (2.0× ATR stop) | `scripts/rounds/round26-daily-trend-pullback-v2.json` | `f6932c5ec096` | 2026-12-25T01:14:32.566Z |
+| Daily pullback with next-day confirmation v1 | `scripts/rounds/round26-daily-pullback-confirm.json` | `464927186a61` | 2026-12-25T01:19:12.326Z |
+| Daily RSI(2) reversion v1 | `scripts/rounds/round26-daily-rsi-reversion.json` | `584800ed6c29` | 2026-12-25T01:23:18.425Z |
+| Daily RSI(2) reversion v2 (1R target) | `scripts/rounds/round26-daily-rsi-reversion-v2.json` | `7daf586bfa22` | 2026-12-25T01:26:59.641Z |
+| 4-hour EMA20/50 pullback v1 | `scripts/rounds/round26-fourhour-trend-pullback.json` | `a320d0b0acf3` | 2026-12-25T01:30:34.185Z |
+
+**Round 26 results (Exness Standard costs, old data).**
+
+| Test | Market | Trades | Net R/trade | t-stat | Blocks positive | Verdict |
+|---|---|---:|---:|---:|---|---|
+| Daily momentum v2 (20-day) | XAUUSD | 111 | +0.117R | 1.08 | 2/3 | FAIL — t |
+| Daily momentum v2 (20-day) | NASDAQ | 121 | +0.147R | 1.38 | 3/3 | FAIL — t |
+| Daily momentum v2 (20-day) | BTCUSD | 177 | +0.161R | 1.74 | 3/3 | FAIL — t |
+| Daily trend pullback v2 (2.0× ATR stop) | XAUUSD | 99 | +0.237R | 2.12 | 3/3 | FAIL — 99 trades (needs 100) |
+| Daily trend pullback v2 (2.0× ATR stop) | NASDAQ | 92 | +0.360R | 2.84 | 3/3 | FAIL — 92 trades (needs 100) |
+| Daily trend pullback v2 (2.0× ATR stop) | BTCUSD | 139 | +0.011R | 0.11 | 2/3 | FAIL — net, t |
+| Daily pullback confirmation v1 | XAUUSD | 78 | +0.160R | 1.25 | 2/3 | FAIL — sample, t |
+| Daily pullback confirmation v1 | NASDAQ | 78 | +0.320R | 2.40 | 2/3 | FAIL — sample |
+| Daily pullback confirmation v1 | BTCUSD | 100 | −0.018R | −0.16 | 1/3 | FAIL — net, t, blocks |
+| Daily RSI(2) reversion v1 | XAUUSD | 174 | +0.119R | 1.64 | 2/3 | FAIL — t |
+| Daily RSI(2) reversion v1 | NASDAQ | 181 | +0.155R | 1.94 | 3/3 | FAIL — t |
+| Daily RSI(2) reversion v1 | BTCUSD | 263 | +0.090R | 1.49 | 3/3 | FAIL — t |
+| Daily RSI(2) reversion v2 (1R) | XAUUSD | 184 | +0.087R | 1.41 | 2/3 | FAIL — t |
+| Daily RSI(2) reversion v2 (1R) | NASDAQ | 193 | +0.069R | 1.06 | 3/3 | FAIL — net, t |
+| Daily RSI(2) reversion v2 (1R) | BTCUSD | 277 | +0.020R | 0.40 | 2/3 | FAIL — net, t |
+| 4-hour EMA20/50 pullback v1 | XAUUSD | 1,254 | +0.041R | 1.21 | 2/3 | FAIL — net, t |
+| 4-hour EMA20/50 pullback v1 | NASDAQ | 171 | +0.094R | 0.96 | 2/3 | FAIL — t |
+| 4-hour EMA20/50 pullback v1 | BTCUSD | 649 | +0.030R | 0.69 | 2/3 | FAIL — net, t |
+
+**BTCUSD proof check on the passing Round 25 rule (10-day lookback).** Split point by time: 2021-12-16T12:00:00Z (midpoint of the BTCUSD daily file; 1,819 bars each half).
+
+| Half | Dates | Trades | Net R/trade | Gross R/trade | Cost R/trade | t-stat | Blocks | Verdict |
+|---|---|---:|---:|---:|---:|---:|---|---|
+| Early | 2016-12-24 to 2021-12-16 | 104 | +0.281R | +0.303R | 0.0159R | 2.41 | 3/3 (35@+0.428 / 34@+0.218 / 35@+0.197) | PASS |
+| Late | 2021-12-17 to 2026-12-09 | 93 | +0.063R | +0.067R | 0.0026R | 0.52 | 3/3 (32@+0.045 / 32@+0.084 / 29@+0.061) | FAIL — sample 93, net 0.063R, t 0.52 |
+
+**What Round 26 says.**
+
+- **The BTCUSD daily momentum pass is weak.** It works in the early half (104 trades, +0.281R, t 2.41) and not in the late half (93 trades, +0.063R, t 0.52). The late half misses sample size, net and t-stat. Do not treat that pass as proven.
+- **The 20-day lookback made daily momentum weaker, not stronger:** BTCUSD fell from t 2.15 (10-day) to t 1.74 (20-day); XAUUSD and NASDAQ still fail t-stat. This idea is closed after v1 and v2.
+- **Daily trend pullback v2 (2.0× ATR stop) was strong per trade but too rare:** XAUUSD 99 trades (+0.237R, t 2.12, 3/3) and NASDAQ 92 trades (+0.360R, t 2.84, 3/3) fail only the 100-trade gate. The idea is closed after Round V v1 and this v2.
+- **Daily RSI(2) reversion v1 was positive on all three** with 100+ trades and 2–3/3 blocks, but t-stat was 1.49–1.94, just under 2.0. Changing the target to 1R (v2) made it worse. The idea is closed.
+- **No new pass in Round 26.** Live rules are unchanged. The test loop stopped at the 25-minute turn limit.

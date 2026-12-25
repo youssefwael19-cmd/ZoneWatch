@@ -1,0 +1,34 @@
+{
+  "round": "Round 26 next family — daily pullback with next-day confirmation v1 on XAUUSD, NASDAQ and BTCUSD (daily, 10-year old data)",
+  "note": "Pre-registered before any test runs. New family after daily trend pullback v2 (2.0x ATR stop) gave strong t-stats (+0.237R t 2.12 gold, +0.360R t 2.84 Nasdaq) but only 99 and 92 trades, below the 100-trade gate. Fixed v1 rule: daily uptrend close > EMA50 and EMA20 > EMA50; pullback day closes at or below EMA20 (close <= EMA20); the next daily bar confirms with a close above EMA20; BUY at the open of the following daily bar. Mirror SELL in a downtrend (close < EMA50, EMA20 < EMA50, prior bar close >= EMA20, confirmation bar closes below EMA20). Stop = 2.0x ATR(14) from entry, floor 4x spread; target 2R; time exit at the close of the 20th daily bar after entry; one open trade at a time; live resolver and stop ladder; no pyramiding. Old daily data only from the cached Yahoo 10-year series, all bars strictly before the 2026-12-10T00:00:00Z cut: XAUUSD GC=F (.candle-cache/deep_yahoo_GC_F_GC_F_1d_10y_cut_1796860800000-4adb493af5b8.json); NASDAQ NDX (.candle-cache/deep_yahoo_NDX_NDX_1d_10y_cut_1796860800000-885d578a7f39.json); BTCUSD BTC-USD (.candle-cache/deep_yahoo_BTC-USD_BTC-USD_1d_10y_cut_1796860800000-44051bc63223.json). Costs: Exness Standard only (XAUUSD spread 0.22; BTCUSD spread 6.4; NASDAQ uses the app cost model spread 1.5, slippage 0.375; slippage 0.25x spread on the others; no commission). Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Live rules are not changed.",
+  "profiles": ["exness-standard"],
+  "ideas": [
+    {
+      "id": "daily-pullback-confirm-xauusd",
+      "family": "daily-pullback-confirm",
+      "timeframe": "1d",
+      "symbols": ["XAUUSD"],
+      "dataFile": ".candle-cache/deep_yahoo_GC_F_GC_F_1d_10y_cut_1796860800000-4adb493af5b8.json",
+      "hypothesis": "On XAUUSD daily bars, test daily pullback with next-day confirmation v1: EMA20/50 trend, pullback close <= EMA20, next-day close back above EMA20, next-open entry, 2.0x ATR stop, 2R target, 20-bar time exit.",
+      "versions": ["v1"]
+    },
+    {
+      "id": "daily-pullback-confirm-nasdaq",
+      "family": "daily-pullback-confirm",
+      "timeframe": "1d",
+      "symbols": ["NASDAQ"],
+      "dataFile": ".candle-cache/deep_yahoo_NDX_NDX_1d_10y_cut_1796860800000-885d578a7f39.json",
+      "hypothesis": "On NASDAQ daily bars, test daily pullback with next-day confirmation v1: EMA20/50 trend, pullback close <= EMA20, next-day close back above EMA20, next-open entry, 2.0x ATR stop, 2R target, 20-bar time exit.",
+      "versions": ["v1"]
+    },
+    {
+      "id": "daily-pullback-confirm-btcusd",
+      "family": "daily-pullback-confirm",
+      "timeframe": "1d",
+      "symbols": ["BTCUSD"],
+      "dataFile": ".candle-cache/deep_yahoo_BTC-USD_BTC-USD_1d_10y_cut_1796860800000-44051bc63223.json",
+      "hypothesis": "On BTCUSD daily bars, test daily pullback with next-day confirmation v1: EMA20/50 trend, pullback close <= EMA20, next-day close back above EMA20, next-open entry, 2.0x ATR stop, 2R target, 20-bar time exit.",
+      "versions": ["v1"]
+    }
+  ]
+}

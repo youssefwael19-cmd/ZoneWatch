@@ -1,0 +1,34 @@
+{
+  "round": "Round 26 — daily momentum breakout v2 (20-day lookback) on XAUUSD, NASDAQ and BTCUSD (daily, 10-year old data)",
+  "note": "Pre-registered before any test runs. Version 2 of the Round 25 daily momentum breakout family. One change only from v1: the breakout lookback is 20 daily bars (highest high / lowest low of the prior 20 daily bars) instead of 10. Everything else stays v1: signal on the daily close in the direction of the daily EMA(50) (BUY: close above the 20-day high and above EMA(50); SELL: close below the 20-day low and below EMA(50)); entry at the open of the next daily bar (no same-bar fill); stop = 2.0x ATR(14) from entry; skip stops thinner than 4x spread; target 2R; time exit at the close of the 20th daily bar after entry; one open trade at a time; live resolver and stop ladder (break-even at +1R, trail above 1.5R); no pyramiding. Old daily data only from the cached Yahoo 10-year series, all bars strictly before the 2026-12-10T00:00:00Z cut: XAUUSD GC=F (.candle-cache/deep_yahoo_GC_F_GC_F_1d_10y_cut_1796860800000-4adb493af5b8.json, 2016-12-23 to 2026-12-09); NASDAQ NDX (.candle-cache/deep_yahoo_NDX_NDX_1d_10y_cut_1796860800000-885d578a7f39.json, 2016-12-27 to 2026-12-09); BTCUSD BTC-USD (.candle-cache/deep_yahoo_BTC-USD_BTC-USD_1d_10y_cut_1796860800000-44051bc63223.json, 2016-12-24 to 2026-12-09). Costs: Exness Standard only (XAUUSD spread 0.22; BTCUSD spread 6.4; NASDAQ uses the app cost model spread 1.5, slippage 0.375; slippage 0.25x spread on the others). Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Live rules are not changed.",
+  "profiles": ["exness-standard"],
+  "ideas": [
+    {
+      "id": "daily-momentum-breakout-xauusd-v2",
+      "family": "daily-momentum-breakout",
+      "timeframe": "1d",
+      "symbols": ["XAUUSD"],
+      "dataFile": ".candle-cache/deep_yahoo_GC_F_GC_F_1d_10y_cut_1796860800000-4adb493af5b8.json",
+      "hypothesis": "On XAUUSD daily bars, test daily momentum breakout v2: 20-day high/low close breakout in the EMA(50) direction, next-open entry, 2.0x ATR stop, 2R target, 20-bar time exit.",
+      "versions": ["v2"]
+    },
+    {
+      "id": "daily-momentum-breakout-nasdaq-v2",
+      "family": "daily-momentum-breakout",
+      "timeframe": "1d",
+      "symbols": ["NASDAQ"],
+      "dataFile": ".candle-cache/deep_yahoo_NDX_NDX_1d_10y_cut_1796860800000-885d578a7f39.json",
+      "hypothesis": "On NASDAQ daily bars, test daily momentum breakout v2: 20-day high/low close breakout in the EMA(50) direction, next-open entry, 2.0x ATR stop, 2R target, 20-bar time exit.",
+      "versions": ["v2"]
+    },
+    {
+      "id": "daily-momentum-breakout-btcusd-v2",
+      "family": "daily-momentum-breakout",
+      "timeframe": "1d",
+      "symbols": ["BTCUSD"],
+      "dataFile": ".candle-cache/deep_yahoo_BTC-USD_BTC-USD_1d_10y_cut_1796860800000-44051bc63223.json",
+      "hypothesis": "On BTCUSD daily bars, test daily momentum breakout v2: 20-day high/low close breakout in the EMA(50) direction, next-open entry, 2.0x ATR stop, 2R target, 20-bar time exit.",
+      "versions": ["v2"]
+    }
+  ]
+}
