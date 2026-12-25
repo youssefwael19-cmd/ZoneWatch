@@ -1,0 +1,235 @@
+{
+  "round": "Round 34 NASDAQ regime test — variant B stormy bars only, early and late half proof checks",
+  "registration": {
+    "type": "zonewatch-lab-preregistration",
+    "round": "Round 34 NASDAQ regime test — variant B stormy bars only, early and late half proof checks",
+    "registeredAt": "2026-12-25T23:35:44.918Z",
+    "definitionHash": "76af1fb336d0488a0c80d13f1270532ae42b4b81b5acc44744baf8cff2db3580",
+    "gate": {
+      "trades": 100,
+      "expectancy": 0.08,
+      "tStat": 2,
+      "positiveFolds": 2,
+      "blocks": 3
+    },
+    "brokerProfiles": [
+      "exness-standard"
+    ],
+    "holdoutStart": "2026-12-10T00:00:00.000Z",
+    "definition": {
+      "round": "Round 34 NASDAQ regime test — variant B stormy bars only, early and late half proof checks",
+      "note": "Pre-registered before the half-split checks run. Same rule and same regime as Round 34 NASDAQ variant B stormy: base zone rule on research/nasdaq-long/qqq-15m-2021-2026.json with daily bias from research/nasdaq-long/ndx-1d-1985-2026.json; ATR(14) at the signal bar i compared with the median of ATR(14) over the 60 prior bars (i-60..i-1, strictly past); stormy = ATR(14)[i] above that median; take signals only in stormy bars; tie excluded. Each half (split at the time midpoint between the first and last bar of the 15m series) runs the same rule from scratch with its own warm-up. Exness Standard costs; old data only; hold-out cut at 2026-12-10T00:00:00Z. Same gate each half: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Live rules are not changed.",
+      "kind": "halves",
+      "family": "zone",
+      "market": "NASDAQ",
+      "variant": "stormy",
+      "setup": "zone-limit-edge-wide-1r-7d",
+      "dataFile": "research/nasdaq-long/qqq-15m-2021-2026.json",
+      "dailyFile": "research/nasdaq-long/ndx-1d-1985-2026.json",
+      "regime": {
+        "atrPeriod": 14,
+        "medianBars": 60,
+        "medianRange": "bars i-60..i-1 (strictly past)",
+        "calm": "ATR(14)[i] < median",
+        "stormy": "ATR(14)[i] > median",
+        "tie": "excluded from both"
+      }
+    }
+  },
+  "market": "NASDAQ",
+  "variant": "stormy",
+  "dataFile": "research/nasdaq-long/qqq-15m-2021-2026.json",
+  "holdoutCut": "2026-12-10T00:00:00.000Z",
+  "brokerProfile": "exness-standard",
+  "regime": {
+    "atrPeriod": 14,
+    "medianBars": 60,
+    "medianRange": "bars i-60..i-1 (strictly past)",
+    "calm": "ATR(14)[i] < median",
+    "stormy": "ATR(14)[i] > median",
+    "tie": "excluded from both"
+  },
+  "finishedAt": "2026-12-25T23:36:02.661Z",
+  "splitAt": "2023-12-23T05:37:30.000Z",
+  "early": {
+    "filtered": {
+      "n": 47,
+      "winrate": 63.8,
+      "totalR": 10.63,
+      "expectancy": 0.226,
+      "tStat": 1.47,
+      "blocks": [
+        {
+          "fold": 1,
+          "n": 18,
+          "winrate": 72.2,
+          "totalR": 7.75,
+          "expectancy": 0.431,
+          "tStat": 1.97
+        },
+        {
+          "fold": 2,
+          "n": 17,
+          "winrate": 64.7,
+          "totalR": 4.78,
+          "expectancy": 0.281,
+          "tStat": 1.17
+        },
+        {
+          "fold": 3,
+          "n": 12,
+          "winrate": 50,
+          "totalR": -1.9,
+          "expectancy": -0.158,
+          "tStat": -0.43
+        }
+      ],
+      "positiveFolds": 2,
+      "reasons": [
+        "47 trades (needs 100)",
+        "t-stat 1.47 (needs 2)"
+      ],
+      "pass": false,
+      "removedSignals": 47,
+      "removedByState": {
+        "calm": 47,
+        "stormy": 0,
+        "tie": 0
+      },
+      "maxDrawdownR": 4.86
+    },
+    "baseline": {
+      "n": 70,
+      "winrate": 57.1,
+      "totalR": 4.61,
+      "expectancy": 0.066,
+      "tStat": 0.49,
+      "blocks": [
+        {
+          "fold": 1,
+          "n": 26,
+          "winrate": 61.5,
+          "totalR": 5.57,
+          "expectancy": 0.214,
+          "tStat": 1.1
+        },
+        {
+          "fold": 2,
+          "n": 25,
+          "winrate": 60,
+          "totalR": 2.09,
+          "expectancy": 0.083,
+          "tStat": 0.35
+        },
+        {
+          "fold": 3,
+          "n": 19,
+          "winrate": 47.4,
+          "totalR": -3.05,
+          "expectancy": -0.161,
+          "tStat": -0.59
+        }
+      ],
+      "positiveFolds": 2,
+      "reasons": [
+        "70 trades (needs 100)",
+        "0.066R per trade net (needs above 0.08R)",
+        "t-stat 0.49 (needs 2)"
+      ],
+      "pass": false,
+      "maxDrawdownR": 9.8
+    }
+  },
+  "late": {
+    "filtered": {
+      "n": 42,
+      "winrate": 47.6,
+      "totalR": -8.96,
+      "expectancy": -0.213,
+      "tStat": -1.12,
+      "blocks": [
+        {
+          "fold": 1,
+          "n": 15,
+          "winrate": 46.7,
+          "totalR": -2.21,
+          "expectancy": -0.147,
+          "tStat": -0.5
+        },
+        {
+          "fold": 2,
+          "n": 13,
+          "winrate": 53.8,
+          "totalR": -3.35,
+          "expectancy": -0.258,
+          "tStat": -0.61
+        },
+        {
+          "fold": 3,
+          "n": 14,
+          "winrate": 42.9,
+          "totalR": -3.4,
+          "expectancy": -0.243,
+          "tStat": -0.81
+        }
+      ],
+      "positiveFolds": 0,
+      "reasons": [
+        "42 trades (needs 100)",
+        "-0.213R per trade net (needs above 0.08R)",
+        "t-stat -1.12 (needs 2)",
+        "0/3 blocks positive (needs 2)"
+      ],
+      "pass": false,
+      "removedSignals": 25,
+      "removedByState": {
+        "calm": 25,
+        "stormy": 0,
+        "tie": 0
+      },
+      "maxDrawdownR": 9.93
+    },
+    "baseline": {
+      "n": 52,
+      "winrate": 48.1,
+      "totalR": -10.93,
+      "expectancy": -0.21,
+      "tStat": -1.22,
+      "blocks": [
+        {
+          "fold": 1,
+          "n": 16,
+          "winrate": 50,
+          "totalR": -1.22,
+          "expectancy": -0.076,
+          "tStat": -0.27
+        },
+        {
+          "fold": 2,
+          "n": 16,
+          "winrate": 56.3,
+          "totalR": -2.38,
+          "expectancy": -0.149,
+          "tStat": -0.41
+        },
+        {
+          "fold": 3,
+          "n": 20,
+          "winrate": 40,
+          "totalR": -7.32,
+          "expectancy": -0.366,
+          "tStat": -1.35
+        }
+      ],
+      "positiveFolds": 0,
+      "reasons": [
+        "52 trades (needs 100)",
+        "-0.21R per trade net (needs above 0.08R)",
+        "t-stat -1.22 (needs 2)",
+        "0/3 blocks positive (needs 2)"
+      ],
+      "pass": false,
+      "maxDrawdownR": 11.89
+    }
+  }
+}

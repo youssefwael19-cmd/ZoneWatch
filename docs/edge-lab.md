@@ -2806,3 +2806,42 @@ NQ=F halves: TS momentum early 88 trades, +0.171R, t 1.15, 3/3 (fails 100 trades
 - **NASDAQ:** no pause and no stop/target step (its record never reached t 2.0 with 50+ trades). Risk moved 9 times, which changed only position size: net R and t-stat are identical, and max account drawdown fell from 8.66% to 7.46%.
 
 **What Round 33 says.** **The self-adjusting bot hurts.** On the same data it lowered net R per trade on both profitable markets (XAUUSD +0.190R → +0.173R; BTCUSD +0.474R → +0.427R), lowered pooled net from +0.204R to +0.181R and pooled t-stat from 4.36 to 4.06, and raised max drawdown in R on both (XAUUSD 12.86 → 16.44; BTCUSD 4.98 → 5.58). The reason is the stop/target step: it fired on an early hot record and made later trades worse (gold's middle block +0.089R → +0.032R; BTC's late block +0.511R → +0.402R). The risk rule did not help: being "hot" kept risk at 1.0% for years on gold, which raised account drawdown from 6.26% to 16.86%. On NASDAQ the bot did nothing to returns (only risk sizing, slightly lower account drawdown). Verdict: **do not build it live.** The three live rules stay as deployed; the sealed hold-out was not read or changed.
+
+---
+
+## Round 34 (25 December 2026) — calm / stormy regime test on NASDAQ (test only)
+
+**Question.** The same rule may win in a calm market and lose in a stormy one, and a filter on the market state may fix it. Options gamma is paid data we do not have, so the regime uses volatility. Does a calm-only or stormy-only filter fix the NASDAQ base zone rule? Test NASDAQ first; repeat on gold and BTC only if it works there.
+
+**Rules held fixed.** Test only: no live rule or setting changed; sealed hold-out cut at 2026-12-10T00:00:00Z untouched; old data only; Exness Standard costs only. Base rule: NASDAQ zone base rule (15m, limit entry at zone far edge, ATR(14) 1.5× stop beyond far side, 1R target from limit fill, 7-day hold, 4× spread floor, higher-timeframe filter on) on `research/nasdaq-long/qqq-15m-2021-2026.json` with daily bias from `research/nasdaq-long/ndx-1d-1985-2026.json`. The unfiltered rule reproduces the Round 33 fixed run: **122 trades, −0.052R, t −0.49, 1/3 blocks**.
+
+**Regime definition (fixed before running).** On the same 15m timeframe: ATR(14) at the signal bar i compared with the median of ATR(14) over the 60 prior bars (bars i−60..i−1, strictly past bars, no lookahead). **Calm** = ATR(14)[i] below that median. **Stormy** = ATR(14)[i] above it. A tie is excluded from both. Variant A takes signals only in calm bars; variant B only in stormy bars. Everything else (entries, exits, costs, bar-close logic) stays the same. Gate: 100+ trades full sample, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive; each half separately under the same terms. A filter that only helps by cutting most trades below 100 counts as a fail.
+
+**Pre-registration.** Registered before any test ran: calm full `scripts/rounds/round34-nasdaq-calm-v1.json` (hash `ea24367df6df`), calm halves `scripts/rounds/round34-nasdaq-calm-v1-halves.json` (hash `b478f57bee4b`), stormy full `scripts/rounds/round34-nasdaq-stormy-v1.json` (hash `8b970797c87c`), stormy halves `scripts/rounds/round34-nasdaq-stormy-v1-halves.json` (hash `76af1fb336d0`).
+
+### NASDAQ full sample (15m, Exness Standard costs)
+
+| Version | Trades | Net R/trade | Total R | t-stat | Blocks | Signals removed | Gate |
+|---|---:|---:|---:|---:|---|---:|---|
+| Unfiltered (base) | 122 | −0.052R | −6.32R | −0.49 | 1/3 (+0.150 / −0.122 / −0.270) | 0 | fail |
+| Variant A — calm only | 60 | −0.119R | −7.16R | −0.74 | 1/3 (+0.095 / −0.250 / −0.398) | 134 (all stormy) | **FAIL** — 60 trades, net, t, blocks |
+| Variant B — stormy only | 89 | +0.019R | +1.67R | 0.15 | 1/3 (+0.358 / −0.152 / −0.250) | 72 (all calm) | **FAIL** — 89 trades, net, t, blocks |
+
+"Signals removed" counts signal-bar candidates that passed the base confirmation, thin-stop and limit-pullback checks but failed the regime; some of them would not have filled the limit order anyway.
+
+### NASDAQ halves (split at 2023-12-23T05:37:30Z; each half run from scratch with its own warm-up)
+
+| Variant | Half | Trades | Net R/trade | t-stat | Blocks | Signals removed | Gate |
+|---|---|---:|---:|---:|---|---:|---|
+| Calm | Early | 39 | −0.009R | −0.05 | 2/3 (+0.211 / +0.006 / −0.355) | 66 | **FAIL** — 39 trades, net, t |
+| Calm | Late | 21 | −0.325R | −1.03 | 0/3 (−0.015 / −0.342 / −0.421) | 68 | **FAIL** — 21 trades, net, t, blocks |
+| Stormy | Early | 47 | +0.226R | 1.47 | 2/3 (+0.431 / +0.281 / −0.158) | 47 | **FAIL** — 47 trades, t |
+| Stormy | Late | 42 | −0.213R | −1.12 | 0/3 (−0.147 / −0.258 / −0.243) | 25 | **FAIL** — 42 trades, net, t, blocks |
+
+**What Round 34 says.**
+
+- **The calm filter hurts.** It cut 122 trades to 60 and made net worse (−0.052R → −0.119R, t −0.74); both halves are negative or flat, and it fails every gate item.
+- **The stormy filter is only slightly less bad.** It cut 122 trades to 89 and moved net to +0.019R (t 0.15), still far below the +0.08R and t 2.0 bars, with 1/3 blocks. The early half looks better (+0.226R, t 1.47) but the late half is negative (−0.213R, t −1.12). It adds no proof.
+- **Neither filter clears the gate, and neither comes close.** Even without the 100-trade bar, both variants fail net R and t-stat. The idea that a calm/stormy volatility filter fixes the NASDAQ base rule is **not supported**.
+- **Gold and BTC were not tested.** The repeat on gold and BTC was planned only if the filter worked on NASDAQ; it did not, so those tests were not run.
+- **Plain answer — which state the NASDAQ rule belongs in:** neither. The volatility regime does not separate a winning state from a losing state for this rule. The unfiltered rule loses a little, the calm filter loses more, and the stormy filter is only about flat. No live rule changed; the sealed hold-out was not read or changed.
