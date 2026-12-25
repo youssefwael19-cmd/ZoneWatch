@@ -2158,3 +2158,55 @@ Two Groq models (`openai/gpt-oss-120b` and `llama-3.3-70b-versatile`) are pre-re
 | sweep-retest-btcusd-v2 | BTCUSD | v2 sweep/retest/confirm rule (1h trend, 20-bar swing, 13:00–21:00 UTC, 0.5× ATR buffer) | 876 | −0.077R | −1.95 | 1/3 (304@−0.148 / 322@+0.030 / 250@−0.129) | FAIL — net, t-stat, blocks |
 
 **What Round 24 says.** All three markets still fail the gate, but the filters helped NASDAQ and BTCUSD a lot. NASDAQ went from −0.208R to −0.002R net and turned gross positive (+0.046R) with 422 trades; costs (0.034R) eat that small edge. BTCUSD went from −0.157R to −0.077R net with 876 trades and 1/3 blocks positive. XAUUSD stays clearly negative (−0.194R, 2,913 trades, 0/3 blocks) even before costs (−0.040R gross). The sweep-and-retest family is now closed after v1 and v2. Live rules are unchanged.
+
+---
+
+## Round 25 (25 December 2026) — three new families plus follow-ups until a pass
+
+**Question.** Can three different idea families (pullback in a strong trend, session breakout, mean reversion in a quiet tape), each as v1 on all three markets, find a market that passes the unchanged gate? If nothing passed, the round kept going with follow-up pre-registered tests until a pass or 30 minutes.
+
+**Pre-registration.** Every test was registered before it ran. Each family has its own registration file and hash (Exness Standard only, old data only, sealed hold-out cut at 2026-12-10T00:00:00Z, fixed gate: 100+ trades, above +0.08R net per trade, t-stat 2.0 or more, 2 of 3 blocks positive):
+
+| Test | Registration file | Hash | Registered (UTC) |
+|---|---|---|---|
+| Family 1: pullback in a strong trend v1 | `scripts/rounds/round25-pullback-trend.json` | `49721171dc38` | 2026-12-25T00:45:22.925Z |
+| Family 2: session breakout v1 | `scripts/rounds/round25-session-breakout.json` | `64fc4c1cfcd7` | 2026-12-25T00:45:23.142Z |
+| Family 3: mean reversion in a quiet tape v1 | `scripts/rounds/round25-mean-reversion.json` | `0edf6a3d959c` | 2026-12-25T00:45:23.358Z |
+| Follow-up: session breakout v2 (1h EMA(50) trend agreement) | `scripts/rounds/round25-session-breakout-v2.json` | `194b23d0629c` | 2026-12-25T00:48:46.862Z |
+| Follow-up: session breakout with 1R target (new family) | `scripts/rounds/round25-session-breakout-1r.json` | `735d4f76817c` | 2026-12-25T00:55:05.980Z |
+| Follow-up: daily momentum breakout v1 (new family) | `scripts/rounds/round25-daily-momentum-breakout.json` | `44d95886a7b4` | 2026-12-25T00:59:58.355Z |
+
+All three initial families were registered before any test ran. The 15m tests used the Round 22 research files (XAUUSD 2010–2025, NASDAQ QQQ-scaled 2021–2026, BTCUSD 2021–2026). The daily family used the cached 10-year Yahoo daily files (GC=F, NDX, BTC-USD; 2,505 / 2,502 / 3,638 bars, all ending 2026-12-09). Live rules were not changed.
+
+**Round 25 results (Exness Standard costs, old data).**
+
+| Family | Market | Trades | Net R/trade | t-stat | Blocks positive | Verdict |
+|---|---|---:|---:|---:|---|---|
+| Pullback in a strong trend v1 | XAUUSD | 22,569 | −0.199R | −24.89 | 0/3 | FAIL — net, t, blocks |
+| Pullback in a strong trend v1 | NASDAQ | 2,251 | −0.178R | −5.43 | 0/3 | FAIL — net, t, blocks |
+| Pullback in a strong trend v1 | BTCUSD | 14,540 | −0.151R | −15.31 | 0/3 | FAIL — net, t, blocks |
+| Session breakout v1 (2R) | XAUUSD | 3,401 | −0.049R | −2.45 | 0/3 | FAIL — net, t, blocks |
+| Session breakout v1 (2R) | NASDAQ | 368 | +0.080R | 1.18 | 2/3 | FAIL — net (not above 0.08), t |
+| Session breakout v1 (2R) | BTCUSD | 1,300 | +0.041R | 1.27 | 3/3 | FAIL — net, t |
+| Mean reversion in a quiet tape v1 | XAUUSD | 9,124 | −0.212R | −7.62 | 0/3 | FAIL — net, t, blocks |
+| Mean reversion in a quiet tape v1 | NASDAQ | 1,107 | −0.271R | −2.80 | 0/3 | FAIL — net, t, blocks |
+| Mean reversion in a quiet tape v1 | BTCUSD | 5,396 | −0.080R | −1.93 | 0/3 | FAIL — net, t, blocks |
+| Session breakout v2 (1h trend agreement) | XAUUSD | 2,112 | −0.051R | −2.01 | 0/3 | FAIL — net, t, blocks |
+| Session breakout v2 (1h trend agreement) | NASDAQ | 287 | +0.038R | 0.50 | 2/3 | FAIL — net, t |
+| Session breakout v2 (1h trend agreement) | BTCUSD | 925 | +0.043R | 1.11 | 3/3 | FAIL — net, t |
+| Session breakout 1R target v1 | XAUUSD | 3,589 | −0.056R | −3.31 | 0/3 | FAIL — net, t, blocks |
+| Session breakout 1R target v1 | NASDAQ | 441 | −0.019R | −0.38 | 1/3 | FAIL — net, t, blocks |
+| Session breakout 1R target v1 | BTCUSD | 1,416 | +0.024R | 0.91 | 3/3 | FAIL — net, t |
+| Daily momentum breakout v1 | XAUUSD | 139 | +0.097R | 0.99 | 2/3 (49@+0.131 / 43@−0.073 / 47@+0.216) | FAIL — t |
+| Daily momentum breakout v1 | NASDAQ | 135 | +0.152R | 1.52 | 3/3 (44@+0.214 / 50@+0.029 / 41@+0.235) | FAIL — t |
+| Daily momentum breakout v1 | BTCUSD | 199 | +0.181R | 2.15 | 3/3 (69@+0.324 / 68@+0.151 / 62@+0.056) | **PASS** (research only) |
+
+All rows have 100+ trades, so no market lacks data.
+
+**What Round 25 says.**
+
+- **A pass was found: BTCUSD daily momentum breakout v1**, 199 trades, +0.181R net per trade (+0.194R gross, 0.0095R cost), t-stat 2.15, 3/3 blocks positive. This is research only: no live rule, setting or order sending changed.
+- **XAUUSD and NASDAQ daily momentum are positive but not proven:** XAUUSD +0.097R, t 0.99; NASDAQ +0.152R, t 1.52. Both pass net and (for NASDAQ) blocks, but fail t-stat 2.0.
+- **The three 15m families of the round all failed.** Pullback in a strong trend is negative even before costs on all three (gross −0.017R / −0.127R / −0.074R). Mean reversion has positive gross on gold (+0.058R) and BTC (+0.019R), but costs (0.27R on gold from the 1×ATR risk unit against the 0.22 spread) remove it. Session breakout is the best intraday family (NASDAQ +0.080R net, BTC +0.041R net, 2–3/3 blocks) but t-stat stays near 1.2; 1h trend agreement and a 1R target did not fix it.
+- **The sweep-and-retest family is closed** (Rounds 23–24). The three new 15m families are also closed on old data; each has used v1 and the follow-up tests did not pass.
+- **All three markets now have at least one research pass on old data:** XAUUSD with the live 15m zone rule (Round 21 v1, +0.168R, t 2.57, 3/3, 275 trades), NASDAQ with the daily EMA20/50 pullback (Round V, +0.3986R, t 2.92, 3/3, 108 trades), and BTCUSD with daily momentum breakout v1 (Round 25). No live rule moves without Youssef's separate approval.

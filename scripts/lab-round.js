@@ -66,6 +66,11 @@ const asalyaRetest = require("./asalya-retest-lab");
 const asalyaRetestTargets = require("./asalya-retest-targets-lab");
 const asalyaRetestGold = require("./asalya-retest-gold-lab");
 const sweepRetest = require("./sweep-retest-lab");
+const pullbackTrend = require("./pullback-trend-lab");
+const sessionBreakout = require("./session-breakout-lab");
+const sessionBreakout1r = require("./session-breakout-1r-lab");
+const meanReversion = require("./mean-reversion-lab");
+const dailyMomentum = require("./daily-momentum-lab");
 
 const ALL_PROFILES = ["exness-standard", "justmarkets-standard"];
 const PROFILES = ALL_PROFILES;
@@ -92,6 +97,11 @@ const FAMILIES = {
     defaultTimeframe: "15m",
   },
   "sweep-retest": { mod: sweepRetest, symbols: sweepRetest.SYMBOLS, defaultTimeframe: "15m" },
+  "pullback-trend": { mod: pullbackTrend, symbols: pullbackTrend.SYMBOLS, defaultTimeframe: "15m" },
+  "session-breakout": { mod: sessionBreakout, symbols: sessionBreakout.SYMBOLS, defaultTimeframe: "15m" },
+  "session-breakout-1r": { mod: sessionBreakout1r, symbols: sessionBreakout1r.SYMBOLS, defaultTimeframe: "15m" },
+  "mean-reversion": { mod: meanReversion, symbols: meanReversion.SYMBOLS, defaultTimeframe: "15m" },
+  "daily-momentum-breakout": { mod: dailyMomentum, symbols: dailyMomentum.SYMBOLS, defaultTimeframe: "1d" },
   "live-rule": { mod: null, symbols: retest.SYMBOLS, defaultTimeframe: "15m" },
 };
 
@@ -476,6 +486,10 @@ async function main() {
   const def = validateDefinition(JSON.parse(fs.readFileSync(path.resolve(args.register), "utf-8")));
   const out = args.out || path.join(os.tmpdir(), `lab-round-${Date.now()}.json`);
   const record = preregister(def, out);
+  if (args["register-only"] === "true") {
+    log(`Registered only: hash ${record.definitionHash} at ${record.registeredAt} (no test run)`);
+    return;
+  }
   const profiles = profilesFor(def);
   const history = args.history ? String(args.history) : null;
   const parallel = Math.max(1, Math.min(4, Number(args.parallel) || 2));
