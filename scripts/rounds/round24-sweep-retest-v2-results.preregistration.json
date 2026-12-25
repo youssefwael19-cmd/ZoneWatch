@@ -1,0 +1,66 @@
+{
+  "type": "zonewatch-lab-preregistration",
+  "round": "Round 24 — sweep, retest and confirmation rule v2 on XAUUSD, NASDAQ and BTCUSD (15m, extended old data)",
+  "registeredAt": "2026-12-25T00:31:27.044Z",
+  "definitionHash": "9d60a3dfdea07d203c79a690f4942371f4f5f64784e22efb6edcef9d2475f00d",
+  "gate": {
+    "trades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "holdoutStart": "2026-12-10T00:00:00.000Z",
+  "versions": "v1 and v2 only, at most 2 per idea",
+  "definition": {
+    "round": "Round 24 — sweep, retest and confirmation rule v2 on XAUUSD, NASDAQ and BTCUSD (15m, extended old data)",
+    "note": "Pre-registered before any test runs. This is version 2 (the second and last version) of the Round 23 sweep-and-retest idea. Fixed v2 rule, all four changes in one version: (1) the 1h trend must agree with the trade direction, measured from completed 1h candles only: up when the last completed 1h close is above its EMA(50), down when below; BUY needs up, SELL needs down. (2) The sweep must take out the high or low of the last 20 bars and close back inside, instead of the last 10 bars. (3) Entry bar open time must be inside the market UTC window: XAUUSD 07:00-21:00, NASDAQ 13:30-20:00, BTCUSD 13:00-21:00. (4) Stop buffer behind the sweep extreme is 0.5x ATR(14) on BTCUSD; XAUUSD and NASDAQ keep 0.25x ATR(14). Everything else from v1 is unchanged: zone from swept level to sweep wick extreme; first retest touch within 20 bars after the sweep; confirmation candle in the retest..retest+3 window that closes in the trade direction and beyond the zone; entry at confirmation close; skip stops thinner than 4x spread; target 2R; 7-day hold; one open trade at a time; 30-minute cooldown; live resolver and stop ladder. Old data only: XAUUSD uses research/gold-long/xauusd-15m.json (2010-2025); NASDAQ uses research/nasdaq-long/qqq-15m-2021-2026.json (Twelve Data QQQ 15m, New York time converted to UTC, scaled by the median NDX/QQQ ratio, 2021-01-04 to 2026-12-09); BTCUSD uses research/btc-long/btcusd-15m-2021-2026.json (Binance.US BTCUSDT 15m klines, 2021-01-01 to 2026-12-09). Costs: Exness Standard only. Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Live rules are not changed.",
+    "profiles": [
+      "exness-standard"
+    ],
+    "ideas": [
+      {
+        "id": "sweep-retest-xauusd-v2",
+        "family": "sweep-retest",
+        "timeframe": "15m",
+        "symbols": [
+          "XAUUSD"
+        ],
+        "dataFile": "research/gold-long/xauusd-15m.json",
+        "hypothesis": "On XAUUSD 15m, test the fixed v2 sweep-and-retest rule: 20-bar swing sweep with close back inside, 1h EMA(50) trend agreement, entry only 07:00-21:00 UTC, 0.25x ATR stop behind the sweep, target 2R, 7-day hold. One change on this market; no other filter.",
+        "versions": [
+          "v2"
+        ]
+      },
+      {
+        "id": "sweep-retest-nasdaq-v2",
+        "family": "sweep-retest",
+        "timeframe": "15m",
+        "symbols": [
+          "NASDAQ"
+        ],
+        "dataFile": "research/nasdaq-long/qqq-15m-2021-2026.json",
+        "hypothesis": "On NASDAQ 15m, test the fixed v2 sweep-and-retest rule: 20-bar swing sweep with close back inside, 1h EMA(50) trend agreement, entry only 13:30-20:00 UTC, 0.25x ATR stop behind the sweep, target 2R, 7-day hold. One change on this market; no other filter.",
+        "versions": [
+          "v2"
+        ]
+      },
+      {
+        "id": "sweep-retest-btcusd-v2",
+        "family": "sweep-retest",
+        "timeframe": "15m",
+        "symbols": [
+          "BTCUSD"
+        ],
+        "dataFile": "research/btc-long/btcusd-15m-2021-2026.json",
+        "hypothesis": "On BTCUSD 15m, test the fixed v2 sweep-and-retest rule: 20-bar swing sweep with close back inside, 1h EMA(50) trend agreement, entry only 13:00-21:00 UTC, 0.5x ATR stop behind the sweep, target 2R, 7-day hold. One change on this market; no other filter.",
+        "versions": [
+          "v2"
+        ]
+      }
+    ]
+  }
+}

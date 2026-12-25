@@ -44,7 +44,95 @@ const RULE_V1 = Object.freeze({
   minStopSpreads: 4,
   cooldownMinutes: 30,
 });
-const RULES = { v1: RULE_V1 };
+// Rule set v2 (pre-registered for Round 24 before running, after seeing v1
+// only). Four changes in one version: 1h trend must agree, 20-bar swing sweep,
+// UTC market time windows, and a 0.5x ATR stop buffer on BTCUSD.
+const RULE_V2 = Object.freeze({
+  ...RULE_V1,
+  id: "sweep-retest-v2",
+  swingLookback: 20,
+  trendHours: 1,
+  trendEmaPeriod: 50,
+  windowsBySymbol: {
+    XAUUSD: { start: 7 * 60, end: 21 * 60, text: "07:00-21:00 UTC" },
+    NASDAQ: { start: 13 * 60 + 30, end: 20 * 60, text: "13:30-20:00 UTC" },
+    BTCUSD: { start: 13 * 60, end: 21 * 60, text: "13:00-21:00 UTC" },
+  },
+  stopBufferAtrBySymbol: { BTCUSD: 0.5 },
+});
+const RULES = { v1: RULE_V1, v2: RULE_V2 };
+
+/** Simple EMA over a list of closes; returns one value per input point. */
+function emaSeries(values, period) {
+  const out = new Array(values.length).fill(null);
+  if (!values.length) return out;
+  const k = 2 / (period + 1);
+  let ema = values[0];
+  out[0] = ema;
+  for (let i = 1; i < values.length; i++) {
+    ema = values[i] * k + ema * (1 - k);
+    out[i] = ema;
+  }
+  return out;
+}
+
+/**
+ * 1h trend per 15m entry bar, from completed 1h candles only: up when the last
+ * completed 1h close is above its EMA(50), down when it is below.
+ */
+function hourlyTrendFor(bars, period = 50) {
+  const bucketStarts = [];
+  const bucketCloses = [];
+  for (const b of bars) {
+    const t = Number(b.t);
+    if (!Number.isFinite(t)) continue;
+    const bs = Math.floor(t / 3600000) * 3600000;
+    if (!bucketStarts.length || bucketStarts[bucketStarts.length - 1] !== bs) {
+      bucketStarts.push(bs);
+      bucketCloses.push(Number(b.c));
+    } else {
+      bucketCloses[bucketCloses.length - 1] = Number(b.c);
+    }
+  }
+  const ema = emaSeries(bucketCloses, period);
+  const byStart = new Map();
+  for (let i = 0; i < bucketStarts.length; i++) {
+    const close = bucketCloses[i];
+    const avg = ema[i];
+    byStart.set(
+      bucketStarts[i],
+      Number.isFinite(close) && Number.isFinite(avg) ? (close > avg ? "up" : close < avg ? "down" : "flat") : "flat"
+    );
+  }
+  const trend = new Array(bars.length).fill("flat");
+  const starts = bucketStarts;
+  for (let i = 0; i < bars.length; i++) {
+    const t = Number(bars[i].t);
+    // Last hourly bucket that finished at or before this 15m bar opens.
+    let lo = 0;
+    let hi = starts.length - 1;
+    let best = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (starts[mid] + 3600000 <= t) {
+        best = mid;
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    if (best >= 0) trend[i] = byStart.get(starts[best]) || "flat";
+  }
+  return trend;
+}
+
+function inWindow(symbol, t, rule) {
+  const win = rule.windowsBySymbol && rule.windowsBySymbol[symbol];
+  if (!win) return true;
+  const d = new Date(t);
+  const minuteOfDay = d.getUTCHours() * 60 + d.getUTCMinutes();
+  return minuteOfDay >= win.start && minuteOfDay < win.end;
+}
 
 /** Simple ATR(14) series, same definition as lab.atrAt. */
 function atrSeries(bars, period = 14) {
@@ -114,6 +202,7 @@ function walkMarket({ symbol, bars, atr, costModel, timeframe, rule }) {
   const trades = [];
   let nextAllowed = WARMUP;
   const stats = { sweepsSeen: 0, droppedRetest: 0, droppedConfirm: 0, droppedThin: 0 };
+  const trend = rule.trendEmaPeriod ? hourlyTrendFor(bars, rule.trendEmaPeriod) : null;
 
   for (let w = WARMUP; w < bars.length - 1; w++) {
     if (w < nextAllowed) continue;
@@ -168,6 +257,10 @@ function walkMarket({ symbol, bars, atr, costModel, timeframe, rule }) {
       const b = bars[j];
       const op = Number(b.o);
       const cl = Number(b.c);
+      // v2: entry bar must be inside the market time window.
+      if (!inWindow(symbol, Number(b.t), rule)) continue;
+      // v2: 1h trend must agree with the trade direction.
+      if (trend && (side === "BUY" ? trend[j] !== "up" : trend[j] !== "down")) continue;
       if (side === "BUY") {
         if (cl > op && cl > zoneTop) {
           c = j;
@@ -187,8 +280,9 @@ function walkMarket({ symbol, bars, atr, costModel, timeframe, rule }) {
     const aC = atr[c];
     if (!(aC > 0)) continue;
     const entry = Number(bars[c].c);
-    const stop =
-      side === "BUY" ? sLow - rule.stopBufferAtr * aC : sHigh + rule.stopBufferAtr * aC;
+    const buffer =
+      (rule.stopBufferAtrBySymbol && rule.stopBufferAtrBySymbol[symbol]) || rule.stopBufferAtr;
+    const stop = side === "BUY" ? sLow - buffer * aC : sHigh + buffer * aC;
     const risk = Math.abs(entry - stop);
     if (!(risk > 0)) continue;
     if (risk < rule.minStopSpreads * costModel.spread) {
@@ -249,9 +343,12 @@ function walkMarket({ symbol, bars, atr, costModel, timeframe, rule }) {
 module.exports = {
   RULES,
   RULE_V1,
+  RULE_V2,
   SYMBOLS,
   WARMUP,
   atrSeries,
+  emaSeries,
+  hourlyTrendFor,
   costModelFor,
   walkMarket,
 };

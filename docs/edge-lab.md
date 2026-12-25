@@ -2140,3 +2140,21 @@ Two Groq models (`openai/gpt-oss-120b` and `llama-3.3-70b-versatile`) are pre-re
 | sweep-retest-btcusd | BTCUSD | New v1 sweep/retest/confirm rule replaces live entry, stop and target | 8,767 | −0.157R | −12.61 | 0/3 (3,145@−0.119 / 2,897@−0.186 / 2,725@−0.169) | FAIL — net, t-stat, blocks |
 
 **What Round 23 says.** All three markets fail the gate with strong negative t-stats and 0 of 3 blocks positive. The loss is not caused by costs alone: gross expectancy before costs is also negative on all three (XAUUSD −0.032R, NASDAQ −0.145R, BTCUSD −0.081R), with win rates of 31–32% against a 2R target (break-even before the stop ladder needs 33.3%). The rule also fires very often (15,029 gold trades, 1,914 NASDAQ, 8,767 BTCUSD), so most setups are low-quality noise in flat or choppy conditions. Live rules are unchanged. `scripts/sweep-retest-lab.js` holds the fixed v1 rule and `scripts/lab-round.js` registers the `sweep-retest` family.
+
+---
+
+## Round 24 (25 December 2026) — sweep, retest and confirmation rule v2 on all three markets
+
+**Question.** Does the second and last version of the sweep-and-retest idea clear the unchanged gate on old 15m data? v2 adds four changes in one version: 1h trend agreement (completed 1h close above/below its EMA(50)), a 20-bar swing sweep, UTC market entry windows (XAUUSD 07:00–21:00, NASDAQ 13:30–20:00, BTCUSD 13:00–21:00), and a 0.5× ATR stop buffer on BTCUSD (0.25× kept on XAUUSD and NASDAQ).
+
+**Pre-registration.** Registered before any test ran in `scripts/rounds/round24-sweep-retest-v2.json` (record `round24-sweep-retest-v2-results.preregistration.json`, hash `9d60a3dfdea0`, 2026-12-25T00:31:27.044Z). Exness Standard only, fixed gate: 100+ trades, above +0.08R net per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Round 22 research files used: XAUUSD 2010–2025, NASDAQ QQQ-scaled 2021–2026, BTCUSD 2021–2026. Live rules were not changed.
+
+**Round 24 results (Exness Standard costs, old data).**
+
+| Idea | Market | Change only | Trades | Net R/trade | t-stat | Blocks | Gate |
+|---|---|---|---:|---:|---:|---|---|
+| sweep-retest-xauusd-v2 | XAUUSD | v2 sweep/retest/confirm rule (1h trend, 20-bar swing, 07:00–21:00 UTC, 0.25× ATR buffer) | 2,913 | −0.194R | −8.89 | 0/3 (1,024@−0.172 / 851@−0.282 / 1,038@−0.143) | FAIL — net, t-stat, blocks |
+| sweep-retest-nasdaq-v2 | NASDAQ | v2 sweep/retest/confirm rule (1h trend, 20-bar swing, 13:30–20:00 UTC, 0.25× ATR buffer) | 422 | −0.002R | −0.03 | 1/3 (136@+0.067 / 145@−0.060 / 141@−0.008) | FAIL — net, t-stat, blocks |
+| sweep-retest-btcusd-v2 | BTCUSD | v2 sweep/retest/confirm rule (1h trend, 20-bar swing, 13:00–21:00 UTC, 0.5× ATR buffer) | 876 | −0.077R | −1.95 | 1/3 (304@−0.148 / 322@+0.030 / 250@−0.129) | FAIL — net, t-stat, blocks |
+
+**What Round 24 says.** All three markets still fail the gate, but the filters helped NASDAQ and BTCUSD a lot. NASDAQ went from −0.208R to −0.002R net and turned gross positive (+0.046R) with 422 trades; costs (0.034R) eat that small edge. BTCUSD went from −0.157R to −0.077R net with 876 trades and 1/3 blocks positive. XAUUSD stays clearly negative (−0.194R, 2,913 trades, 0/3 blocks) even before costs (−0.040R gross). The sweep-and-retest family is now closed after v1 and v2. Live rules are unchanged.
