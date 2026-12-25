@@ -2266,3 +2266,107 @@ All rows have 100+ trades, so no market lacks data.
 - **Daily trend pullback v2 (2.0× ATR stop) was strong per trade but too rare:** XAUUSD 99 trades (+0.237R, t 2.12, 3/3) and NASDAQ 92 trades (+0.360R, t 2.84, 3/3) fail only the 100-trade gate. The idea is closed after Round V v1 and this v2.
 - **Daily RSI(2) reversion v1 was positive on all three** with 100+ trades and 2–3/3 blocks, but t-stat was 1.49–1.94, just under 2.0. Changing the target to 1R (v2) made it worse. The idea is closed.
 - **No new pass in Round 26.** Live rules are unchanged. The test loop stopped at the 25-minute turn limit.
+
+---
+
+## Round 27 (25 December 2026) — longer daily history, daily trend pullback v2 re-check, and follow-up families
+
+**Question.** The Round 26 daily trend pullback v2 (2.0× ATR stop) missed the 100-trade gate by a few trades but had strong t-stats. Does longer old daily history confirm it, and do the next daily families clear the gate with sound early and late halves?
+
+**Data source and coverage.** Longer old daily history came from the public Yahoo Finance chart endpoint (no key, no card), fetched by `scripts/fetch-long-daily.js`. Every bar at or after the sealed hold-out cut 2026-12-10T00:00:00Z was dropped before writing:
+
+| Market | Yahoo symbol | Bars | Coverage | File |
+|---|---|---:|---|---|
+| XAUUSD | GC=F | 6,595 | 2000-08-30 to 2026-12-09 | `research/gold-long/xauusd-1d-2000-2026.json` |
+| NASDAQ | ^NDX | 10,378 | 1985-10-01 to 2026-12-09 | `research/nasdaq-long/ndx-1d-1985-2026.json` |
+| BTCUSD | BTC-USD | 4,467 | 2014-09-17 to 2026-12-09 | `research/btc-long/btcusd-1d-2014-2026.json` |
+
+**Pre-registration.** Every full-sample test and every half-split proof check was registered before it ran (Exness Standard costs only, old data only, hold-out cut at 2026-12-10T00:00:00Z, fixed gate: 100+ trades, above +0.08R net per trade, t-stat 2.0 or more, 2 of 3 blocks positive).
+
+| Test | Registration file | Hash |
+|---|---|---|
+| Daily trend pullback v2 long | `scripts/rounds/round27-daily-trend-pullback-v2-long.json` | `32d3944b3358` |
+| Daily trend pullback v2 halves | `scripts/rounds/round27-daily-trend-pullback-v2-halves.json` | `258388bc1809` |
+| Daily RSI(2) reversion v1 long | `scripts/rounds/round27-daily-rsi-reversion-v1-long.json` | `275c72aa4056` |
+| Daily RSI(2) reversion v1 halves | `scripts/rounds/round27-daily-rsi-reversion-v1-halves.json` | `dd729d3357fb` |
+| Daily momentum breakout v1 long | `scripts/rounds/round27-daily-momentum-v1-long.json` | `0fb4f6aaabaf` |
+| Daily momentum breakout v1 halves | `scripts/rounds/round27-daily-momentum-v1-halves.json` | `a198946130cc` |
+| Daily pullback confirmation v1 long | `scripts/rounds/round27-daily-pullback-confirm-v1-long.json` | `9c5f708496e4` |
+| Daily pullback confirmation v1 halves | `scripts/rounds/round27-daily-pullback-confirm-v1-halves.json` | `f8f55c7a0ca2` |
+| Daily SMA(200) trend following v1 long | `scripts/rounds/round27-daily-ma-trend-v1-long.json` | `2b4a6d2d3491` |
+| Daily SMA(200) trend following v1 halves | `scripts/rounds/round27-daily-ma-trend-v1-halves.json` | `c95bc181e712` |
+| Daily SMA(200) trend following v2 (20-day slope) long | `scripts/rounds/round27-daily-ma-trend-v2-long.json` | `9c57835903f0` |
+| Daily SMA(200) trend following v2 halves | `scripts/rounds/round27-daily-ma-trend-v2-halves.json` | `690647dee244` |
+
+**Full-sample results (Exness Standard costs, old data).**
+
+| Test | Market | Trades | Net R/trade | t-stat | Blocks positive | Verdict |
+|---|---|---:|---:|---:|---|---|
+| Daily trend pullback v2 (2.0× ATR stop) | XAUUSD | 247 | +0.057R | 0.77 | 2/3 | FAIL — net, t |
+| Daily trend pullback v2 (2.0× ATR stop) | NASDAQ | 431 | −0.015R | −0.26 | 1/3 | FAIL — net, t, blocks |
+| Daily trend pullback v2 (2.0× ATR stop) | BTCUSD | 166 | −0.042R | −0.50 | 1/3 | FAIL — net, t, blocks |
+| Daily RSI(2) reversion v1 | XAUUSD | 486 | +0.020R | 0.42 | 1/3 | FAIL — net, t, blocks |
+| Daily RSI(2) reversion v1 | NASDAQ | 764 | −0.005R | −0.14 | 2/3 | FAIL — net, t |
+| Daily RSI(2) reversion v1 | BTCUSD | 322 | +0.047R | 0.86 | 1/3 | FAIL — net, t, blocks |
+| Daily momentum breakout v1 (10-day) | XAUUSD | 415 | −0.013R | −0.22 | 2/3 | FAIL — net, t |
+| Daily momentum breakout v1 (10-day) | NASDAQ | 550 | −0.012R | −0.26 | 1/3 | FAIL — net, t, blocks |
+| Daily momentum breakout v1 (10-day) | BTCUSD | 218 | +0.155R | 1.91 | 3/3 | FAIL — t |
+| Daily pullback confirmation v1 | XAUUSD | 219 | +0.019R | 0.23 | 1/3 | FAIL — net, t, blocks |
+| Daily pullback confirmation v1 | NASDAQ | 351 | −0.001R | −0.01 | 1/3 | FAIL — net, t, blocks |
+| Daily pullback confirmation v1 | BTCUSD | 119 | −0.048R | −0.49 | 1/3 | FAIL — net, t, blocks |
+| Daily SMA(200) trend following v1 | XAUUSD | 601 | +0.157R | 3.15 | 3/3 (226@+0.200 / 200@+0.050 / 175@+0.225) | **PASS** (research only) |
+| Daily SMA(200) trend following v1 | NASDAQ | 881 | +0.053R | 1.37 | 2/3 | FAIL — net, t |
+| Daily SMA(200) trend following v1 | BTCUSD | 357 | +0.136R | 2.25 | 3/3 | **PASS** (research only) |
+| Daily SMA(200) trend following v2 (20-day slope) | XAUUSD | 519 | +0.190R | 3.51 | 3/3 (205@+0.227 / 164@+0.089 / 150@+0.251) | **PASS** (research only) |
+| Daily SMA(200) trend following v2 (20-day slope) | NASDAQ | 778 | +0.075R | 1.78 | 2/3 | FAIL — net, t |
+| Daily SMA(200) trend following v2 (20-day slope) | BTCUSD | 306 | +0.123R | 1.89 | 3/3 | FAIL — t |
+
+**Half-split proof checks (early = bars before time midpoint, late = bars after; each half runs the same rule from scratch with its own warm-up).**
+
+| Test | Market | Half | Dates | Trades | Net R/trade | t-stat | Blocks positive | Verdict |
+|---|---|---|---|---:|---:|---:|---|---|
+| Daily trend pullback v2 | XAUUSD | Early | 2000-08-30 to 2013-10-18 | 113 | −0.016R | −0.14 | 1/3 | FAIL — net, t, blocks |
+| Daily trend pullback v2 | XAUUSD | Late | 2013-10-21 to 2026-12-09 | 130 | +0.114R | 1.17 | 2/3 | FAIL — t |
+| Daily trend pullback v2 | NASDAQ | Early | 1985-10-01 to 2006-05-05 | 211 | −0.071R | −0.91 | 1/3 | FAIL — net, t, blocks |
+| Daily trend pullback v2 | NASDAQ | Late | 2006-05-08 to 2026-12-09 | 217 | +0.032R | 0.39 | 2/3 | FAIL — net, t |
+| Daily trend pullback v2 | BTCUSD | Early | 2014-09-17 to 2020-10-27 | 78 | −0.107R | −0.88 | 1/3 | FAIL — sample, net, t, blocks |
+| Daily trend pullback v2 | BTCUSD | Late | 2020-10-28 to 2026-12-09 | 86 | +0.004R | 0.03 | 2/3 | FAIL — sample, net, t |
+| Daily RSI(2) reversion v1 | XAUUSD | Early | 2000-08-30 to 2013-10-18 | 245 | +0.002R | 0.03 | 1/3 | FAIL — net, t, blocks |
+| Daily RSI(2) reversion v1 | XAUUSD | Late | 2013-10-21 to 2026-12-09 | 231 | +0.045R | 0.71 | 2/3 | FAIL — net, t |
+| Daily RSI(2) reversion v1 | NASDAQ | Early | 1985-10-01 to 2006-05-05 | 389 | −0.059R | −1.13 | 2/3 | FAIL — net, t |
+| Daily RSI(2) reversion v1 | NASDAQ | Late | 2006-05-08 to 2026-12-09 | 367 | +0.059R | 1.08 | 1/3 | FAIL — net, t, blocks |
+| Daily RSI(2) reversion v1 | BTCUSD | Early | 2014-09-17 to 2020-10-27 | 152 | +0.007R | 0.09 | 2/3 | FAIL — net, t |
+| Daily RSI(2) reversion v1 | BTCUSD | Late | 2020-10-28 to 2026-12-09 | 160 | +0.025R | 0.35 | 2/3 | FAIL — net, t |
+| Daily momentum breakout v1 | XAUUSD | Early | 2000-08-30 to 2013-10-18 | 221 | −0.031R | −0.37 | 2/3 | FAIL — net, t |
+| Daily momentum breakout v1 | XAUUSD | Late | 2013-10-21 to 2026-12-09 | 188 | +0.032R | 0.38 | 2/3 | FAIL — net, t |
+| Daily momentum breakout v1 | NASDAQ | Early | 1985-10-01 to 2006-05-05 | 252 | −0.079R | −1.09 | 0/3 | FAIL — net, t, blocks |
+| Daily momentum breakout v1 | NASDAQ | Late | 2006-05-08 to 2026-12-09 | 293 | +0.049R | 0.75 | 2/3 | FAIL — net, t |
+| Daily momentum breakout v1 | BTCUSD | Early | 2014-09-17 to 2020-10-27 | 96 | +0.185R | 1.50 | 2/3 | FAIL — sample, t |
+| Daily momentum breakout v1 | BTCUSD | Late | 2020-10-28 to 2026-12-09 | 115 | +0.069R | 0.63 | 3/3 | FAIL — net, t |
+| Daily pullback confirmation v1 | XAUUSD | Early | 2000-08-30 to 2013-10-18 | 110 | +0.069R | 0.57 | 1/3 | FAIL — net, t, blocks |
+| Daily pullback confirmation v1 | XAUUSD | Late | 2013-10-21 to 2026-12-09 | 105 | −0.025R | −0.23 | 2/3 | FAIL — net, t |
+| Daily pullback confirmation v1 | NASDAQ | Early | 1985-10-01 to 2006-05-05 | 170 | −0.018R | −0.22 | 2/3 | FAIL — net, t |
+| Daily pullback confirmation v1 | NASDAQ | Late | 2006-05-08 to 2026-12-09 | 178 | +0.021R | 0.24 | 2/3 | FAIL — net, t |
+| Daily pullback confirmation v1 | BTCUSD | Early | 2014-09-17 to 2020-10-27 | 54 | −0.176R | −1.28 | 1/3 | FAIL — sample, net, t, blocks |
+| Daily pullback confirmation v1 | BTCUSD | Late | 2020-10-28 to 2026-12-09 | 64 | +0.027R | 0.19 | 2/3 | FAIL — sample, net, t |
+| Daily SMA(200) trend v1 | XAUUSD | Early | 2000-08-30 to 2013-10-18 | 311 | +0.209R | 2.80 | 3/3 | PASS |
+| Daily SMA(200) trend v1 | XAUUSD | Late | 2013-10-21 to 2026-12-09 | 268 | +0.134R | 1.94 | 2/3 | FAIL — t |
+| Daily SMA(200) trend v1 | NASDAQ | Early | 1985-10-01 to 2006-05-05 | 432 | −0.039R | −0.71 | 1/3 | FAIL — net, t, blocks |
+| Daily SMA(200) trend v1 | NASDAQ | Late | 2006-05-08 to 2026-12-09 | 433 | +0.153R | 2.73 | 3/3 | PASS |
+| Daily SMA(200) trend v1 | BTCUSD | Early | 2014-09-17 to 2020-10-27 | 172 | +0.165R | 1.85 | 3/3 | FAIL — t |
+| Daily SMA(200) trend v1 | BTCUSD | Late | 2020-10-28 to 2026-12-09 | 163 | +0.053R | 0.62 | 2/3 | FAIL — net, t |
+| Daily SMA(200) trend v2 | XAUUSD | Early | 2000-08-30 to 2013-10-18 | 279 | +0.231R | 2.92 | 3/3 (99@+0.196 / 99@+0.237 / 81@+0.265) | PASS |
+| Daily SMA(200) trend v2 | XAUUSD | Late | 2013-10-21 to 2026-12-09 | 222 | +0.166R | 2.20 | 3/3 (77@+0.034 / 73@+0.076 / 72@+0.399) | PASS |
+| Daily SMA(200) trend v2 | NASDAQ | Early | 1985-10-01 to 2006-05-05 | 371 | +0.009R | 0.15 | 2/3 | FAIL — net, t |
+| Daily SMA(200) trend v2 | NASDAQ | Late | 2006-05-08 to 2026-12-09 | 394 | +0.142R | 2.40 | 3/3 | PASS |
+| Daily SMA(200) trend v2 | BTCUSD | Early | 2014-09-17 to 2020-10-27 | 147 | +0.161R | 1.68 | 2/3 | FAIL — t |
+| Daily SMA(200) trend v2 | BTCUSD | Late | 2020-10-28 to 2026-12-09 | 136 | +0.012R | 0.12 | 1/3 | FAIL — net, t, blocks |
+
+**What Round 27 says.**
+
+- **The Round 26 near-pass on daily trend pullback v2 was period-specific.** On longer history (gold 2000–2026, Nasdaq 1985–2026, BTC 2014–2026) it fails the gate on all three markets and every half fails too. More history showed the edge was not stable; the 100-trade miss was not the only problem.
+- **The daily RSI(2) reversion, daily momentum breakout and daily pullback confirmation families also fail on longer history** (full sample and every half), so their 10-year positive numbers did not survive.
+- **New family: daily SMA(200) trend following v2 with a 20-day SMA slope filter.** On XAUUSD: 519 trades, +0.190R net per trade, t 3.51, 3/3 blocks positive. Both halves pass the same gate: Early 279 trades, +0.231R, t 2.92, 3/3; Late 222 trades, +0.166R, t 2.20, 3/3. This is a sound full and half pass on old data and is named ready for Youssef's approval. Research only: no live rule changed.
+- **v1 of the same family passed gold and BTCUSD full sample** (gold +0.157R t 3.15; BTCUSD +0.136R t 2.25) but gold v1 missed the late half t-stat (1.94) and BTCUSD failed both halves. v2 fixed gold (both halves pass) but BTCUSD v2 missed t (1.89) and both BTCUSD halves fail. BTCUSD is not sound.
+- **NASDAQ still has no sound pass.** The best was daily SMA(200) trend v2 late half (+0.142R, t 2.40, 3/3), but the early half is flat (+0.009R, t 0.15) and the full sample is +0.075R, t 1.78 (net and t just fail).
+- **Ready for approval today: XAUUSD**, daily SMA(200) trend following v2 (buy next open while daily close is above SMA(200) and SMA(200) is above its value 20 days ago; sell the mirror; stop 2.0× ATR(14), target 2R, 20-bar time exit), on old daily data 2000–2026 with both halves passing. No live rule changes without Youssef's approval.

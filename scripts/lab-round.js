@@ -75,6 +75,7 @@ const dailyTrendPullback = require("./daily-trend-pullback-lab");
 const dailyPullbackConfirm = require("./daily-pullback-confirm-lab");
 const dailyRsiReversion = require("./daily-rsi-reversion-lab");
 const fourHourTrendPullback = require("./fourhour-trend-pullback-lab");
+const dailyMaTrend = require("./daily-ma-trend-lab");
 
 const ALL_PROFILES = ["exness-standard", "justmarkets-standard"];
 const PROFILES = ALL_PROFILES;
@@ -110,6 +111,7 @@ const FAMILIES = {
   "daily-pullback-confirm": { mod: dailyPullbackConfirm, symbols: dailyPullbackConfirm.SYMBOLS, defaultTimeframe: "1d" },
   "daily-rsi-reversion": { mod: dailyRsiReversion, symbols: dailyRsiReversion.SYMBOLS, defaultTimeframe: "1d" },
   "fourhour-trend-pullback": { mod: fourHourTrendPullback, symbols: fourHourTrendPullback.SYMBOLS, defaultTimeframe: "4h" },
+  "daily-ma-trend": { mod: dailyMaTrend, symbols: dailyMaTrend.SYMBOLS, defaultTimeframe: "1d" },
   "live-rule": { mod: null, symbols: retest.SYMBOLS, defaultTimeframe: "15m" },
 };
 

@@ -1,0 +1,34 @@
+{
+  "round": "Round 27 next idea v2 — daily SMA(200) trend following with 20-day SMA slope on longer gold, Nasdaq and Bitcoin daily history",
+  "note": "Pre-registered before any test runs. Version 2 (second and last version) of the Round 27 daily SMA(200) trend following idea. One change only from v1: the SMA(200) regime must slope — BUY only when SMA(200) is above its value 20 daily bars ago, SELL only when SMA(200) is below its value 20 daily bars ago. Everything else stays v1: BUY at the next daily open in an up regime, SELL at the next daily open in a down regime; stop = 2.0x ATR(14) from entry with 4x spread floor; target 2R; time exit at the close of the 20th daily bar after entry; one open trade at a time; live resolver and stop ladder; no pyramiding. Longer old daily history from the public Yahoo Finance chart API (no key, no card), every bar at or after 2026-12-10T00:00:00Z dropped before use: XAUUSD GC=F 2000-08-30 to 2026-12-09 (research/gold-long/xauusd-1d-2000-2026.json); NASDAQ ^NDX 1985-10-01 to 2026-12-09 (research/nasdaq-long/ndx-1d-1985-2026.json); BTCUSD BTC-USD 2014-09-17 to 2026-12-09 (research/btc-long/btcusd-1d-2014-2026.json). Costs: Exness Standard only (XAUUSD spread 0.22; BTCUSD spread 6.4; NASDAQ uses the app cost model spread 1.5, slippage 0.375; slippage 0.25x spread on the others; no commission). Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Live rules are not changed.",
+  "profiles": ["exness-standard"],
+  "ideas": [
+    {
+      "id": "daily-ma-trend-xauusd-v2-long",
+      "family": "daily-ma-trend",
+      "timeframe": "1d",
+      "symbols": ["XAUUSD"],
+      "dataFile": "research/gold-long/xauusd-1d-2000-2026.json",
+      "hypothesis": "On XAUUSD daily bars 2000-2026, test daily SMA(200) trend following v2 with a 20-day SMA slope filter.",
+      "versions": ["v2"]
+    },
+    {
+      "id": "daily-ma-trend-nasdaq-v2-long",
+      "family": "daily-ma-trend",
+      "timeframe": "1d",
+      "symbols": ["NASDAQ"],
+      "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json",
+      "hypothesis": "On NASDAQ daily bars 1985-2026, test daily SMA(200) trend following v2 with a 20-day SMA slope filter.",
+      "versions": ["v2"]
+    },
+    {
+      "id": "daily-ma-trend-btcusd-v2-long",
+      "family": "daily-ma-trend",
+      "timeframe": "1d",
+      "symbols": ["BTCUSD"],
+      "dataFile": "research/btc-long/btcusd-1d-2014-2026.json",
+      "hypothesis": "On BTCUSD daily bars 2014-2026, test daily SMA(200) trend following v2 with a 20-day SMA slope filter.",
+      "versions": ["v2"]
+    }
+  ]
+}

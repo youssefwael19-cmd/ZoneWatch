@@ -1,0 +1,47 @@
+{
+  "type": "zonewatch-lab-preregistration",
+  "round": "Round 27 next idea — daily momentum breakout v1 early and late half proof checks on longer daily history",
+  "registeredAt": "2026-12-25T01:42:09.666Z",
+  "definitionHash": "a198946130cc5bf8ca081dd307ea8dd0fdfcec801893d905505572c050e6dc55",
+  "gate": {
+    "trades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "holdoutStart": "2026-12-10T00:00:00.000Z",
+  "definition": {
+    "round": "Round 27 next idea — daily momentum breakout v1 early and late half proof checks on longer daily history",
+    "note": "Pre-registered before the half-split checks run. Same rule as Round 25 daily momentum breakout v1: 10-day high/low close breakout in the daily EMA(50) direction, next-open entry, 2.0x ATR(14) stop with 4x spread floor, 2R target, 20-bar time exit, one open trade at a time, live resolver and stop ladder. Each market's old daily series is split into two halves by time at the midpoint between its first and last bar timestamp. Each half runs the same rule from scratch with its own warm-up, Exness Standard costs, old data only, hold-out cut at 2026-12-10T00:00:00Z, and the same gate (100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 blocks positive). Data: Yahoo Finance chart API daily files cut at 2026-12-10: XAUUSD GC=F 2000-08-30 to 2026-12-09; NASDAQ ^NDX 1985-10-01 to 2026-12-09; BTCUSD BTC-USD 2014-09-17 to 2026-12-09.",
+    "family": "daily-momentum-breakout",
+    "ruleVersion": "v1",
+    "rule": {
+      "id": "daily-momentum-breakout-v1",
+      "lookback": 10,
+      "trendEmaPeriod": 50,
+      "atrPeriod": 14,
+      "stopAtr": 2,
+      "targetR": 2,
+      "maxHoldBars": 20,
+      "minStopSpreads": 4
+    },
+    "split": "time midpoint between first and last bar",
+    "holdoutCut": "2026-12-10T00:00:00.000Z",
+    "profile": "exness-standard",
+    "markets": {
+      "XAUUSD": {
+        "dataFile": "research/gold-long/xauusd-1d-2000-2026.json"
+      },
+      "NASDAQ": {
+        "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json"
+      },
+      "BTCUSD": {
+        "dataFile": "research/btc-long/btcusd-1d-2014-2026.json"
+      }
+    }
+  }
+}

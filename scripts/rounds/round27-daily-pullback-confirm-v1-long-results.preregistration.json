@@ -1,0 +1,66 @@
+{
+  "type": "zonewatch-lab-preregistration",
+  "round": "Round 27 next idea — daily pullback with next-day confirmation v1 on longer gold, Nasdaq and Bitcoin daily history",
+  "registeredAt": "2026-12-25T01:42:09.813Z",
+  "definitionHash": "9c5f708496e43d77330b3ed10946e807cff4036a571d9373091cc3071a1a4cc1",
+  "gate": {
+    "trades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "holdoutStart": "2026-12-10T00:00:00.000Z",
+  "versions": "v1 and v2 only, at most 2 per idea",
+  "definition": {
+    "round": "Round 27 next idea — daily pullback with next-day confirmation v1 on longer gold, Nasdaq and Bitcoin daily history",
+    "note": "Pre-registered before any test runs. Longer-history re-check of the Round 26 daily pullback with next-day confirmation v1 rule (on the 10-year files it gave +0.160R gold and +0.320R Nasdaq but only 78 trades each). Rule unchanged: daily uptrend close > EMA50 and EMA20 > EMA50; pullback day close <= EMA20; the next daily bar closes above EMA20; BUY at the open of the following daily bar; mirror SELL in a downtrend (close < EMA50, EMA20 < EMA50, prior bar close >= EMA20, confirmation bar closes below EMA20); stop = 2.0x ATR(14) from entry with 4x spread floor; target 2R; time exit at the close of the 20th daily bar after entry; one open trade at a time; live resolver and stop ladder; no pyramiding. Longer old daily history from the public Yahoo Finance chart API (no key, no card), every bar at or after 2026-12-10T00:00:00Z dropped before use: XAUUSD GC=F 2000-08-30 to 2026-12-09 (research/gold-long/xauusd-1d-2000-2026.json); NASDAQ ^NDX 1985-10-01 to 2026-12-09 (research/nasdaq-long/ndx-1d-1985-2026.json); BTCUSD BTC-USD 2014-09-17 to 2026-12-09 (research/btc-long/btcusd-1d-2014-2026.json). Costs: Exness Standard only (XAUUSD spread 0.22; BTCUSD spread 6.4; NASDAQ uses the app cost model spread 1.5, slippage 0.375; slippage 0.25x spread on the others; no commission). Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Live rules are not changed.",
+    "profiles": [
+      "exness-standard"
+    ],
+    "ideas": [
+      {
+        "id": "daily-pullback-confirm-xauusd-v1-long",
+        "family": "daily-pullback-confirm",
+        "timeframe": "1d",
+        "symbols": [
+          "XAUUSD"
+        ],
+        "dataFile": "research/gold-long/xauusd-1d-2000-2026.json",
+        "hypothesis": "On XAUUSD daily bars 2000-2026, test daily pullback with next-day confirmation v1.",
+        "versions": [
+          "v1"
+        ]
+      },
+      {
+        "id": "daily-pullback-confirm-nasdaq-v1-long",
+        "family": "daily-pullback-confirm",
+        "timeframe": "1d",
+        "symbols": [
+          "NASDAQ"
+        ],
+        "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json",
+        "hypothesis": "On NASDAQ daily bars 1985-2026, test daily pullback with next-day confirmation v1.",
+        "versions": [
+          "v1"
+        ]
+      },
+      {
+        "id": "daily-pullback-confirm-btcusd-v1-long",
+        "family": "daily-pullback-confirm",
+        "timeframe": "1d",
+        "symbols": [
+          "BTCUSD"
+        ],
+        "dataFile": "research/btc-long/btcusd-1d-2014-2026.json",
+        "hypothesis": "On BTCUSD daily bars 2014-2026, test daily pullback with next-day confirmation v1.",
+        "versions": [
+          "v1"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "round": "Round 27 next idea — daily RSI(2) reversion v1 early and late half proof checks on longer daily history",
+  "note": "Pre-registered before the half-split checks run. Same rule as Round 26 daily RSI(2) reversion v1: daily broad trend close > EMA(100) for BUY, close < EMA(100) for SELL; RSI(2) on daily closes (Cutler's RSI); BUY at next daily open when RSI(2) < 10 in an uptrend, SELL when RSI(2) > 90 in a downtrend; stop 2.0x ATR(14) with 4x spread floor; target 2R; time exit at the close of the 10th daily bar after entry; one open trade at a time; live resolver and stop ladder. Each market's old daily series is split into two halves by time at the midpoint between its first and last bar timestamp. Each half runs the same rule from scratch with its own warm-up, Exness Standard costs, old data only, hold-out cut at 2026-12-10T00:00:00Z, and the same gate (100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 blocks positive). Data: Yahoo Finance chart API daily files cut at 2026-12-10: XAUUSD GC=F 2000-08-30 to 2026-12-09; NASDAQ ^NDX 1985-10-01 to 2026-12-09; BTCUSD BTC-USD 2014-09-17 to 2026-12-09.",
+  "family": "daily-rsi-reversion",
+  "ruleVersion": "v1",
+  "rule": {
+    "id": "daily-rsi-reversion-v1",
+    "trendEmaPeriod": 100,
+    "rsiPeriod": 2,
+    "buyBelow": 10,
+    "sellAbove": 90,
+    "atrPeriod": 14,
+    "stopAtr": 2.0,
+    "minStopSpreads": 4,
+    "targetR": 2,
+    "maxHoldBars": 10
+  },
+  "split": "time midpoint between first and last bar",
+  "holdoutCut": "2026-12-10T00:00:00.000Z",
+  "profile": "exness-standard",
+  "markets": {
+    "XAUUSD": { "dataFile": "research/gold-long/xauusd-1d-2000-2026.json" },
+    "NASDAQ": { "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json" },
+    "BTCUSD": { "dataFile": "research/btc-long/btcusd-1d-2014-2026.json" }
+  }
+}
