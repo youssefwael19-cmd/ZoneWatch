@@ -1,0 +1,40 @@
+{
+  "type": "zonewatch-lab-preregistration",
+  "round": "Round 32 NASDAQ long-only idea 2 — daily SMA(200) trend v2 shape long only on longer NASDAQ daily history",
+  "registeredAt": "2026-12-25T22:56:21.822Z",
+  "definitionHash": "650a6d2293d0d03e6598cf5acb74b750affb4df3d1afaa997214d2c3fcc31aff",
+  "gate": {
+    "trades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "holdoutStart": "2026-12-10T00:00:00.000Z",
+  "versions": "v1 and v2 only, at most 2 per idea",
+  "definition": {
+    "round": "Round 32 NASDAQ long-only idea 2 — daily SMA(200) trend v2 shape long only on longer NASDAQ daily history",
+    "note": "Pre-registered before any test runs. Round 32 NASDAQ long-only idea 2, version 1 (only version). Rule daily-ma-trend-long-v1 (gold v2 shape, long only): at each daily close, up regime = close above SMA(200) AND SMA(200) above its value 20 daily bars ago; while no trade is open, BUY at the next daily open when the regime is up; exit at stop or target or at the close of the 20th daily bar after entry; stop = 2.0x ATR(14 at signal) from entry with 4x spread floor; target = 2R; one open trade at a time; live resolver and stop ladder; no short trades; no pyramiding; half spread and adverse slippage 0.25x spread on fills. Longer old daily history from the public Yahoo Finance chart API (no key, no card), every bar at or after 2026-12-10T00:00:00Z dropped before use: NASDAQ ^NDX 1985-10-01 to 2026-12-09 (research/nasdaq-long/ndx-1d-1985-2026.json). Costs: Exness Standard only (NASDAQ has no broker row and uses the app cost model spread 1.5, slippage 0.375; no commission). Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Gold and BTC results stay as found; live rules are not changed.",
+    "profiles": [
+      "exness-standard"
+    ],
+    "ideas": [
+      {
+        "id": "ma-trend-long-nasdaq-v1",
+        "family": "daily-ma-trend-long",
+        "timeframe": "1d",
+        "symbols": [
+          "NASDAQ"
+        ],
+        "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json",
+        "hypothesis": "On NASDAQ daily bars 1985-2026, the long-only daily SMA(200) trend v2 rule with a 2.0x ATR stop, 2R target and 20-bar exit clears the fixed gate.",
+        "versions": [
+          "v1"
+        ]
+      }
+    ]
+  }
+}

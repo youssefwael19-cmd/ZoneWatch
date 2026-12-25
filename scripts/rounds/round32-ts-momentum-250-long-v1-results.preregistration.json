@@ -1,0 +1,40 @@
+{
+  "type": "zonewatch-lab-preregistration",
+  "round": "Round 32 NASDAQ long-only idea 1 — time-series momentum 250-day long only on longer NASDAQ daily history",
+  "registeredAt": "2026-12-25T22:56:21.697Z",
+  "definitionHash": "73235047d5390bfa0c5a6ecef83c351addcdbe134d1981de3dfe3d626d5e249a",
+  "gate": {
+    "trades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "holdoutStart": "2026-12-10T00:00:00.000Z",
+  "versions": "v1 and v2 only, at most 2 per idea",
+  "definition": {
+    "round": "Round 32 NASDAQ long-only idea 1 — time-series momentum 250-day long only on longer NASDAQ daily history",
+    "note": "Pre-registered before any test runs. Round 32 NASDAQ long-only idea 1, version 1 (only version). Rule daily-ts-momentum-long-v1: check once a day at the daily close; close above the close 250 days ago = long regime; while flat and in the long regime, BUY at the next daily open; exit at the close of the daily bar where the close falls back below the close 250 days ago; initial stop = 2.0x ATR(14 at signal) with 4x spread floor; trailing stop = 3.0x ATR(14 at signal) behind the best close since entry, applied from the next bar; no fixed target and no time exit; an open position at the last bar closes at the last close; gaps fill at the open; half spread on entry and exit, adverse slippage 0.25x spread; one open trade at a time; no short trades; no pyramiding. Reason: the Round 31 both-sides version 2 (250-day lookback) reached full net +0.151R per trade, t 1.95 on 485 trades with 3/3 blocks positive, failing only the t-stat; long-only Nasdaq trend may clear the gate. Longer old daily history from the public Yahoo Finance chart API (no key, no card), every bar at or after 2026-12-10T00:00:00Z dropped before use: NASDAQ ^NDX 1985-10-01 to 2026-12-09 (research/nasdaq-long/ndx-1d-1985-2026.json). Costs: Exness Standard only (NASDAQ has no broker row and uses the app cost model spread 1.5, slippage 0.375; no commission). Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Gold and BTC results stay as found; live rules are not changed.",
+    "profiles": [
+      "exness-standard"
+    ],
+    "ideas": [
+      {
+        "id": "ts-momentum-250-long-nasdaq-v1",
+        "family": "daily-ts-momentum-long",
+        "timeframe": "1d",
+        "symbols": [
+          "NASDAQ"
+        ],
+        "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json",
+        "hypothesis": "On NASDAQ daily bars 1985-2026, the long-only 250-day time-series momentum rule with a 2.0x ATR stop and 3.0x ATR trailing exit clears the fixed gate.",
+        "versions": [
+          "v1"
+        ]
+      }
+    ]
+  }
+}

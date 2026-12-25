@@ -1,0 +1,183 @@
+{
+  "round": "Round 32 NQ=F cross-check — time-series momentum 250-day long only early and late half proof checks on NQ=F daily futures history",
+  "registration": {
+    "type": "zonewatch-lab-preregistration",
+    "round": "Round 32 NQ=F cross-check — time-series momentum 250-day long only early and late half proof checks on NQ=F daily futures history",
+    "registeredAt": "2026-12-25T22:59:38.869Z",
+    "definitionHash": "b10ed5c2671c7526bb9656e33198bb21fa52abb9bfb0062a269dab0ccf8ca208",
+    "gate": {
+      "trades": 100,
+      "fullTrades": 100,
+      "expectancy": 0.08,
+      "tStat": 2,
+      "positiveFolds": 2,
+      "blocks": 3
+    },
+    "brokerProfiles": [
+      "exness-standard"
+    ],
+    "holdoutStart": "2026-12-10T00:00:00.000Z",
+    "definition": {
+      "round": "Round 32 NQ=F cross-check — time-series momentum 250-day long only early and late half proof checks on NQ=F daily futures history",
+      "note": "Pre-registered before the NQ=F half-split checks run. Same rule as Round 32 long-only idea 1: check once a day at the close; close above the close 250 days ago = long regime; while flat and in the long regime, BUY at the next daily open; exit at the close of the daily bar where the close falls back below the close 250 days ago; initial stop = 2.0x ATR(14 at signal) with 4x spread floor; trailing stop = 3.0x ATR(14 at signal) behind the best close since entry applied from the next bar; no fixed target and no time exit; an open position at the last bar closes at the last close; gaps fill at the open; half spread on entry and exit, adverse slippage 0.25x spread; one open trade at a time; no short trades. NQ=F only. Each half runs the same rule from scratch with its own warm-up, Exness Standard costs, old data only, hold-out cut at 2026-12-10T00:00:00Z, and the same gate (100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 blocks positive). Data: Yahoo Finance NQ=F daily futures file cut at 2026-12-10: 2000-09-18 to 2026-12-09 (research/nasdaq-long/nqf-1d-yahoo-2026.json). Live rules are not changed.",
+      "family": "daily-ts-momentum-long",
+      "ruleVersion": "v1",
+      "rule": {
+        "id": "daily-ts-momentum-long-v1",
+        "lookback": 250,
+        "atrPeriod": 14,
+        "stopAtr": 2,
+        "trailAtr": 3,
+        "minStopSpreads": 4
+      },
+      "split": "time midpoint between first and last bar",
+      "holdoutCut": "2026-12-10T00:00:00.000Z",
+      "profile": "exness-standard",
+      "markets": {
+        "NASDAQ": {
+          "dataFile": "research/nasdaq-long/nqf-1d-yahoo-2026.json"
+        }
+      }
+    }
+  },
+  "family": "daily-ts-momentum-long",
+  "rule": {
+    "id": "daily-ts-momentum-long-v1",
+    "lookback": 250,
+    "atrPeriod": 14,
+    "stopAtr": 2,
+    "trailAtr": 3,
+    "minStopSpreads": 4
+  },
+  "timeframe": "1d",
+  "holdoutCut": "2026-12-10T00:00:00.000Z",
+  "split": "time midpoint between first and last bar",
+  "halvesMinTrades": 100,
+  "gate": {
+    "trades": 100,
+    "fullTrades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "markets": {
+    "NASDAQ": {
+      "dataFile": "research/nasdaq-long/nqf-1d-yahoo-2026.json",
+      "splitAt": "2013-10-29T04:30:00.000Z",
+      "early": {
+        "label": "early",
+        "symbol": "NASDAQ",
+        "timeframe": "1d",
+        "n": 88,
+        "winrate": 40.9,
+        "totalR": 15.07,
+        "expectancy": 0.171,
+        "tStat": 1.15,
+        "grossExpectancy": 0.206,
+        "avgCostR": 0.0352,
+        "blocks": [
+          {
+            "fold": 1,
+            "n": 27,
+            "winrate": 48.1,
+            "totalR": 0.35,
+            "expectancy": 0.013,
+            "tStat": 0.08
+          },
+          {
+            "fold": 2,
+            "n": 37,
+            "winrate": 29.7,
+            "totalR": 0.45,
+            "expectancy": 0.012,
+            "tStat": 0.05
+          },
+          {
+            "fold": 3,
+            "n": 24,
+            "winrate": 50,
+            "totalR": 14.27,
+            "expectancy": 0.595,
+            "tStat": 1.57
+          }
+        ],
+        "positiveFolds": 3,
+        "stats": {
+          "signalsSeen": 88
+        },
+        "from": "2000-09-18T04:00:00.000Z",
+        "to": "2013-10-29T04:00:00.000Z",
+        "bars": 3324,
+        "reasons": [
+          "88 trades (needs 100)",
+          "t-stat 1.15 (needs 2)"
+        ],
+        "pass": false
+      },
+      "late": {
+        "label": "late",
+        "symbol": "NASDAQ",
+        "timeframe": "1d",
+        "n": 92,
+        "winrate": 37,
+        "totalR": 27.04,
+        "expectancy": 0.294,
+        "tStat": 1.52,
+        "grossExpectancy": 0.301,
+        "avgCostR": 0.0073,
+        "blocks": [
+          {
+            "fold": 1,
+            "n": 28,
+            "winrate": 42.9,
+            "totalR": 7.72,
+            "expectancy": 0.276,
+            "tStat": 0.81
+          },
+          {
+            "fold": 2,
+            "n": 40,
+            "winrate": 30,
+            "totalR": 3.57,
+            "expectancy": 0.089,
+            "tStat": 0.36
+          },
+          {
+            "fold": 3,
+            "n": 24,
+            "winrate": 41.7,
+            "totalR": 15.75,
+            "expectancy": 0.656,
+            "tStat": 1.39
+          }
+        ],
+        "positiveFolds": 3,
+        "stats": {
+          "signalsSeen": 92
+        },
+        "from": "2013-10-30T04:00:00.000Z",
+        "to": "2026-12-09T05:00:00.000Z",
+        "bars": 3298,
+        "reasons": [
+          "92 trades (needs 100)",
+          "t-stat 1.52 (needs 2)"
+        ],
+        "pass": false
+      },
+      "costModel": {
+        "spread": 1.5,
+        "slippage": 0.375,
+        "commissionPerLot": 0,
+        "valuePerUnit": 1,
+        "profile": "exness-standard",
+        "estimated": true,
+        "source": "live-cost-fallback"
+      }
+    }
+  },
+  "finishedAt": "2026-12-25T22:59:39.433Z"
+}

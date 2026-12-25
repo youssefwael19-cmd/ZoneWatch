@@ -1,0 +1,185 @@
+{
+  "round": "Round 32 NASDAQ long-only idea 3 — daily 20-day closing breakout with 2.0x ATR trailing exit (BTC v1 shape) long only early and late half proof checks on longer NASDAQ daily history",
+  "registration": {
+    "type": "zonewatch-lab-preregistration",
+    "round": "Round 32 NASDAQ long-only idea 3 — daily 20-day closing breakout with 2.0x ATR trailing exit (BTC v1 shape) long only early and late half proof checks on longer NASDAQ daily history",
+    "registeredAt": "2026-12-25T22:56:22.208Z",
+    "definitionHash": "21f135bee771b3354ac820cbcff4dd339a63061c8ac56d63e9080bec82114b9c",
+    "gate": {
+      "trades": 100,
+      "fullTrades": 100,
+      "expectancy": 0.08,
+      "tStat": 2,
+      "positiveFolds": 2,
+      "blocks": 3
+    },
+    "brokerProfiles": [
+      "exness-standard"
+    ],
+    "holdoutStart": "2026-12-10T00:00:00.000Z",
+    "definition": {
+      "round": "Round 32 NASDAQ long-only idea 3 — daily 20-day closing breakout with 2.0x ATR trailing exit (BTC v1 shape) long only early and late half proof checks on longer NASDAQ daily history",
+      "note": "Pre-registered before the half-split checks run. Same rule as Round 32 long-only idea 3: signal on the daily close — BUY when close is above the highest high of the prior 20 daily bars and above SMA(200); entry at the open of the next daily bar; initial stop and trail distance = 2.0x ATR(14 at signal) from entry with 4x spread floor; no profit target; stop trails 2.0x ATR(14 at signal) behind the best close since entry from the next bar; gaps fill at the open; safety time exit at the close of the 100th daily bar after entry; one open trade at a time; no short trades; half spread on entry and exit, adverse slippage 0.25x spread. NASDAQ only. Each half runs the same rule from scratch with its own warm-up, Exness Standard costs, old data only, hold-out cut at 2026-12-10T00:00:00Z, and the same gate (100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 blocks positive). Data: Yahoo Finance chart API daily file cut at 2026-12-10: NASDAQ ^NDX 1985-10-01 to 2026-12-09. Live rules are not changed.",
+      "family": "daily-breakout-trail-long",
+      "ruleVersion": "v1",
+      "rule": {
+        "id": "daily-breakout-trail-long-v1",
+        "lookback": 20,
+        "maPeriod": 200,
+        "atrPeriod": 14,
+        "stopAtr": 2,
+        "trailAtr": 2,
+        "minStopSpreads": 4,
+        "maxHoldBars": 100
+      },
+      "split": "time midpoint between first and last bar",
+      "holdoutCut": "2026-12-10T00:00:00.000Z",
+      "profile": "exness-standard",
+      "markets": {
+        "NASDAQ": {
+          "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json"
+        }
+      }
+    }
+  },
+  "family": "daily-breakout-trail-long",
+  "rule": {
+    "id": "daily-breakout-trail-long-v1",
+    "lookback": 20,
+    "maPeriod": 200,
+    "atrPeriod": 14,
+    "stopAtr": 2,
+    "trailAtr": 2,
+    "minStopSpreads": 4,
+    "maxHoldBars": 100
+  },
+  "timeframe": "1d",
+  "holdoutCut": "2026-12-10T00:00:00.000Z",
+  "split": "time midpoint between first and last bar",
+  "halvesMinTrades": 100,
+  "gate": {
+    "trades": 100,
+    "fullTrades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "markets": {
+    "NASDAQ": {
+      "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json",
+      "splitAt": "2006-05-06T14:00:00.000Z",
+      "early": {
+        "label": "early",
+        "symbol": "NASDAQ",
+        "timeframe": "1d",
+        "n": 108,
+        "winrate": 40.7,
+        "totalR": 15.23,
+        "expectancy": 0.141,
+        "tStat": 1.07,
+        "grossExpectancy": 0.308,
+        "avgCostR": 0.1666,
+        "blocks": [
+          {
+            "fold": 1,
+            "n": 37,
+            "winrate": 35.1,
+            "totalR": 5.93,
+            "expectancy": 0.16,
+            "tStat": 0.59
+          },
+          {
+            "fold": 2,
+            "n": 44,
+            "winrate": 43.2,
+            "totalR": 7.42,
+            "expectancy": 0.169,
+            "tStat": 0.9
+          },
+          {
+            "fold": 3,
+            "n": 27,
+            "winrate": 44.4,
+            "totalR": 1.88,
+            "expectancy": 0.07,
+            "tStat": 0.31
+          }
+        ],
+        "positiveFolds": 3,
+        "stats": {
+          "signalsSeen": 108
+        },
+        "from": "1985-10-01T13:30:00.000Z",
+        "to": "2006-05-05T13:30:00.000Z",
+        "bars": 5197,
+        "reasons": [
+          "t-stat 1.07 (needs 2)"
+        ],
+        "pass": false
+      },
+      "late": {
+        "label": "late",
+        "symbol": "NASDAQ",
+        "timeframe": "1d",
+        "n": 118,
+        "winrate": 42.4,
+        "totalR": 17.37,
+        "expectancy": 0.147,
+        "tStat": 1.26,
+        "grossExpectancy": 0.167,
+        "avgCostR": 0.0198,
+        "blocks": [
+          {
+            "fold": 1,
+            "n": 38,
+            "winrate": 36.8,
+            "totalR": 1.21,
+            "expectancy": 0.032,
+            "tStat": 0.16
+          },
+          {
+            "fold": 2,
+            "n": 43,
+            "winrate": 46.5,
+            "totalR": 8.74,
+            "expectancy": 0.203,
+            "tStat": 1.11
+          },
+          {
+            "fold": 3,
+            "n": 37,
+            "winrate": 43.2,
+            "totalR": 7.42,
+            "expectancy": 0.2,
+            "tStat": 0.87
+          }
+        ],
+        "positiveFolds": 3,
+        "stats": {
+          "signalsSeen": 118
+        },
+        "from": "2006-05-08T13:30:00.000Z",
+        "to": "2026-12-09T14:30:00.000Z",
+        "bars": 5181,
+        "reasons": [
+          "t-stat 1.26 (needs 2)"
+        ],
+        "pass": false
+      },
+      "costModel": {
+        "spread": 1.5,
+        "slippage": 0.375,
+        "commissionPerLot": 0,
+        "valuePerUnit": 1,
+        "profile": "exness-standard",
+        "estimated": true,
+        "source": "live-cost-fallback"
+      }
+    }
+  },
+  "finishedAt": "2026-12-25T22:56:46.915Z"
+}

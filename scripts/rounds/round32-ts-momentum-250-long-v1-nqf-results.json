@@ -1,0 +1,207 @@
+{
+  "round": "Round 32 NQ=F cross-check — time-series momentum 250-day long only on NQ=F daily futures history",
+  "registration": {
+    "type": "zonewatch-lab-preregistration",
+    "round": "Round 32 NQ=F cross-check — time-series momentum 250-day long only on NQ=F daily futures history",
+    "registeredAt": "2026-12-25T22:59:38.670Z",
+    "definitionHash": "3efa87ad74565724f3b57376a550ae69d1da7f5bf824a796a5e0ef9e26861fa9",
+    "gate": {
+      "trades": 100,
+      "expectancy": 0.08,
+      "tStat": 2,
+      "positiveFolds": 2,
+      "blocks": 3
+    },
+    "brokerProfiles": [
+      "exness-standard"
+    ],
+    "holdoutStart": "2026-12-10T00:00:00.000Z",
+    "versions": "v1 and v2 only, at most 2 per idea",
+    "definition": {
+      "round": "Round 32 NQ=F cross-check — time-series momentum 250-day long only on NQ=F daily futures history",
+      "note": "Pre-registered before the NQ=F cross-check runs. Same rule as Round 32 long-only idea 1: check once a day at the close; close above the close 250 days ago = long regime; while flat and in the long regime, BUY at the next daily open; exit at the close of the daily bar where the close falls back below the close 250 days ago; initial stop = 2.0x ATR(14 at signal) with 4x spread floor; trailing stop = 3.0x ATR(14 at signal) behind the best close since entry applied from the next bar; no fixed target and no time exit; an open position at the last bar closes at the last close; gaps fill at the open; half spread on entry and exit, adverse slippage 0.25x spread; one open trade at a time; no short trades. NQ=F only. Trigger: the same rule passed the fixed gate on the ^NDX index daily series. Independent series: Yahoo Finance NQ=F daily futures, fetched by scripts/fetch-nqf-daily.js (no key, no card), every bar at or after 2026-12-10T00:00:00Z dropped before use: 6,622 bars, 2000-09-18 to 2026-12-09 (research/nasdaq-long/nqf-1d-yahoo-2026.json). Costs: Exness Standard only (NASDAQ has no broker row and uses the app cost model spread 1.5, slippage 0.375; no commission). Sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Gate fixed: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Gold and BTC results stay as found; live rules are not changed.",
+      "profiles": [
+        "exness-standard"
+      ],
+      "ideas": [
+        {
+          "id": "ts-momentum-250-long-nqf-v1",
+          "family": "daily-ts-momentum-long",
+          "timeframe": "1d",
+          "symbols": [
+            "NASDAQ"
+          ],
+          "dataFile": "research/nasdaq-long/nqf-1d-yahoo-2026.json",
+          "hypothesis": "On NQ=F daily bars 2000-2026, the long-only 250-day time-series momentum rule with a 2.0x ATR stop and 3.0x ATR trailing exit clears the fixed gate, matching the ^NDX pass.",
+          "versions": [
+            "v1"
+          ]
+        }
+      ]
+    }
+  },
+  "startedAt": "2026-12-25T22:59:38.670Z",
+  "finishedAt": "2026-12-25T22:59:39.121Z",
+  "totalMs": 30,
+  "history": "deepest default (3y intraday, 10y daily)",
+  "parallel": 2,
+  "gate": {
+    "trades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "ideas": {
+    "ts-momentum-250-long-nqf-v1": {
+      "id": "ts-momentum-250-long-nqf-v1",
+      "family": "daily-ts-momentum-long",
+      "timeframe": "1d",
+      "versions": {
+        "v1": {
+          "profiles": {
+            "exness-standard": {
+              "symbols": {
+                "NASDAQ": {
+                  "symbol": "NASDAQ",
+                  "timeframe": "1d",
+                  "n": 186,
+                  "winrate": 39.8,
+                  "totalR": 46.94,
+                  "expectancy": 0.252,
+                  "usdTotal": 117.35,
+                  "usdPerTrade": 0.63,
+                  "tStat": 2.08,
+                  "blocks": [
+                    {
+                      "fold": 1,
+                      "n": 68,
+                      "winrate": 39.7,
+                      "totalR": 2.18,
+                      "expectancy": 0.032,
+                      "usdTotal": 5.45,
+                      "usdPerTrade": 0.08
+                    },
+                    {
+                      "fold": 2,
+                      "n": 54,
+                      "winrate": 46.3,
+                      "totalR": 25.44,
+                      "expectancy": 0.471,
+                      "usdTotal": 63.6,
+                      "usdPerTrade": 1.18
+                    },
+                    {
+                      "fold": 3,
+                      "n": 64,
+                      "winrate": 34.4,
+                      "totalR": 19.32,
+                      "expectancy": 0.302,
+                      "usdTotal": 48.3,
+                      "usdPerTrade": 0.75
+                    }
+                  ],
+                  "positiveFolds": 3,
+                  "grossExpectancy": 0.273,
+                  "avgCostR": 0.0209,
+                  "stats": {
+                    "signalsSeen": 186
+                  },
+                  "covered": {
+                    "from": "2000-09-18T04:00:00.000Z",
+                    "to": "2026-12-09T05:00:00.000Z",
+                    "bars": 6622
+                  },
+                  "provider": "Yahoo Finance chart API, Nasdaq-100 futures NQ=F daily, cut before 2026-12-10T00:00:00Z",
+                  "providerSymbol": "NASDAQ",
+                  "range": "yahoo-2026",
+                  "costModel": {
+                    "spread": 1.5,
+                    "slippage": 0.375,
+                    "commissionPerLot": 0,
+                    "estimated": true,
+                    "source": "live-cost-fallback"
+                  },
+                  "reasons": [],
+                  "pass": true
+                }
+              },
+              "pooled": {
+                "n": 186,
+                "winrate": 39.8,
+                "totalR": 46.94,
+                "expectancy": 0.252,
+                "usdTotal": 117.35,
+                "usdPerTrade": 0.63,
+                "tStat": 2.08,
+                "blocks": [
+                  {
+                    "fold": 1,
+                    "n": 68,
+                    "winrate": 39.7,
+                    "totalR": 2.18,
+                    "expectancy": 0.032,
+                    "usdTotal": 5.45,
+                    "usdPerTrade": 0.08
+                  },
+                  {
+                    "fold": 2,
+                    "n": 54,
+                    "winrate": 46.3,
+                    "totalR": 25.44,
+                    "expectancy": 0.471,
+                    "usdTotal": 63.6,
+                    "usdPerTrade": 1.18
+                  },
+                  {
+                    "fold": 3,
+                    "n": 64,
+                    "winrate": 34.4,
+                    "totalR": 19.32,
+                    "expectancy": 0.302,
+                    "usdTotal": 48.3,
+                    "usdPerTrade": 0.75
+                  }
+                ],
+                "positiveFolds": 3,
+                "grossExpectancy": null,
+                "avgCostR": 0.0209,
+                "reasons": [],
+                "pass": true
+              }
+            }
+          },
+          "ms": 17,
+          "passesBothProfiles": true
+        }
+      },
+      "timing": {
+        "cells": 1,
+        "ms": 17
+      }
+    }
+  },
+  "series": [
+    {
+      "symbol": "NASDAQ",
+      "timeframe": "1d",
+      "range": "yahoo-2026",
+      "bars": 6622,
+      "cached": true,
+      "fetchMs": 12,
+      "provider": "Yahoo Finance chart API, Nasdaq-100 futures NQ=F daily, cut before 2026-12-10T00:00:00Z"
+    }
+  ],
+  "cache": {
+    "hits": 0,
+    "misses": 0,
+    "writes": 0,
+    "bytes": 0,
+    "dir": "/workspace/chats/7c0ec214b485adcb6fd7aebd/.candle-cache",
+    "ttlMs": 86400000
+  },
+  "errors": []
+}

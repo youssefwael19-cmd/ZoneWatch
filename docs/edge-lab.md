@@ -2693,3 +2693,68 @@ Youssef approved both passing daily rules for live use on 25 December 2026 and e
 - **BTCUSD:** daily 20-day closing breakout with 2.0× ATR trailing exit v1 (Round 30, BTC test design): BUY at the next daily open when the daily close is above the highest high of the prior 20 daily bars and above SMA(200); SELL is the mirror. Stop 2.0× ATR(14) with the tested 4× spread floor. Trail the stop 2.0× ATR behind the best close since entry. No fixed target. Safety time exit at the close of the 100th daily bar.
 - **NASDAQ:** keeps the current base rule. Live risk stays 0.5% per trade. Orders stay on the Exness MT5 demo through TickerAll (direct mode, demo only).
 - The sealed hold-out records and research files are unchanged. The live rules are in `server/liverule.js`, evaluated by `server/dailyrule.js`, and exposed in `/api/watch` (`rules`, `demoWindow`) and `/api/money` (`account.demoWindow`).
+
+---
+
+## Round 32 (25 December 2026) — NASDAQ long-only: three closest ideas, plus the NQ=F cross-check
+
+**Question.** NASDAQ is the last market without a pass. Do the long-only versions of the three ideas that came closest clear the fixed gate on the long ^NDX daily history?
+
+**Rules held fixed.** Gold and BTC stay as deployed; no live rule changes. Old data only. Sealed hold-out cut at 2026-12-10T00:00:00Z untouched. Exness Standard costs only (NASDAQ has no broker row and uses the app cost model spread 1.5, slippage 0.375; no commission). Gate: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive. Every test and half check was pre-registered before it ran. One test per idea, one version (v1) each.
+
+**Data.** Index series: `research/nasdaq-long/ndx-1d-1985-2026.json` (Yahoo Finance ^NDX daily; 10,378 bars; 1985-10-01 to 2026-12-09). Cross-check series: `research/nasdaq-long/nqf-1d-yahoo-2026.json` (Yahoo Finance NQ=F daily futures; 6,622 bars; 2000-09-18 to 2026-12-09). Halves split at the time midpoint: ^NDX early 1985-10-01 to 2006-05-05, late 2006-05-08 to 2026-12-09; NQ=F early 2000-09-18 to 2013-10-29, late 2013-10-30 to 2026-12-09.
+
+**Registered tests (hashes computed before the run).**
+
+| Test | Registration file | Hash |
+|---|---|---|
+| Idea 1 Time-series momentum 250-day long only v1 | `scripts/rounds/round32-ts-momentum-250-long-v1.json` | `73235047d539` |
+| Idea 1 halves | `scripts/rounds/round32-ts-momentum-250-long-v1-halves.json` | `34f8b467ebb5` |
+| Idea 2 Daily SMA(200) trend v2 shape long only v1 | `scripts/rounds/round32-ma-trend-long-v1.json` | `650a6d2293d0` |
+| Idea 2 halves | `scripts/rounds/round32-ma-trend-long-v1-halves.json` | `14eacfda11cc` |
+| Idea 3 Daily 20-day closing breakout (BTC v1 shape) long only v1 | `scripts/rounds/round32-breakout-trail-long-v1.json` | `226011241003` |
+| Idea 3 halves | `scripts/rounds/round32-breakout-trail-long-v1-halves.json` | `21f135bee771` |
+| NQ=F cross-check: time-series momentum 250-day long only | `scripts/rounds/round32-ts-momentum-250-long-v1-nqf.json` | `3efa87ad7456` |
+| NQ=F cross-check: TS momentum halves | `scripts/rounds/round32-ts-momentum-250-long-v1-nqf-halves.json` | `b10ed5c2671c` |
+| NQ=F cross-check: SMA(200) trend long only | `scripts/rounds/round32-ma-trend-long-v1-nqf.json` | `990c9e61f9d5` |
+| NQ=F cross-check: SMA(200) trend halves | `scripts/rounds/round32-ma-trend-long-v1-nqf-halves.json` | `61bbb4bbc57a` |
+
+**Rule definitions (all fixed before running).**
+- **Idea 1 — Time-series momentum 250-day, long only:** at the daily close, close above the close 250 days ago = long regime. While flat and in the long regime, BUY at the next daily open. Exit at the close of the daily bar where the close falls back below the close 250 days ago. Initial stop = 2.0× ATR(14 at signal) with 4× spread floor. Trail the stop 3.0× ATR(14 at signal) behind the best close since entry, applied from the next bar. No fixed target and no time exit. Last bar closes an open trade at the last close. Gaps fill at the open; half spread on entry and exit, adverse slippage 0.25× spread; one trade at a time; no shorts.
+- **Idea 2 — Daily SMA(200) trend v2 shape, long only:** BUY at the next daily open when the close is above SMA(200) and SMA(200) is above its value 20 daily bars ago. Stop 2.0× ATR(14) with 4× spread floor. Target 2R. Time exit at the close of the 20th daily bar after entry. Live resolver and stop ladder; one trade at a time; no shorts.
+- **Idea 3 — Daily 20-day closing breakout, BTC v1 shape, long only:** BUY at the next daily open when the close is above the highest high of the prior 20 daily bars and above SMA(200). Stop 2.0× ATR(14) with 4× spread floor. Trail 2.0× ATR behind the best close since entry from the next bar. No fixed target. Safety time exit at the close of the 100th daily bar. One trade at a time; no shorts.
+
+**Results on ^NDX (full sample).**
+
+| Test | Trades | Win rate | Total R | Net R/trade | t-stat | Blocks | Gate |
+|---|---:|---:|---:|---:|---:|---|---|
+| 1. TS momentum 250-day long only | 366 | 37.7% | +103.98R | +0.284R | 2.95 | 3/3 (+0.320 / +0.140 / +0.377) | **PASS** |
+| 2. SMA(200) trend v2 long only | 640 | 44.7% | +92.16R | +0.144R | 3.07 | 3/3 (+0.079 / +0.078 / +0.247) | **PASS** |
+| 3. 20-day breakout trail long only | 232 | 40.9% | +31.20R | +0.134R | 1.57 | 2/3 (+0.210 / −0.039 / +0.197) | fail — t |
+
+**Half-split checks on ^NDX (gate applied to each half).**
+
+| Test | Half | Trades | Net R/trade | t-stat | Blocks | Result |
+|---|---|---:|---:|---:|---|---|
+| 1. TS momentum 250-day | Early | 186 | +0.260R | 1.95 | 3/3 | fail — t |
+| 1. TS momentum 250-day | Late | 168 | +0.329R | 2.26 | 3/3 | PASS |
+| 2. SMA(200) trend v2 | Early | 292 | +0.077R | 1.12 | 2/3 | fail — net, t |
+| 2. SMA(200) trend v2 | Late | 340 | +0.201R | 3.09 | 3/3 | PASS |
+| 3. 20-day breakout trail | Early | 108 | +0.141R | 1.07 | 3/3 | fail — t |
+| 3. 20-day breakout trail | Late | 118 | +0.147R | 1.26 | 3/3 | fail — t |
+
+**NQ=F cross-check (both ^NDX passes, full sample).**
+
+| Test | Trades | Win rate | Total R | Net R/trade | t-stat | Blocks | Gate |
+|---|---:|---:|---:|---:|---:|---|---|
+| 1. TS momentum 250-day long only | 186 | 39.8% | +46.94R | +0.252R | 2.08 | 3/3 (+0.032 / +0.471 / +0.302) | **PASS** |
+| 2. SMA(200) trend v2 long only | 362 | 46.7% | +60.07R | +0.166R | 2.80 | 3/3 (+0.081 / +0.193 / +0.184) | **PASS** |
+
+NQ=F halves: TS momentum early 88 trades, +0.171R, t 1.15, 3/3 (fails 100 trades and t); late 92 trades, +0.294R, t 1.52, 3/3 (fails 100 trades and t). SMA(200) trend early 142 trades, +0.088R, t 0.97, 3/3 (fails t); late 204 trades, +0.194R, t 2.41, 3/3 (PASS). Both full-sample cross-checks agree with ^NDX.
+
+**What Round 32 says.**
+
+- **Two tests passed the fixed gate on the full ^NDX sample: time-series momentum 250-day long only and daily SMA(200) trend v2 long only.** Both also passed on NQ=F daily, so the two series agree.
+- **The half-split proof does not pass on both halves.** On ^NDX, TS momentum early fails only the t-stat (1.95, needs 2.0); SMA(200) trend early fails net (+0.077R, needs above +0.08R) and t (1.12). Both late halves pass. On NQ=F the short history leaves both TS halves under 100 trades, and the SMA(200) early half fails t.
+- **Idea 3 (20-day breakout trail long only)** clears net, trade count and 2/3 blocks on ^NDX but fails the t-stat (1.57), and both halves fail the t-stat. Not a pass.
+- **NASDAQ verdict:** two long-only rules clear the full-sample gate and agree across ^NDX and NQ=F, but neither clears the early-half proof. No live rule changed; Youssef's approval is needed before any NASDAQ rule goes live.

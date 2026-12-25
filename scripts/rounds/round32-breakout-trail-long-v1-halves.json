@@ -1,0 +1,22 @@
+{
+  "round": "Round 32 NASDAQ long-only idea 3 — daily 20-day closing breakout with 2.0x ATR trailing exit (BTC v1 shape) long only early and late half proof checks on longer NASDAQ daily history",
+  "note": "Pre-registered before the half-split checks run. Same rule as Round 32 long-only idea 3: signal on the daily close — BUY when close is above the highest high of the prior 20 daily bars and above SMA(200); entry at the open of the next daily bar; initial stop and trail distance = 2.0x ATR(14 at signal) from entry with 4x spread floor; no profit target; stop trails 2.0x ATR(14 at signal) behind the best close since entry from the next bar; gaps fill at the open; safety time exit at the close of the 100th daily bar after entry; one open trade at a time; no short trades; half spread on entry and exit, adverse slippage 0.25x spread. NASDAQ only. Each half runs the same rule from scratch with its own warm-up, Exness Standard costs, old data only, hold-out cut at 2026-12-10T00:00:00Z, and the same gate (100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 blocks positive). Data: Yahoo Finance chart API daily file cut at 2026-12-10: NASDAQ ^NDX 1985-10-01 to 2026-12-09. Live rules are not changed.",
+  "family": "daily-breakout-trail-long",
+  "ruleVersion": "v1",
+  "rule": {
+    "id": "daily-breakout-trail-long-v1",
+    "lookback": 20,
+    "maPeriod": 200,
+    "atrPeriod": 14,
+    "stopAtr": 2.0,
+    "trailAtr": 2.0,
+    "minStopSpreads": 4,
+    "maxHoldBars": 100
+  },
+  "split": "time midpoint between first and last bar",
+  "holdoutCut": "2026-12-10T00:00:00.000Z",
+  "profile": "exness-standard",
+  "markets": {
+    "NASDAQ": { "dataFile": "research/nasdaq-long/ndx-1d-1985-2026.json" }
+  }
+}
