@@ -2758,3 +2758,51 @@ NQ=F halves: TS momentum early 88 trades, +0.171R, t 1.15, 3/3 (fails 100 trades
 - **The half-split proof does not pass on both halves.** On ^NDX, TS momentum early fails only the t-stat (1.95, needs 2.0); SMA(200) trend early fails net (+0.077R, needs above +0.08R) and t (1.12). Both late halves pass. On NQ=F the short history leaves both TS halves under 100 trades, and the SMA(200) early half fails t.
 - **Idea 3 (20-day breakout trail long only)** clears net, trade count and 2/3 blocks on ^NDX but fails the t-stat (1.57), and both halves fail the t-stat. Not a pass.
 - **NASDAQ verdict:** two long-only rules clear the full-sample gate and agree across ^NDX and NQ=F, but neither clears the early-half proof. No live rule changed; Youssef's approval is needed before any NASDAQ rule goes live.
+
+---
+
+## Round 33 (25 December 2026) — self-adjusting bot vs the same rule held fixed (test only)
+
+**Question.** Does a bot that learns from every closed trade and changes its own settings do better than the same rule held fixed?
+
+**Rules held fixed.** Test only: no live rule or setting changed; sealed hold-out cut at 2026-12-10T00:00:00Z untouched; old research files only; Exness Standard costs only. Each market ran twice on the same bars with the same entries, bar-close logic and costs: **fixed** (rule as deployed today, risk fixed at 0.5%) and **self-adjust** (same rule plus the loop below). Base rules: XAUUSD daily SMA(200) trend v2 on `research/gold-long/xauusd-1d-2000-2026.json`; BTCUSD daily 20-day closing breakout with 2.0× ATR trailing exit v1 on `research/btc-long/btcusd-1d-2011-2026.json`; NASDAQ base zone rule (15m, limit at zone far edge, 1.5× ATR stop beyond far side, 1R target, 7-day hold, 4× spread floor, higher-timeframe filter on) on `research/nasdaq-long/qqq-15m-2021-2026.json` with daily bias from `research/nasdaq-long/ndx-1d-1985-2026.json`. The fixed run reproduces the tested live daily rules (XAUUSD 519 trades, +0.190R, t 3.51; BTCUSD 143 trades, +0.474R, t 3.50).
+
+**Pre-registration.** Registered before any test ran in `scripts/rounds/round33-selfadjust.json` (record `round33-selfadjust-results.preregistration.json`, hash `3e7504f94073`, 2026-12-25T23:22:32.750Z). Fixed (control) and self-adjust v1 only; at most 2 versions.
+
+**Self-adjust loop (fixed before running).** After each closed trade the bot keeps one record per market+side+setup with number of trades, wins, average net R, t-stat and current streak. Only three actions, only on evidence:
+1. **Pause** a market+side+setup key when its record has 20+ trades and t-stat ≤ −2.0. Bring it back when the record has 20+ trades, average net R > 0 and t-stat ≥ 1.0. A paused key is tracked on paper (shadow) with the same entry, exit and costs so its record can recover; shadow trades are not included in realized net R, t-stat, trade count or drawdown.
+2. **Risk** per market: 1.0% when the realized market record has 30+ trades and t-stat ≥ 2.0; else 0.25% when at least 20 realized trades exist and the last 20 have average net R < 0; else 0.5%. Applied from the next trade.
+3. **Stop/target** one step, once per market, when the realized market record has 50+ trades and t-stat ≥ 2.0: XAUUSD target 2.0R → 1.5R (stop stays 2.0× ATR); BTCUSD stop and trail 2.0× ATR → 2.5× ATR; NASDAQ stop buffer 1.5× ATR → 2.0× ATR (target stays 1R). Never adjust on one trade.
+
+### Fixed vs self-adjust — full sample
+
+| Market | Version | Trades | Net R/trade | Total R | t-stat | Blocks | Max drawdown (R) | Max drawdown (%) | Setting changes |
+|---|---|---:|---:|---:|---:|---|---:|---:|---:|
+| XAUUSD | fixed | 519 | +0.190R | +98.82R | 3.51 | 3/3 (+0.227 / +0.089 / +0.251) | 12.86 | 6.26% | 0 |
+| XAUUSD | self-adjust | 534 | +0.173R | +92.63R | 3.35 | 3/3 (+0.209 / +0.032 / +0.277) | 16.44 | 16.86% | 16 (risk 15, target 1) |
+| BTCUSD | fixed | 143 | +0.474R | +67.76R | 3.50 | 3/3 (+0.305 / +0.608 / +0.528) | 4.98 | 2.46% | 0 |
+| BTCUSD | self-adjust | 132 | +0.427R | +56.34R | 3.32 | 3/3 (+0.305 / +0.549 / +0.458) | 5.58 | 5.45% | 4 (risk 3, stop/trail 1) |
+| NASDAQ | fixed | 122 | −0.052R | −6.32R | −0.49 | 1/3 (+0.150 / −0.122 / −0.270) | 17.80 | 8.66% | 0 |
+| NASDAQ | self-adjust | 122 | −0.052R | −6.32R | −0.49 | 1/3 (+0.150 / −0.122 / −0.270) | 17.80 | 7.46% | 9 (risk 9) |
+| Pooled | fixed | 784 | +0.204R | +160.27R | 4.36 | — | 17.80 | 8.66% | 0 |
+| Pooled | self-adjust | 788 | +0.181R | +142.65R | 4.06 | — | 17.80 | 16.86% | 29 |
+
+### Early and late halves (split by entry time at the midpoint between first and last bar)
+
+| Market | Version | Early trades | Early net R | Early t | Late trades | Late net R | Late t |
+|---|---|---:|---:|---:|---:|---:|---:|
+| XAUUSD | fixed | 280 | +0.231R | 2.93 | 239 | +0.143R | 1.96 |
+| XAUUSD | self-adjust | 290 | +0.186R | 2.48 | 244 | +0.159R | 2.25 |
+| BTCUSD | fixed | 74 | +0.439R | 2.62 | 69 | +0.511R | 2.37 |
+| BTCUSD | self-adjust | 69 | +0.449R | 2.94 | 63 | +0.402R | 1.89 |
+| NASDAQ | fixed | 70 | +0.066R | 0.49 | 52 | −0.210R | −1.22 |
+| NASDAQ | self-adjust | 70 | +0.066R | 0.49 | 52 | −0.210R | −1.22 |
+
+### What the bot changed
+
+- **No pause ever fired.** No market+side+setup record reached 20 trades with t ≤ −2.0, on any of the three markets. So the pause rule did nothing in this sample.
+- **XAUUSD:** risk moved between 0.25%, 0.5% and 1.0% 15 times (staying at 1.0% from March 2006 to December 2017 once the record was hot). One target step: 2.0R → 1.5R on 2006-03-27 at trade 115 (record +0.261R, t 2.02). Net R fell from +0.190R to +0.173R, t from 3.51 to 3.35, max drawdown rose from 12.86R to 16.44R and from 6.26% to 16.86% (the 1.0% risk period).
+- **BTCUSD:** risk moved 3 times (one short 0.25% spell in 2013, then 1.0% from 2017-02-09). One stop/trail step: 2.0× ATR → 2.5× ATR on 2017-02-09 at trade 53 (record +0.305R, t 2.04). Net R fell from +0.474R to +0.427R, t from 3.50 to 3.32, max drawdown rose from 4.98R to 5.58R and from 2.46% to 5.45%.
+- **NASDAQ:** no pause and no stop/target step (its record never reached t 2.0 with 50+ trades). Risk moved 9 times, which changed only position size: net R and t-stat are identical, and max account drawdown fell from 8.66% to 7.46%.
+
+**What Round 33 says.** **The self-adjusting bot hurts.** On the same data it lowered net R per trade on both profitable markets (XAUUSD +0.190R → +0.173R; BTCUSD +0.474R → +0.427R), lowered pooled net from +0.204R to +0.181R and pooled t-stat from 4.36 to 4.06, and raised max drawdown in R on both (XAUUSD 12.86 → 16.44; BTCUSD 4.98 → 5.58). The reason is the stop/target step: it fired on an early hot record and made later trades worse (gold's middle block +0.089R → +0.032R; BTC's late block +0.511R → +0.402R). The risk rule did not help: being "hot" kept risk at 1.0% for years on gold, which raised account drawdown from 6.26% to 16.86%. On NASDAQ the bot did nothing to returns (only risk sizing, slightly lower account drawdown). Verdict: **do not build it live.** The three live rules stay as deployed; the sealed hold-out was not read or changed.

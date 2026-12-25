@@ -1,0 +1,78 @@
+{
+  "type": "zonewatch-lab-preregistration",
+  "round": "Round 33 — self-adjusting bot vs the same rule held fixed on old data (XAUUSD, BTCUSD, NASDAQ)",
+  "registeredAt": "2026-12-25T23:22:32.750Z",
+  "definitionHash": "3e7504f94073010a71507333cc7e987e9203dbda1b2bfd729aa3d84bf572dd5d",
+  "gate": {
+    "trades": 100,
+    "expectancy": 0.08,
+    "tStat": 2,
+    "positiveFolds": 2,
+    "blocks": 3
+  },
+  "brokerProfiles": [
+    "exness-standard"
+  ],
+  "holdoutStart": "2026-12-10T00:00:00.000Z",
+  "definition": {
+    "round": "Round 33 — self-adjusting bot vs the same rule held fixed on old data (XAUUSD, BTCUSD, NASDAQ)",
+    "note": "Pre-registered before any test runs. Test only: no live rule or setting moves; sealed hold-out cut at 2026-12-10T00:00:00Z untouched; old research files only. Question: does a bot that updates its settings after each closed trade do better than the same rule held fixed? Each market runs twice on the same old bars with the same entries, bar-close logic and Exness Standard costs: (a) fixed = rule as deployed today, risk fixed at 0.5%; (b) self-adjust = same rule plus the loop below. Base rules: XAUUSD daily SMA(200) trend v2 (BUY when close > SMA(200) and SMA(200) > SMA(200) 20 bars ago; mirror SELL; stop 2.0x ATR(14) with 4x spread floor; target 2R; 20-bar time exit; live resolver ladder) on research/gold-long/xauusd-1d-2000-2026.json; BTCUSD daily 20-day closing breakout with 2.0x ATR trailing exit v1 (BUY when close > highest high of prior 20 bars and > SMA(200); mirror SELL; stop 2.0x ATR(14) with 4x spread floor; trail 2.0x ATR behind best close; no fixed target; 100-bar safety exit) on research/btc-long/btcusd-1d-2011-2026.json; NASDAQ base zone rule (15m zone, limit entry at zone far edge, ATR(14) 1.5x stop beyond far side, 1R target from limit fill, 7-day hold, 4x spread floor, higher-timeframe filter on) on research/nasdaq-long/qqq-15m-2021-2026.json with daily bias from research/nasdaq-long/ndx-1d-1985-2026.json. Self-adjust loop runs after each closed trade and keeps one record per market+side+setup with number of trades, wins, average net R, t-stat and current streak. Only three actions, only on evidence: (1) PAUSE a market+side+setup key when its record has 20 or more trades and t-stat at or below -2.0; bring it back when the record has 20 or more trades, average net R above 0 and t-stat 1.0 or more. A paused key is tracked on paper (shadow): the same entry, exit and costs are recorded in its own key record so it can recover, but shadow trades are not included in realized net R, t-stat, trade count or drawdown. (2) RISK per market: 1.0% when the market's realized record has 30 or more trades and t-stat 2.0 or more; else 0.25% when at least 20 realized trades exist and the last 20 have average net R below 0; else 0.5%; applied from the next trade. (3) STOP/TARGET one step, once per market, when the market's realized record has 50 or more trades and t-stat 2.0 or more: XAUUSD target 2.0R to 1.5R (stop stays 2.0x ATR); BTCUSD stop and trail 2.0x ATR to 2.5x ATR; NASDAQ stop buffer 1.5x ATR to 2.0x ATR (target stays 1R). Never adjust on one trade. Nothing else changes: same entries, same bar-close logic, same costs (Exness Standard: XAUUSD spread 0.22, slippage 0.055; BTCUSD spread 6.4, slippage 1.6; NASDAQ has no broker row and uses the app cost model spread 1.5, slippage 0.375; no commission). Compare fixed vs self-adjust on the same data: realized trades, net R per trade, t-stat, three chronological blocks, early and late halves (split by entry time at the midpoint between first and last bar), max drawdown in R and in percent using the risk applied per trade, and the number of setting changes. Gate bar unchanged for reference: 100+ trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 blocks positive. Versions: fixed (control) and self-adjust v1 only.",
+    "profiles": [
+      "exness-standard"
+    ],
+    "selfAdjust": {
+      "pauseMinTrades": 20,
+      "pauseMaxTStat": -2,
+      "resumeMinTStat": 1,
+      "lastTrades": 20,
+      "hotMinTrades": 30,
+      "hotMinTStat": 2,
+      "adjustMinTrades": 50,
+      "adjustMinTStat": 2,
+      "steps": {
+        "XAUUSD": {
+          "targetR": 1.5
+        },
+        "BTCUSD": {
+          "stopAtr": 2.5,
+          "trailAtr": 2.5
+        },
+        "NASDAQ": {
+          "wideStopAtr": 2
+        }
+      }
+    },
+    "markets": {
+      "XAUUSD": {
+        "kind": "daily-ma-trend",
+        "setup": "daily-ma-trend-v2",
+        "dataFile": "research/gold-long/xauusd-1d-2000-2026.json",
+        "base": {
+          "stopAtr": 2,
+          "targetR": 2,
+          "minStopSpreads": 4
+        }
+      },
+      "BTCUSD": {
+        "kind": "daily-breakout-trail",
+        "setup": "daily-breakout-trail-v1",
+        "dataFile": "research/btc-long/btcusd-1d-2011-2026.json",
+        "base": {
+          "stopAtr": 2,
+          "trailAtr": 2,
+          "minStopSpreads": 4
+        }
+      },
+      "NASDAQ": {
+        "kind": "zone",
+        "setup": "zone-limit-edge-wide-1r-7d",
+        "dataFile": "research/nasdaq-long/qqq-15m-2021-2026.json",
+        "dailyFile": "research/nasdaq-long/ndx-1d-1985-2026.json",
+        "base": {
+          "wideStopAtr": 1.5,
+          "targetR": 1
+        }
+      }
+    }
+  }
+}
