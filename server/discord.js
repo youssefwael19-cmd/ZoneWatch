@@ -166,7 +166,7 @@ async function post(payload, channel) {
   return true;
 }
 
-/** Prices come in wildly different scales (gold 3880, EURUSD 1.10384). */
+/** Prices come in wildly different scales (gold 3880, Nasdaq 28370). */
 function levelPrice(value, reference) {
   const n = Number(value);
   if (!Number.isFinite(n)) return "—";

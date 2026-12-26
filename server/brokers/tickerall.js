@@ -39,29 +39,12 @@ const DEMO_ONLY = true;
 
 const SYMBOL_BASE = { NASDAQ: "USTEC" };
 
-const APP_SYMBOLS = [
-  "XAUUSD",
-  "NASDAQ",
-  "BTCUSD",
-  "EURUSD",
-  "GBPUSD",
-  "USDJPY",
-  "USDCHF",
-  "USDCAD",
-  "AUDUSD",
-  "AUDJPY",
-  "NZDJPY",
-];
+const APP_SYMBOLS = [...require("../marketscope").APP_MARKETS];
 
 const FALLBACK_DIGITS = {
   XAUUSD: 3,
   NASDAQ: 2,
   BTCUSD: 2,
-  USDJPY: 3,
-  USDCHF: 5,
-  USDCAD: 5,
-  AUDJPY: 3,
-  NZDJPY: 3,
 };
 
 // MT5 symbol trade modes. 4 is full trading.

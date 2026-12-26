@@ -19,65 +19,30 @@
 // not a live quote: it is one number per market, not a spread at 09:41.
 const CHECKED_AT = "2026-12-12";
 
-const MARKETS = [
-  "XAUUSD",
-  "XAGUSD",
-  "EURUSD",
-  "GBPUSD",
-  "USDJPY",
-  "AUDUSD",
-  "USDCAD",
-  "USDCHF",
-  "NZDJPY",
-  "AUDJPY",
-  "EURJPY",
-  "GBPJPY",
-  "BTCUSD",
-];
+const MARKETS = [...require("./marketscope").APP_MARKETS];
 
-// A pip is 0.0001 on a five-digit pair, 0.01 on a yen pair, and 0.01 on gold
-// and silver. The user-facing figures are given in pips for exactly these, so
-// the conversion is written down rather than left to a table of guesses.
-const JPY_PAIRS = new Set(["USDJPY", "NZDJPY", "AUDJPY", "EURJPY", "GBPJPY"]);
-
+// The app's three markets: gold and bitcoin quote in dollars, Nasdaq in points.
 function pipSize(symbol) {
   const key = String(symbol || "").toUpperCase();
   if (key === "BTCUSD") return 0.01; // "640 points" below, one point = 0.01 USD
-  if (key === "XAUUSD" || key === "XAGUSD") return 0.01;
-  return JPY_PAIRS.has(key) ? 0.01 : 0.0001;
+  if (key === "XAUUSD") return 0.01;
+  return 1;
 }
 
 /**
  * Exness Standard, average spread, no commission.
- * Given in pips except silver (published in dollars) and bitcoin (points).
+ * Given in pips for gold and points for bitcoin.
  */
 const EXNESS_PUBLISHED = {
-  EURUSD: { pips: 0.8 },
-  GBPUSD: { pips: 1.0 },
-  USDJPY: { pips: 1.1 },
-  AUDUSD: { pips: 0.9 },
-  USDCAD: { pips: 1.6 },
-  USDCHF: { pips: 1.3 },
-  NZDJPY: { pips: 2.4 },
-  AUDJPY: { pips: 1.1 },
-  EURJPY: { pips: 1.6 },
-  GBPJPY: { pips: 2.0 },
   XAUUSD: { pips: 22, text: "22 pips (0.22 USD)" },
-  XAGUSD: { usd: 0.017, text: "0.017 USD" },
   BTCUSD: { points: 640, text: "640 points (6.40 USD)" },
 };
 
 /** JustMarkets Standard, average spread, no commission. */
 const JUSTMARKETS_PUBLISHED = {
-  EURUSD: { pips: 0.8 },
-  GBPUSD: { pips: 1.1 },
-  USDJPY: { pips: 1.4 },
-  USDCAD: { pips: 1.5 },
-  USDCHF: { pips: 1.4 },
   // Given as 3.0 pips, and the figure beside it (0.30 USD) is the one used:
   // 3.0 × 0.10 USD, the dollar size of a gold pip on this account.
   XAUUSD: { usd: 0.3, text: "3.0 pips (0.30 USD)" },
-  XAGUSD: { pips: 3.1 },
 };
 
 const SOURCE = {

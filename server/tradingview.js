@@ -56,7 +56,7 @@ function optionSymbols() {
 
 /**
  * Map a TradingView/broker symbol onto an app market, or null if it is not one.
- * Handles "OANDA:XAUUSD", "^NDX", "XAUUSDm" (Exness suffix) and "EUR/USD".
+ * Handles "OANDA:XAUUSD", "^NDX" and "XAUUSDm" (Exness suffix).
  */
 function normalizeSymbol(raw) {
   const symbols = optionSymbols();
@@ -75,7 +75,7 @@ function normalizeSymbol(raw) {
   if (symbols.includes(flat)) return flat;
   if (ALIASES[flat]) return ALIASES[flat];
 
-  // Exness suffixes: EURUSDm, XAUUSDm, USTECm.
+  // Exness suffixes: XAUUSDm, USTECm.
   const unsuffixed = flat.replace(/M$/, "");
   if (symbols.includes(unsuffixed)) return unsuffixed;
   if (ALIASES[unsuffixed]) return ALIASES[unsuffixed];

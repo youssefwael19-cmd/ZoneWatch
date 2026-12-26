@@ -30,14 +30,6 @@
 const SPREADS = {
   XAUUSD: 0.3, // 30 cents per ounce, typical standard-account gold spread
   NASDAQ: 1.5, // index points
-  EURUSD: 0.00012, // 1.2 pips
-  GBPUSD: 0.00014,
-  USDJPY: 0.014,
-  AUDUSD: 0.00016,
-  USDCAD: 0.00018,
-  USDCHF: 0.00018,
-  AUDJPY: 0.02,
-  NZDJPY: 0.02,
   // Bitcoin is quoted in dollars, so this is dollars per coin. It is the
   // widest spread here and widens further around news, which is why a stop
   // measured against it has to be correspondingly far away.
@@ -47,20 +39,12 @@ const SPREADS = {
 /**
  * Fallback stop distances, in price units, for the break-even table when there
  * is no closed or live signal to measure. Roughly a 20-point gold stop, a
- * 100-point index stop and a 20-pip FX stop — labelled as an assumption
- * wherever it is used.
+ * 100-point index stop and a 600-dollar bitcoin stop — labelled as an
+ * assumption wherever it is used.
  */
 const DEFAULT_STOPS = {
   XAUUSD: 20,
   NASDAQ: 100,
-  EURUSD: 0.002,
-  GBPUSD: 0.002,
-  USDJPY: 0.2,
-  AUDUSD: 0.002,
-  USDCAD: 0.002,
-  USDCHF: 0.002,
-  AUDJPY: 0.2,
-  NZDJPY: 0.2,
   BTCUSD: 600,
 };
 
@@ -68,9 +52,7 @@ const LIVE_MAX_AGE_MS = 15 * 60 * 1000;
 
 // A stop closer than this many spreads is not a trade, it is a donation: the
 // broker's own charge plus one ordinary tick reaches it before the setup has
-// had a chance to work. Four is a floor, not a target — the EURUSD signal of
-// 20 Nov risked 3.6 pips against a 1.2-pip spread and was stopped in three
-// minutes.
+// had a chance to work. Four is a floor, not a target.
 const MIN_STOP_SPREAD_MULTIPLE = 4;
 
 // How far a market fill may slip, as a fraction of the spread. A quarter is a

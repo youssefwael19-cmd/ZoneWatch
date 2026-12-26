@@ -58,18 +58,7 @@ function serializedDeepFetch(fn) {
 // A broker missing from a row keeps that ticker on Yahoo.
 const INSTRUMENTS = {
   "GC=F": { oanda: "XAU_USD", deriv: "frxXAUUSD" },
-  "SI=F": { oanda: "XAG_USD", deriv: "frxXAGUSD" },
   "^NDX": { oanda: "NAS100_USD", deriv: "OTC_NDX" },
-  "EURUSD=X": { oanda: "EUR_USD", deriv: "frxEURUSD" },
-  "GBPUSD=X": { oanda: "GBP_USD", deriv: "frxGBPUSD" },
-  "USDJPY=X": { oanda: "USD_JPY", deriv: "frxUSDJPY" },
-  "AUDUSD=X": { oanda: "AUD_USD", deriv: "frxAUDUSD" },
-  "USDCAD=X": { oanda: "USD_CAD", deriv: "frxUSDCAD" },
-  "USDCHF=X": { oanda: "USD_CHF", deriv: "frxUSDCHF" },
-  "AUDJPY=X": { oanda: "AUD_JPY", deriv: "frxAUDJPY" },
-  "NZDJPY=X": { oanda: "NZD_JPY", deriv: "frxNZDJPY" },
-  "EURJPY=X": { oanda: "EUR_JPY", deriv: "frxEURJPY" },
-  "GBPJPY=X": { oanda: "GBP_JPY", deriv: "frxGBPJPY" },
   // OANDA no longer lists crypto; Deriv does.
   "BTC-USD": { deriv: "cryBTCUSD" },
 };
@@ -85,17 +74,7 @@ const INSTRUMENTS = {
 // series is not the Yahoo market. The lab refuses a verdict measured on one
 // series while another is traded, so this applies to the watcher and the lab
 // together, not to the lab alone.
-const DEEP_INTRADAY = new Set([
-  "GC=F",
-  "EURUSD=X",
-  "GBPUSD=X",
-  "USDJPY=X",
-  "AUDUSD=X",
-  "USDCAD=X",
-  "USDCHF=X",
-  "AUDJPY=X",
-  "NZDJPY=X",
-]);
+const DEEP_INTRADAY = new Set(["GC=F"]);
 
 // A year of intraday bars is what the 100-trade gate needs, and Yahoo serves 60
 // days of any of these. 1m is left out: its lab range is one week, which cannot
@@ -550,7 +529,7 @@ function warnOnce(ticker, label, message) {
 }
 
 /**
- * @param {string} ticker  Yahoo symbol, e.g. "^NDX" or "XAUUSD=X"
+ * @param {string} ticker  Yahoo symbol, e.g. "^NDX" or "GC=F"
  * @param {string} interval  1m, 5m, 15m, 30m, 1h, 4h, 1d
  * @param {string} range     1d, 5d, 1mo, 3mo
  */
@@ -585,7 +564,7 @@ function restoreSeries(ticker, interval, range, info) {
 }
 
 /**
- * @param {string} ticker  Yahoo symbol, e.g. "^NDX" or "XAUUSD=X"
+ * @param {string} ticker  Yahoo symbol, e.g. "^NDX" or "GC=F"
  * @param {string} interval  1m, 5m, 15m, 30m, 1h, 4h, 1d
  * @param {string} range     1d, 5d, 1mo, 3mo
  * @param {object} [opts]   cutMs: drop bars at or after this time (hold-out);

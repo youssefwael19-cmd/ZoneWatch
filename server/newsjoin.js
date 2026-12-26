@@ -21,14 +21,11 @@ const stateDir = require("./stateDir");
 const FILE = stateDir.file("newscalendar.json");
 const CACHE_MS = 5 * 60 * 1000;
 
-const PAIR = /^[A-Z]{6}$/;
-
 function currenciesOf(symbol) {
   const s = String(symbol || "").toUpperCase();
-  if (PAIR.test(s)) return [s.slice(0, 3), s.slice(3)];
-  if (["XAUUSD", "XAGUSD", "BTCUSD", "ETHUSD"].includes(s)) return ["USD"];
-  // Dollar-denominated indices are driven by the same US releases.
-  if (["NASDAQ", "US30", "SPX500", "NAS100", "US500"].includes(s)) return ["USD"];
+  // Every app market is dollar-driven: gold and bitcoin are quoted in USD and
+  // Nasdaq is driven by the same US releases.
+  if (["XAUUSD", "BTCUSD", "NASDAQ"].includes(s)) return ["USD"];
   return [];
 }
 

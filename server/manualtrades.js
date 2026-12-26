@@ -428,11 +428,11 @@ function saveTrades(rawTrades) {
     saved.push(row);
   }
   writeManualTrades(doc);
-  return { ok: true, saved, count: saved.length, total: readManualTrades().trades.length };
+  return { ok: true, saved,     count: saved.length, total: require("./marketscope").filterBySymbol(readManualTrades().trades).length };
 }
 
 function listManualTrades() {
-  const trades = readManualTrades().trades;
+  const trades = require("./marketscope").filterBySymbol(readManualTrades().trades);
   const wins = trades.filter((t) => Number(t.profit) > 0).length;
   const totalProfit = trades.reduce((a, t) => a + (Number(t.profit) || 0), 0);
   return {

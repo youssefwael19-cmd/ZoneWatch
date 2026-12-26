@@ -3,8 +3,8 @@
  *
  * The research lab needs more 15m history than Deriv serves (about one year).
  * HistData publishes free ASCII M1 bid bars, one file per past year. This
- * module downloads the 2010-2025 yearly files for a pair (XAUUSD, EURUSD,
- * GBPUSD, USDJPY), cuts the sealed hold-out, converts the bars to 15m UTC
+ * module downloads the 2010-2025 yearly files for XAUUSD, cuts the sealed
+ * hold-out, converts the bars to 15m UTC
  * buckets and caches the result under the same persistent research cache.
  *
  * Time zone: the HistData CSV timestamps are New York local clock time. They

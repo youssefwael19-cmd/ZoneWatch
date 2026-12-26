@@ -4,8 +4,10 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Zone Watch · Supply and Demand Zones</title>
-<meta name="description" content="Supply and demand zone watch and paper trading practice for gold, forex and crypto. Paper money only, not financial advice." />
+<meta name="description" content="Supply and demand zone watch and paper trading practice for gold, Nasdaq and bitcoin. Paper money only, not financial advice." />
 <meta name="theme-color" content="#071110" />
+<meta name="zw-build" content="__ZW_BUILD__" />
+<script src="/markets.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -1132,6 +1134,29 @@
   @media(max-width:680px){
     .manual-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
+  /* ---------- settings tabs ---------- */
+  .settings-tabs{display:flex; gap:8px; overflow-x:auto; -webkit-overflow-scrolling:touch; padding:4px 2px 10px; margin-bottom:12px; scrollbar-width:thin; scrollbar-color:rgba(232,180,92,.35) transparent;}
+  .settings-tabs::-webkit-scrollbar{height:6px}
+  .settings-tabs::-webkit-scrollbar-thumb{background:rgba(232,180,92,.35); border-radius:999px}
+  .settings-tab{flex:0 0 auto; min-height:42px; padding:0 15px; border-radius:999px; border:1px solid rgba(232,180,92,.28); background:rgba(15,28,27,.78); color:#cfdcea; font:inherit; font-size:13px; font-weight:650; cursor:pointer; white-space:nowrap; touch-action:manipulation;}
+  .settings-tab:hover{border-color:rgba(232,180,92,.55); color:#fff}
+  .settings-tab.active{background:linear-gradient(180deg, rgba(232,180,92,.24), rgba(232,180,92,.1)); border-color:var(--gold); color:var(--gold-hi); box-shadow:0 6px 18px -12px rgba(232,180,92,.75)}
+  .settings-tab:focus-visible{outline:2px solid var(--gold); outline-offset:2px}
+  .settings-pane{display:none}
+  .settings-pane.active{display:block}
+  #tab-settings .settings-pane .panel:last-child{margin-bottom:0}
+  @media(max-width:680px){
+    .settings-tabs{gap:7px; padding-bottom:9px}
+    .settings-tab{min-height:44px; padding:0 14px; font-size:13.5px}
+    #tab-settings .settings-pane button.act, #tab-settings .settings-pane button.ghost, #tab-settings .settings-pane a.btn{min-height:42px; height:auto; padding:10px 14px}
+    #tab-settings .settings-pane input, #tab-settings .settings-pane select, #tab-settings .settings-pane textarea{min-height:42px; font-size:16px}
+    #tab-settings .settings-pane input[type="checkbox"]{min-height:0; min-width:22px; min-height:22px}
+    .settings-pane .row label.row{min-height:36px}
+  }
+  /* ---------- new version prompt ---------- */
+  .zw-new-version{position:fixed; left:50%; bottom:78px; transform:translateX(-50%); z-index:9999; display:flex; align-items:center; gap:12px; padding:10px 14px; border-radius:14px; background:rgba(10,20,19,.96); border:1px solid var(--gold); color:var(--gold-hi); box-shadow:0 14px 34px -14px rgba(0,0,0,.8); font-size:13px; max-width:calc(100vw - 24px)}
+  .zw-new-version[hidden]{display:none}
+  .zw-new-version button{min-height:38px; padding:0 14px; white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1430,9 +1455,7 @@
               <div><label>Stop</label><input id="szStop" type="number" step="any" placeholder="3884" /></div>
               <div>
                 <label>Market</label>
-                <select id="szSym">
-                  <option>XAUUSD</option><option>NASDAQ</option><option>BTCUSD</option>
-                </select>
+                <select id="szSym" data-app-markets="short"></select>
               </div>
             </div>
             <div id="szOut" class="hint">Enter an entry and a stop.</div>
@@ -1458,7 +1481,7 @@
           <h2>Order flow &amp; key levels</h2>
           <p class="hint" style="margin:-6px 0 12px">
             Volume profile shows where volume actually traded (POC, value area, high-volume nodes); the level list clusters swing
-            highs and lows, prior-day extremes and round numbers. Volume comes from futures and index data — FX spot has none, so
+            highs and lows, prior-day extremes and round numbers. Volume comes from futures and index data — spot markets have none, so
             those show structure only.
           </p>
           <div id="levelsBox" class="skel-wrap" aria-label="Loading levels"><div class="skel-line" aria-hidden="true"></div><div class="skel-line" aria-hidden="true"></div></div>
@@ -1470,7 +1493,7 @@
           <h2>Add a supply / demand zone</h2>
           <div class="fields">
             <div><label>Instrument</label>
-              <select id="zSymbol"><option value="XAUUSD">XAU/USD</option><option value="NASDAQ">NASDAQ 100</option></select>
+              <select id="zSymbol" data-app-markets></select>
             </div>
             <div><label>Type</label>
               <select id="zType"><option value="supply">Supply</option><option value="demand">Demand</option></select>
@@ -1921,9 +1944,7 @@
         <div class="panel">
           <h2>Market conditions
             <span class="head-act" style="display:flex;gap:6px;align-items:center">
-              <select id="brainSym" style="width:auto;padding:4px 8px;font-size:11.5px;height:26px">
-                <option>XAUUSD</option><option>NASDAQ</option><option>BTCUSD</option>
-              </select>
+              <select id="brainSym" data-app-markets="short" style="width:auto;padding:4px 8px;font-size:11.5px;height:26px"></select>
               <button class="quiet tiny" id="brainRun">Test now</button>
             </span>
           </h2>
@@ -2040,6 +2061,7 @@
     </div>
 
     <div id="settingsBody" style="display:none">
+    <div class="settings-tabs" id="settingsTabs" role="tablist" aria-label="Settings sections"></div>
     <div class="panel">
       <h2>Broker cost model</h2>
       <p class="hint" style="margin:-6px 0 10px">
@@ -2532,6 +2554,17 @@
     </div>
 
     <div class="panel">
+      <h2>Data and backup</h2>
+      <p class="hint" style="margin:-6px 0 10px">
+        Your closed signal history and journal are kept in the server state folder. Download a copy of the signal history as CSV, or open the journal data.
+      </p>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <a class="btn ghost" href="/api/export/signals.csv" download>Download signals CSV</a>
+        <a class="btn ghost" href="/api/journal" target="_blank" rel="noopener">Open journal data</a>
+      </div>
+    </div>
+
+    <div class="panel">
       <h2>Connection test</h2>
       <div id="testResults" class="empty">Not tested yet.</div>
       <h2 style="margin-top:18px">Recent deliveries</h2>
@@ -2548,10 +2581,15 @@
         <li>Copy it, paste it in the box above, then press <strong>Save key</strong>.</li>
         <li>Press <strong>Test connection</strong> to confirm gold and Nasdaq both return prices.</li>
       </ol>
-      <div class="hint">Free plan: 800 requests a day, 8 per minute, real-time forex including XAU/USD. If Nasdaq shows an error, try a different feed under Candle feed above.</div>
+      <div class="hint">Free plan: 800 requests a day, 8 per minute, including real-time spot XAU/USD. If Nasdaq shows an error, try a different feed under Candle feed above.</div>
     </div>
     </div>
   </section>
+
+  <div id="zwNewVersion" class="zw-new-version" role="status" hidden>
+    <span>A new version is ready.</span>
+    <button type="button" class="act" id="zwReloadNow">Reload</button>
+  </div>
 
   <footer class="zw-footer">
     <p class="zw-risk"><strong>Risk disclaimer.</strong> Zone Watch is a paper trading and learning tool. It is not financial advice. No profit is promised. Trading real money carries risk of loss. Do not use it as the only reason to trade.</p>
@@ -2563,6 +2601,16 @@
 </div>
 
 <script>
+(function fillAppMarketSelects() {
+  const api = window.AppMarkets || { APP_MARKETS: ["XAUUSD", "NASDAQ", "BTCUSD"] };
+  const labels = { XAUUSD: "XAU/USD · Gold", NASDAQ: "NASDAQ 100", BTCUSD: "BTC/USD · Bitcoin" };
+  document.querySelectorAll("select[data-app-markets]").forEach((sel) => {
+    const short = sel.dataset.appMarkets === "short";
+    const current = sel.value;
+    sel.innerHTML = api.APP_MARKETS.map((s) => `<option value="${s}">${short ? s : (labels[s] || s)}</option>`).join("");
+    if (api.APP_MARKETS.includes(current)) sel.value = current;
+  });
+})();
 const api = async (p, opts) => {
   // Without this header express.json() leaves req.body empty and every POST
   // looks like "you sent nothing" — which is exactly how a pasted API key
@@ -3024,7 +3072,7 @@ async function loadPerformance() {
 /* ---------- position sizing ---------- */
 // Value of a 1.00 price move per 1.00 unit of the instrument, and the size of
 // one lot. Gold is a 100oz contract, the Nasdaq CFD pays $1 per index point,
-// FX is 100,000 units of the base currency.
+// One lot of bitcoin is one coin, one lot of Nasdaq is one contract unit.
 function contractValue(symbol, usdjpyRate) {
   if (symbol === "XAUUSD") return { perUnit: 1, lot: 100, unit: "oz" };
   if (symbol === "NASDAQ") return { perUnit: 1, lot: 1, unit: "contract" };
@@ -4692,7 +4740,7 @@ function renderNewsBanner(data) {
     const e = data.newsRiskEvents[0];
     el.className = "banner risk";
     const when = e.minutesUntil < 0 ? `released ${Math.abs(e.minutesUntil)} min ago` : `in ${e.minutesUntil} min`;
-    const markets = (e.markets || []).map((m) => m.symbol).join(", ") || "XAUUSD, NASDAQ, BTCUSD";
+    const markets = (e.markets || []).map((m) => m.symbol).join(", ") || (window.AppMarkets ? window.AppMarkets.APP_MARKETS.join(", ") : "XAUUSD, NASDAQ, BTCUSD");
     el.innerHTML = `⚠️ News risk: <strong>${e.title}</strong> (${e.country}, ${e.impact}) ${when}. ` +
       `Forecast ${e.forecast || "—"} · Previous ${e.previous || "—"}. ` +
       `Can move: ${markets}. Consider standing aside.`;
@@ -4909,7 +4957,7 @@ async function loadLevels() {
         const m = maps[sym];
         const profile = m.profile
           ? `POC <strong>${m.profile.poc}</strong> · value area ${m.profile.val} – ${m.profile.vah}`
-          : "no volume data (FX spot) — structure only";
+          : "no volume data (spot) — structure only";
         const tops = (m.levels || [])
           .slice(0, 5)
           .map((l) => `${l.price} <span class="hint">(${l.score})</span>`)
@@ -7851,6 +7899,123 @@ document.addEventListener("click", (event) => {
   }
   window.history.replaceState({}, "", window.location.pathname);
   loadExec();
+})();
+
+/* ---------- settings tabs ---------- */
+(function initSettingsTabs() {
+  const body = document.getElementById("settingsBody");
+  const nav = document.getElementById("settingsTabs");
+  if (!body || !nav) return;
+  const tabs = [
+    { id: "markets", label: "Markets" },
+    { id: "trading", label: "Trading and risk" },
+    { id: "discord", label: "Discord and alerts" },
+    { id: "assistant", label: "Assistant and keys" },
+    { id: "data", label: "Data and backup" },
+    { id: "security", label: "Security" },
+  ];
+  const byHeading = {
+    "Broker cost model": "trading",
+    "Broker prices (OANDA)": "assistant",
+    "Session": "security",
+    "Assistant (LLM + retrieval)": "assistant",
+    "Live prices": "assistant",
+    "Candle feed": "markets",
+    "Instruments & sources": "markets",
+    "Discord alerts": "discord",
+    "Automation": "trading",
+    "Trading preferences": "trading",
+    "Markets watched": "markets",
+    "Correlated markets": "markets",
+    "Strategy lab": "trading",
+    "Data and backup": "data",
+    "Connection test": "data",
+    "How to get a free key": "assistant",
+  };
+  const panels = [...body.querySelectorAll(":scope > .panel")];
+  const groups = new Map(tabs.map((t) => [t.id, []]));
+  panels.forEach((panel) => {
+    const heading = panel.querySelector("h2");
+    const tab = byHeading[(heading && heading.textContent || "").trim()] || "markets";
+    groups.get(tab).push(panel);
+  });
+  tabs.forEach((t) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "settings-tab";
+    btn.dataset.tab = t.id;
+    btn.setAttribute("role", "tab");
+    btn.id = "settingsTab-" + t.id;
+    btn.setAttribute("aria-controls", "settingsPane-" + t.id);
+    btn.textContent = t.label;
+    nav.appendChild(btn);
+    const pane = document.createElement("div");
+    pane.className = "settings-pane";
+    pane.dataset.pane = t.id;
+    pane.id = "settingsPane-" + t.id;
+    pane.setAttribute("role", "tabpanel");
+    pane.setAttribute("aria-labelledby", btn.id);
+    (groups.get(t.id) || []).forEach((p) => pane.appendChild(p));
+    body.appendChild(pane);
+  });
+  function activate(id) {
+    if (!tabs.some((t) => t.id === id)) id = "markets";
+    nav.querySelectorAll(".settings-tab").forEach((btn) => {
+      const on = btn.dataset.tab === id;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+      btn.tabIndex = on ? 0 : -1;
+    });
+    body.querySelectorAll(".settings-pane").forEach((pane) => {
+      pane.classList.toggle("active", pane.dataset.pane === id);
+    });
+    try { localStorage.setItem("zwSettingsTab", id); } catch (e) {}
+  }
+  nav.addEventListener("click", (e) => {
+    const btn = e.target.closest && e.target.closest(".settings-tab");
+    if (btn && btn.dataset.tab) activate(btn.dataset.tab);
+  });
+  nav.addEventListener("keydown", (e) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    const order = tabs.map((t) => t.id);
+    const current = order.indexOf((nav.querySelector(".settings-tab.active") || {}).dataset ? nav.querySelector(".settings-tab.active").dataset.tab : "markets");
+    let next = current;
+    if (e.key === "ArrowLeft") next = (current - 1 + order.length) % order.length;
+    if (e.key === "ArrowRight") next = (current + 1) % order.length;
+    if (e.key === "Home") next = 0;
+    if (e.key === "End") next = order.length - 1;
+    e.preventDefault();
+    activate(order[next]);
+    const target = document.getElementById("settingsTab-" + order[next]);
+    if (target) target.focus();
+  });
+  let saved = "markets";
+  try { saved = localStorage.getItem("zwSettingsTab") || "markets"; } catch (e) {}
+  activate(saved);
+})();
+
+/* ---------- new version prompt ---------- */
+(function watchBuildVersion() {
+  const meta = document.querySelector('meta[name="zw-build"]');
+  const current = meta && meta.content;
+  if (!current || current.indexOf("__ZW_") === 0) return;
+  const bar = document.getElementById("zwNewVersion");
+  const reload = document.getElementById("zwReloadNow");
+  if (reload) reload.addEventListener("click", () => window.location.reload());
+  let prompted = false;
+  async function check() {
+    if (prompted) return;
+    try {
+      const d = await api("/api/health");
+      if (d && d.build && d.build !== current) {
+        prompted = true;
+        if (bar) bar.hidden = false;
+      }
+    } catch (e) {}
+  }
+  window.setInterval(check, 60000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
+  window.addEventListener("focus", check);
 })();
 
 if ("serviceWorker" in navigator) {

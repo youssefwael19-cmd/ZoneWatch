@@ -385,12 +385,47 @@ app.get("/.well-known/assetlinks.json", (_req, res) => {
   ]);
 });
 
+// Public HTML is never cached. The app shell carries a build id that the
+// browser compares with /api/health so a phone can tell when a new build is live.
+const PUBLIC_DIR = path.join(__dirname, "..", "public");
+const INDEX_HTML = path.join(PUBLIC_DIR, "index.html");
+const BUILD_ID = (() => {
+  try {
+    return crypto.createHash("sha1").update(fs.readFileSync(INDEX_HTML)).digest("hex").slice(0, 10);
+  } catch {
+    return "dev";
+  }
+})();
+function sendNoCacheHtml(res) {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+  res.setHeader("Pragma", "no-cache");
+  res.setHeader("Expires", "0");
+}
+app.get(["/", "/index.html"], (_req, res) => {
+  try {
+    sendNoCacheHtml(res);
+    const html = fs.readFileSync(INDEX_HTML, "utf8").replace(/__ZW_BUILD__/g, BUILD_ID);
+    res.type("html").send(html);
+  } catch (err) {
+    res.status(500).send("Could not read the app page.");
+  }
+});
 // Public pages: the privacy policy lives at /privacy; the app shell stays at /.
 app.get(["/privacy", "/privacy/"], (_req, res) => {
-  res.sendFile(path.join(__dirname, "..", "public", "privacy.html"));
+  sendNoCacheHtml(res);
+  res.sendFile(path.join(PUBLIC_DIR, "privacy.html"));
 });
-
-app.use(express.static(path.join(__dirname, "..", "public")));
+app.get("/sw.js", (_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+  next();
+});
+app.use(
+  express.static(PUBLIC_DIR, {
+    setHeaders(res, filePath) {
+      if (/\.html?$/i.test(filePath) || filePath.endsWith("sw.js")) sendNoCacheHtml(res);
+    },
+  })
+);
 
 /**
  * Journal a decision and let that market's bot say it in the Journal tab.
@@ -975,7 +1010,7 @@ async function buildSnapshot() {
   // The brake's own refusals, priced by the shadow book. They are what an early
   // resume is allowed to read, and what the brake's cost or saving is measured
   // from.
-  const brakeEvidence = (shadowMod.readState() || {}).closed || [];
+  const brakeEvidence = marketscope.filterBySymbol((shadowMod.readState() || {}).closed || []);
   // The whole lane can stop, not only one market. One reading per cycle, shared
   // by every market so the card cannot say two different things.
   const laneStop = exploreRules.enabled
@@ -1657,7 +1692,7 @@ async function buildSnapshot() {
 
     // A zone is only a setup once price has shown a reaction in it. Entering
     // while the latest bar is still closing through the zone is how a level
-    // that is breaking gets bought — the losing EURUSD trade of 20 Nov was
+    // that is breaking gets bought — a short trade taken in front of it can
     // exactly that entry. Held rather than dropped, so the shadow book can
     // price the wait.
     if (signal.confirmation && signal.confirmation.ok === false) {
@@ -2443,6 +2478,7 @@ app.get("/api/health", (_req, res) =>
   res.json({
     ok: true,
     version: "4.0.0",
+    build: BUILD_ID,
     state: stateDirMod.status(),
     ...fullInfo(),
     tickerallFeed: tickerallBroker.feedStatus(),
@@ -3274,7 +3310,7 @@ app.get("/api/journal", (req, res) => {
   const experiments = shadowledger.report({
     table: refusalsMod.table({
       journal: entries,
-      shadow: (shadowMod.readState() || {}).closed || [],
+      shadow: marketscope.filterBySymbol((shadowMod.readState() || {}).closed || []),
     }).rows,
     audit,
   });
@@ -3324,7 +3360,7 @@ app.get("/api/journal", (req, res) => {
       journal.readJournal().entries,
       Date.now(),
       (settings.getExecConfig().exploration || {}).brake,
-      (shadowMod.readState() || {}).closed || []
+      marketscope.filterBySymbol((shadowMod.readState() || {}).closed || [])
     ),
     // The lane's own arithmetic, read-only: gross against net R (so the cost is
     // separated from the setups), win rate with a range, payoff, how fast the
@@ -3334,7 +3370,7 @@ app.get("/api/journal", (req, res) => {
       journal.readJournal().entries,
       Date.now(),
       (settings.getExecConfig().exploration || {}).brake,
-      { shadowRows: (shadowMod.readState() || {}).closed || [] }
+      { shadowRows: marketscope.filterBySymbol((shadowMod.readState() || {}).closed || []) }
     ),
   });
 });
@@ -3349,7 +3385,7 @@ app.get("/api/refusals", (_req, res) => {
       ok: true,
       ...refusalsMod.table({
         journal: journal.readJournal().entries,
-        shadow: (shadowMod.readState() || {}).closed || [],
+        shadow: marketscope.filterBySymbol((shadowMod.readState() || {}).closed || []),
       }),
     });
   } catch (err) {
@@ -3532,7 +3568,7 @@ app.get("/api/experiments", async (_req, res) => {
       ...shadowledger.report({
         table: refusalsMod.table({
           journal: journal.readJournal().entries,
-          shadow: (shadowMod.readState() || {}).closed || [],
+          shadow: marketscope.filterBySymbol((shadowMod.readState() || {}).closed || []),
         }).rows,
         audit,
         extra: { halfRStopReplay: geometry },
@@ -3749,7 +3785,7 @@ app.get("/api/audit", async (_req, res) => {
         promote: shadowledger.report({
           table: refusalsMod.table({
             journal: entries,
-            shadow: (shadowMod.readState() || {}).closed || [],
+            shadow: marketscope.filterBySymbol((shadowMod.readState() || {}).closed || []),
           }).rows,
         }).promote,
       }),

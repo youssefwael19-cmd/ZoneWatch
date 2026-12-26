@@ -1,13 +1,13 @@
 # Zone Watch — trading agent
 
-A market-watching assistant for XAU/USD and NASDAQ. It polls price, watches your
+A market-watching assistant for XAU/USD, NASDAQ and BTC/USD. It polls price, watches your
 supply and demand zones, warns you when price approaches or enters one, and
 tracks the economic calendar so you know when news risk is about to hit.
 
 ## What it does
 
 **Live watch**
-- Polls price for XAU/USD and NASDAQ on an interval you control (default 30s)
+- Polls price for XAU/USD, NASDAQ and BTC/USD on an interval you control (default 30s)
 - Evaluates every zone against the live price
 - Fires an alert once per approach (not every poll) when price enters the
   alert band or steps inside a zone
@@ -44,7 +44,7 @@ without a key.
 ## Going live with real prices
 
 TradingView's free plan has no price API, so the watcher uses Twelve Data's
-free plan (real-time forex including XAU/USD, 8 requests/min, 800/day).
+free plan (real-time data including XAU/USD, 8 requests/min, 800/day).
 
 1. Sign up at twelvedata.com/register (free Basic plan, no card)
 2. Copy the API key from your dashboard
@@ -73,7 +73,7 @@ Each instrument has its own source, chosen on the Settings screen.
 | NASDAQ 100 | Yahoo | `^NDX` | No |
 
 **Why Nasdaq uses Yahoo.** Twelve Data's free plan covers real-time US stocks,
-ETFs, forex and crypto, but *not* index symbols like `NDX` — those need a paid
+ETFs and crypto, but *not* index symbols like `NDX` — those need a paid
 tier. Yahoo's chart endpoint returns the real index level for free, so Nasdaq
 gets the actual index number rather than a proxy. It is an unofficial endpoint,
 so treat it as best effort: if it ever stops working, switch the instrument's
@@ -140,13 +140,12 @@ direct broker uses — the app can read those candles from the broker instead:
 OANDA_API_TOKEN=your_practice_token npm start
 ```
 
-With a token set, the ten instruments OANDA lists move to broker candles:
+With a token set, the markets OANDA lists move to broker candles:
 
 | App symbol | OANDA instrument |
 | --- | --- |
 | XAUUSD | `XAU_USD` |
 | NASDAQ | `NAS100_USD` |
-| EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, USDCHF, AUDJPY, NZDJPY | `EUR_USD`, `GBP_USD`, `USD_JPY`, … |
 
 BTCUSD stays on Yahoo: OANDA no longer lists crypto instruments. Any symbol
 OANDA does not recognise also stays on Yahoo — a mapping is never guessed.
@@ -199,7 +198,6 @@ of hourly bars is about two pages.
 | --- | --- |
 | XAUUSD | `frxXAUUSD` |
 | NASDAQ | `OTC_NDX` |
-| EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, USDCHF, AUDJPY, NZDJPY | `frxEURUSD`, `frxGBPUSD`, … |
 | BTCUSD | `cryBTCUSD` |
 
 | Variable | What it does |
@@ -350,9 +348,9 @@ is back works.
 ### Pips, not price distance
 
 Every signal, zone alert and result also states the distance in **pips**
-(`server/pips.js`): a EURUSD stop 30 pips away reads `30 pips`, gold reads in
-0.1 steps, yen pairs use the second decimal. The Nasdaq index is quoted in
-index points, so its messages say `pts` rather than calling a point a pip.
+(`server/pips.js`): gold reads in 0.1 steps, while the Nasdaq index and bitcoin
+are quoted in points/dollars, so their messages say `pts` rather than calling a
+point a pip.
 
 Win and loss messages add the pips the trade actually moved, and — when the
 signal carried a position size — what that was worth in money. A paper trade
@@ -370,8 +368,8 @@ under fifteen minutes old (`server/executor.js` → `liveSpreads`), and otherwis
 the modelled table in `server/costs.js`. Signal messages show the spread in
 force at the moment the signal was sent, because a 4-pip target against a 2-pip
 spread is not a 4-pip trade — and a winner that only just beat the spread reads
-as the near-nothing it is: a 2R winner on EURUSD becomes `+58.8 pips
-(+1.96R)`, not `+60 pips (+2.00R)`.
+as the near-nothing it is: a 2R winner becomes `+1.96R` after the spread,
+not `+2.00R`.
 
 Discord cannot host the dashboard itself: the app stays in the browser and
 Discord receives the alerts.
@@ -384,12 +382,12 @@ separate from the weekly recap, which goes to the **weekly recap** channel:
 
 ```
 **Zone Watch · daily recap · Mon, 16 Nov 2026 21:00:00 UTC**
-Feed: 10 markets · 36 zones (36 auto) · live.
+Feed: 3 markets · 36 zones (36 auto) · live.
 Alerts: 12 sent, 3 held by a gate · 2 zones broke.
 Signals: 3 closed today (1W/1L, 1 expired, +1R) · 2 open now.
 Auto-trading (paper): equity $1032.50 · today +$8.40 · 1 open, 12 closed all time.
-Gate: 2 markets cleared (EURUSD, AUDJPY).
-Closest to a zone: GBPUSD 0.0004 away of supply 1.32–1.3214 · XAUUSD inside of demand 3800–3810.
+Gate: 1 market cleared (XAUUSD).
+Closest to a zone: NASDAQ 12.5 away of supply 28400–28420 · XAUUSD inside of demand 3800–3810.
 ```
 
 It is sent whether or not anything happened, which is the difference between it
@@ -473,7 +471,7 @@ from Deriv whenever Yahoo is the pick: it serves about a year of 15m (24,000 bar
 once the weekend is gone), which measures 110–120 trades per market. 5m and 30m
 are routed the same way, for the same reason: Yahoo caps every intraday interval
 at 60 days, and a timeframe the lab cannot get a year of is a timeframe it
-cannot measure. The FX pairs and spot gold move; the index and crypto rows stay on Yahoo, because Deriv's OTC
+cannot measure. Spot gold moves to Deriv; the index and crypto rows stay on Yahoo, because Deriv's OTC
 index trades different hours from the cash `^NDX` the watcher quotes and its
 crypto series is a different market. The lab refuses a verdict measured on a
 series the watcher does not trade, so the watcher reads the same series —
@@ -1957,10 +1955,10 @@ OANDA v20 is the implementation in `server/brokers/oanda.js`:
 
 - **Practice and live are different hosts**, so a practice token cannot reach a
   live account. The token is stored server-side and never sent back to the page.
-- **Sizes are units, not lots.** Gold is 100 oz per lot, FX 100,000 units, the
-  index 1 unit per lot. A size below the broker's minimum is **refused with a
-  reason**, never rounded up, because rounding up would multiply the risk the
-  limit exists to cap.
+- **Sizes are units, not lots.** Gold is 100 oz per lot and the index is 1
+  unit per lot. A size below the broker's minimum is **refused with a reason**,
+  never rounded up, because rounding up would multiply the risk the limit exists
+  to cap.
 - **The broker owns the exits.** Stops and targets are attached to the order, so
   they work even if this process dies. The app stops managing exits itself and
   instead reconciles: when the broker no longer holds a position, the app settles
@@ -2077,7 +2075,7 @@ BUY XAUUSD entry=4010 stop=3990 target=4050
 ```
 
 Symbols are normalised, so `OANDA:XAUUSD`, `^NDX`, `NAS100` and the Exness
-`XAUUSDm`/`EURUSDm` forms all resolve to the right market. A malformed alert is
+`XAUUSDm`/`NAS100m` forms all resolve to the right market. A malformed alert is
 rejected with the reason (`400`), a bad token gets `401`, and a refused order
 gets `422` with the executor's reason.
 
@@ -2798,8 +2796,8 @@ pair says what the rule that closed 29 trades at zero was worth.
   1.0. Ratio above 1 means the book was charged less than the model would;
   below 1 means net R is optimistic. `minEdgeCostMultiple` (0 = off) refuses a
   target that sits inside N× the round-trip cost.
-- `byUsdExposure` and `maxCorrelatedRiskPct` (0 = off) treat long EURUSD, short
-  USDJPY and long XAUUSD as one short-dollar bet. The two-slot limit counts
+- `byUsdExposure` and `maxCorrelatedRiskPct` (0 = off) treat long gold, long
+  bitcoin and short Nasdaq as one dollar-side bet. The two-slot limit counts
   positions; this counts what they add up to.
 - `news` joins every closed trade to the high-impact calendar within ±15
   minutes of entry or exit. A join, not a filter — if losses do not cluster,

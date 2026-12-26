@@ -190,13 +190,9 @@ function currentCost(symbol) {
  * Research-only Exness Raw Spread table, in price units per symbol plus the
  * round-turn commission in USD per lot.
  *
- * Spreads are typical measured Raw Spread quotes: EURUSD/GBPUSD/USDJPY and gold
- * from TR-MATE's real-account average for 11-12 Dec 2026, and the other pairs
- * from TLG's 1 Dec 2026 Exness Raw Spread average. Commission is the Exness
- * Raw Spread rate: USD 2.50 per side for EURUSD, GBPUSD, USDJPY and AUDUSD
- * (USD 5.00 round turn, as measured by TR-MATE and published by Exness on 30
- * Sep 2026), USD 3.50 per side for the other FX pairs and gold (USD 7.00 round
- * turn), USD 4.00 round turn for BTCUSD and USD 0.63 for USTEC/NASDAQ.
+ * Spreads cover only the three app markets: gold, bitcoin and Nasdaq.
+ * Commission is the Exness Raw Spread rate: USD 7.00 round turn for gold,
+ * USD 4.00 round turn for BTCUSD and USD 0.63 for USTEC/NASDAQ.
  * Nothing here touches the live cost tables.
  */
 const RAW_SPREAD_ACCOUNT = {
@@ -205,14 +201,6 @@ const RAW_SPREAD_ACCOUNT = {
   checkedAt: "2026-12-16",
   symbols: {
     XAUUSD: { spread: 0.069, commissionPerLot: 7.0, note: "6.9 pips ($0.069/oz) + $7.00" },
-    EURUSD: { spread: 0.000004, commissionPerLot: 5.0, note: "0.04 pips + $5.00" },
-    GBPUSD: { spread: 0.000014, commissionPerLot: 5.0, note: "0.14 pips + $5.00" },
-    USDJPY: { spread: 0.0005, commissionPerLot: 5.0, note: "0.05 pips + $5.00" },
-    AUDUSD: { spread: 0.00002, commissionPerLot: 5.0, note: "0.2 pips + $5.00" },
-    USDCAD: { spread: 0.00003, commissionPerLot: 7.0, note: "0.3 pips + $7.00" },
-    USDCHF: { spread: 0.00002, commissionPerLot: 7.0, note: "0.2 pips + $7.00" },
-    AUDJPY: { spread: 0.004, commissionPerLot: 7.0, note: "0.4 pips + $7.00" },
-    NZDJPY: { spread: 0.008, commissionPerLot: 7.0, note: "0.8 pips + $7.00" },
     BTCUSD: { spread: 1.01, commissionPerLot: 4.0, note: "$1.01 + $4.00" },
     NASDAQ: { spread: 0.04, commissionPerLot: 0.63, note: "0.04 pts + $0.63" },
   },
@@ -2147,15 +2135,15 @@ function summary() {
   const results = {};
   const paused = [];
   for (const [symbol, r] of Object.entries(lab.results)) {
-    const historical = !marketscope.isAppMarket(symbol);
+    // Removed FX markets are no longer shown in any app view.
+    if (!marketscope.isAppMarket(symbol)) continue;
     const pause = edgePauseOf(r);
     results[symbol] = {
       ...r,
-      ...(historical ? { historical: true, readOnly: true } : {}),
-      edgePaused: historical ? false : pause.paused,
+      edgePaused: pause.paused,
       edgePause: pause,
     };
-    if (!historical && pause.paused) paused.push({ symbol, ...pause });
+    if (pause.paused) paused.push({ symbol, ...pause });
   }
   return {
     updatedAt: lab.updatedAt,

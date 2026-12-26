@@ -28,7 +28,7 @@ input group "ZoneWatch"
 input string InpUrl        = "https://zonewatch.de.deplexo.com"; // ZoneWatch base URL
 input string InpToken      = "";                         // EA token (x-ea-token)
 input int    InpPollMs     = 1000;                       // Poll interval in milliseconds
-input string InpSymbols    = "XAUUSD,USTEC,BTCUSD,EURUSD,GBPUSD,USDCHF,USDJPY,USDCAD,AUDUSD,AUDJPY,NZDJPY"; // Symbols to quote
+input string InpSymbols    = "XAUUSD,USTEC,BTCUSD"; // Symbols to quote (NASDAQ is USTEC on Exness)
 
 CTrade trade;
 uint   lastPollTick = 0;

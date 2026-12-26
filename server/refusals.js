@@ -15,6 +15,8 @@
  * Read-only. Nothing here changes a signal or a setting.
  */
 
+const marketscope = require("./marketscope");
+
 const RULES = [
   { id: "daily bias", test: /daily bias/i },
   { id: "spread guard", test: /spread guard/i },
@@ -54,6 +56,8 @@ function rOf(row) {
  * @param {Array} args.shadow   the shadow book's closed rows (priced)
  */
 function table({ journal = [], shadow = [] } = {}) {
+  journal = marketscope.filterBySymbol(journal);
+  shadow = marketscope.filterBySymbol(shadow);
   const map = new Map();
   const row = (id) => {
     if (!map.has(id)) {

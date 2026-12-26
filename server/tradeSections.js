@@ -11,6 +11,8 @@
  * order.
  */
 
+const marketscope = require("./marketscope");
+
 const EXNESS_LABEL = "Exness orders";
 const OLD_LABEL = "Old trades";
 
@@ -74,6 +76,7 @@ function matchesAnyOrder(row, orders) {
 function summarizeClosed(closedRows) {
   const closed = (Array.isArray(closedRows) ? closedRows : [])
     .filter((h) => h && ["win", "loss", "breakeven"].includes(h.outcome))
+    .filter((h) => marketscope.isAppMarket(h.symbol))
     .slice()
     .sort((a, b) => new Date(a.closedAt || 0) - new Date(b.closedAt || 0));
 
@@ -162,8 +165,8 @@ function mapOrder(order, open) {
  * `account` is the broker account snapshot (balance/equity) if available.
  */
 function exnessSection(book, account) {
-  const openRaw = ((book && book.open) || []).filter(isExnessOrder);
-  const closedRaw = ((book && book.closed) || []).filter(isExnessOrder);
+  const openRaw = ((book && book.open) || []).filter(isExnessOrder).filter((o) => marketscope.isAppMarket(o.symbol));
+  const closedRaw = ((book && book.closed) || []).filter(isExnessOrder).filter((o) => marketscope.isAppMarket(o.symbol));
   const closedMapped = closedRaw
     .map((o) => mapOrder(o, false))
     .filter((o) => ["win", "loss", "breakeven"].includes(o.outcome));

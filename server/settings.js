@@ -255,12 +255,8 @@ function setTradingConfig(patch) {
 /**
  * Which markets the watcher should follow. Missing = enabled.
  *
- * Two markets are off out of the box. The break-even table measured USDCAD at
- * 0.182R and AUDUSD at 0.180R of cost per trade against 0.022R for gold and
- * 0.008R for the index: the widest spreads on the list, needing a 39% win rate
- * where the book has delivered 32.7%. They stay configured (zones, costs, the
- * pair maps) and either can be switched back on from the dashboard, but they
- * are not watched by default.
+ * Only the three app markets are configurable. Removed FX pairs can no longer
+ * be switched back on from the dashboard.
  */
 const DEFAULT_DISABLED_MARKETS = {};
 
@@ -467,7 +463,7 @@ function getUnprovenMarkets() {
 function setUnprovenMarkets(list) {
   const stored = read();
   const clean = Array.isArray(list)
-    ? list.map((s) => String(s).toUpperCase()).filter(Boolean)
+    ? list.map((s) => String(s).toUpperCase()).filter((s) => marketscope.isAppMarket(s))
     : [];
   stored.unprovenMarkets = clean;
   write(stored);

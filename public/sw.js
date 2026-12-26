@@ -6,7 +6,7 @@
  * as if they were live would be worse than an honest error.
  */
 
-const CACHE = "zone-watch-shell-v7";
+const CACHE = "zone-watch-shell-v8";
 const SHELL = [
   "/",
   "/privacy",
@@ -41,11 +41,13 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/api/")) return;
   if (event.request.method !== "GET") return;
 
+  const isHtml = event.request.mode === "navigate" || url.pathname === "/" || url.pathname.endsWith(".html");
+  const request = isHtml ? new Request(event.request, { cache: "no-store" }) : event.request;
   event.respondWith(
-    fetch(event.request)
+    fetch(request)
       .then((response) => {
         const copy = response.clone();
-        caches.open(CACHE).then((cache) => cache.put(event.request, copy)).catch(() => undefined);
+        if (!isHtml) caches.open(CACHE).then((cache) => cache.put(event.request, copy)).catch(() => undefined);
         return response;
       })
       .catch(() => caches.match(event.request).then((hit) => hit || caches.match("/")))

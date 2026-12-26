@@ -41,13 +41,10 @@ const ROLLOVER_UTC_HOURS = new Set([20, 21, 22]);
 
 // Markets that move together. Two trades from the same group are one bet, so
 // the journal compares a trade taken alone with one taken next to a partner.
-const CORRELATION_GROUPS = [
-  ["EURUSD", "GBPUSD", "AUDUSD", "NZDUSD", "USDCAD", "USDCHF", "USDJPY"],
-  ["AUDJPY", "NZDJPY", "EURJPY", "GBPJPY", "CADJPY", "CHFJPY"],
-  ["XAUUSD", "XAGUSD"],
-  ["NASDAQ", "US30", "SPX500"],
-  ["BTCUSD", "ETHUSD"],
-];
+// Each remaining app market stands alone after the FX pairs were removed. The
+// list still comes from the shared market constant so a future partner cannot
+// drift away from it.
+const CORRELATION_GROUPS = marketscope.APP_MARKETS.map((symbol) => [symbol]);
 
 function groupOf(symbol) {
   const group = CORRELATION_GROUPS.find((list) => list.includes(symbol));
@@ -220,11 +217,12 @@ function readJournalRaw() {
 }
 
 /**
- * The journal view: old FX rows stay readable as history, while new rows are
- * still restricted to the three app markets by record().
+ * The public journal view: removed FX rows are hidden here, while writes use
+ * readJournalRaw() so the stored rows stay intact.
  */
 function readJournal() {
-  return readJournalRaw();
+  const raw = readJournalRaw();
+  return { entries: marketscope.filterBySymbol(raw.entries) };
 }
 
 function writeJournal(journal) {
@@ -596,9 +594,9 @@ function concurrencyBook(entries) {
 
 /**
  * Did this trade share its time on the books with a position on the same side
- * of the dollar? NZDJPY is not in an FX group with EURUSD, but a short-dollar
- * book holding both is one directional bet. This is the same overlap test as
- * `concurrencyBook`, grouped by currency exposure rather than by instrument.
+ * of the dollar? Two different dollar-exposed markets held together are one
+ * directional bet. This is the same overlap test as `concurrencyBook`, grouped
+ * by currency exposure rather than by instrument.
  */
 function usdBook(entries) {
   const rows = entries
@@ -665,7 +663,8 @@ function gatePower(rows) {
 function summary(extra = {}) {
   // One model for the headline and every split in this response.
   bucketCostModel = extra.costModel || activeCostModel();
-  const { entries } = Array.isArray(extra.entries) ? { entries: extra.entries } : readJournal();
+  const rawEntries = Array.isArray(extra.entries) ? extra.entries : readJournal().entries;
+  const entries = marketscope.filterBySymbol(rawEntries);
   const sent = entries.filter((e) => e.status !== "held");
   // Break-even is a closed trade, not a win: it belongs in the sample (it is a
   // real 0R outcome) and out of the win count, so neither the win rate nor the

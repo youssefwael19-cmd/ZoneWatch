@@ -111,16 +111,16 @@ function loadRaw() {
 }
 
 /**
- * The public view: active signals stay on the three app markets, while closed
- * history keeps the old FX rows as read-only statistics. Writes use loadRaw()
- * so those historical rows are never filtered out and lost on the next save.
+ * The public view: only the three app markets are shown in open, closed
+ * history and archive. Removed FX rows are filtered out here and from every
+ * scorecard total. Writes use loadRaw() so the stored rows stay intact.
  */
 function load() {
   const state = loadRaw();
   return {
     open: marketscope.filterBySymbol(state.open).map((row) => ({ ...row })),
-    history: state.history.map((row) => ({ ...row })),
-    archive: state.archive.map((row) => ({ ...row })),
+    history: marketscope.filterBySymbol(state.history).map((row) => ({ ...row })),
+    archive: marketscope.filterBySymbol(state.archive).map((row) => ({ ...row })),
     archiveDropped: state.archiveDropped || 0,
   };
 }
@@ -719,7 +719,7 @@ function update(priceBySymbol, now = Date.now(), options = {}) {
       resolved.push({
         ...s,
         outcome,
-        // Two decimals erased a EURUSD stop (1.095 became 1.1); ten
+        // Two decimals erased a tight stop (1.095 became 1.1); ten
         // significant digits keep every market's own precision.
         exit: Number(Number(exit).toPrecision(10)),
         priceAtClose: Number(Number(price).toPrecision(10)),

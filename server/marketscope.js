@@ -1,20 +1,20 @@
 /**
  * The markets this app shows and trades.
  *
- * Youssef approved keeping only XAUUSD, Nasdaq and Bitcoin. Every other market
- * (the FX pairs and anything else) is removed from the app: signals, scan,
- * journal and the markets list. The lab's old research files can still hold
- * historical data, but nothing outside this list is shown in the app.
+ * The list lives in public/markets.js so the server and the browser read the
+ * same constant. Every other market (the FX pairs and anything else) is
+ * removed from the app: signals, scan, journal and the markets list.
  */
-const APP_MARKETS = Object.freeze(["XAUUSD", "NASDAQ", "BTCUSD"]);
-const APP_MARKET_SET = new Set(APP_MARKETS);
+const shared = require("../public/markets.js");
+
+const APP_MARKETS = shared.APP_MARKETS;
 
 function isAppMarket(symbol) {
-  return APP_MARKET_SET.has(String(symbol || "").toUpperCase());
+  return shared.isAppMarket(symbol);
 }
 
 function filterBySymbol(rows) {
-  return (Array.isArray(rows) ? rows : []).filter((row) => row && isAppMarket(row.symbol));
+  return shared.filterBySymbol(rows);
 }
 
 module.exports = { APP_MARKETS, isAppMarket, filterBySymbol };

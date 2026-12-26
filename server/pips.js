@@ -1,27 +1,22 @@
 /**
  * Pips.
  *
- * Raw price distance is meaningless on FX: "0.0012" says nothing about whether
- * a stop is tight or wide, and "1.7" on gold is a different trade from "1.7" on
- * EURUSD. Traders think in pips, so every signal, result and alert message
+ * Raw price distance is hard to read on its own: "1.7" on gold is a different
+ * trade from "1.7" on another market. Every signal, result and alert message
  * carries pips next to the price.
  *
- * One pip is the fourth decimal on most FX pairs, the second on yen pairs, and
- * 10 cents on gold. The Nasdaq index is quoted in index points, so its "pip" is
- * one point and messages label it "pts" to avoid pretending otherwise.
+ * Gold uses 10 cents a pip. Nasdaq and bitcoin are quoted in points/dollars, so
+ * their "pip" is one unit and messages label it "pts" to avoid pretending
+ * otherwise.
  */
 
 const PIP_SIZE = {
   XAUUSD: 0.1,
   NASDAQ: 1,
-  US30: 1,
-  SPX500: 1,
   // Bitcoin is quoted in dollars per coin, so one point is one dollar. Calling
   // that a "pip" would be wrong, and unitLabel already prints "pts".
   BTCUSD: 1,
 };
-
-const DEFAULT_PIP = 0.0001;
 
 function key(symbol) {
   return String(symbol == null ? "" : symbol)
@@ -33,10 +28,9 @@ function key(symbol) {
 function pipSize(symbol) {
   const k = key(symbol);
   if (PIP_SIZE[k]) return PIP_SIZE[k];
-  if (k.endsWith("JPY")) return 0.01;
-  if (k.startsWith("NAS") || k.startsWith("US30") || k.startsWith("SPX")) return 1;
+  if (k.startsWith("NAS")) return 1;
   if (k === "GOLD" || k === "XAU") return 0.1;
-  return DEFAULT_PIP;
+  return 1;
 }
 
 /** Points is the honest word for an index; everything else is pips. */

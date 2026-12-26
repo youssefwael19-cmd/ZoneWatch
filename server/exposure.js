@@ -3,44 +3,32 @@
  *
  * Two markets in the same correlation group are one bet placed twice, and the
  * journal already counts that. Dollar direction is the coarser version of the
- * same fact: long EURUSD, short USDJPY and long XAUUSD are all one trade —
- * short dollars — whatever the pair names say. At 0.5% risk each, three of them
- * is 1.5% on a single move, which is exactly what a two-slot limit is supposed
- * to prevent and does not.
+ * same fact: buying gold or bitcoin is selling the dollar, whatever the
+ * market name says. At 0.5% risk each, three of them is 1.5% on a single move,
+ * which is exactly what a two-slot limit is supposed to prevent and does not.
  *
  * This is measurement plus one optional cap. The cap is off at zero (the
  * default): the journal's own `byConcurrency` bucket says overlapping trades
  * made 0.00R against +0.04R for sole positions, which is a reason to look, not
  * yet a reason to refuse.
  *
- * Sign convention: +1 is long dollars, −1 is short dollars, 0 is a market with
- * no dollar leg (a cross like NZDJPY, or an index quoted in points).
+ * Sign convention: +1 is long dollars, −1 is short dollars, 0 is an index with
+ * no direct dollar leg (Nasdaq is treated as a dollar-risk proxy like before).
  */
 
-/** A 6-letter pair quotes BASE/QUOTE; the quote currency is the second half. */
-const PAIR = /^[A-Z]{6}$/;
-
 // Metals and crypto: quoted in dollars, so buying the thing sells the dollar.
-const QUOTE_USD = new Set(["XAUUSD", "XAGUSD", "BTCUSD", "ETHUSD"]);
+const QUOTE_USD = new Set(["XAUUSD", "BTCUSD"]);
 
-// Dollar-denominated indices. They have no FX leg to trade, but their risk is
-// driven by the same US data that moves the dollar, so they are grouped in
-// rather than silently dropped.
-const USD_INDICES = new Set(["NASDAQ", "US30", "SPX500", "NAS100", "US500"]);
+// Dollar-denominated index: driven by the same US data that moves the dollar,
+// so it is grouped in rather than silently dropped.
+const USD_INDICES = new Set(["NASDAQ"]);
 
 function usdSign(symbol, side) {
   const s = String(symbol || "").toUpperCase();
   const dir = side === "BUY" ? 1 : side === "SELL" ? -1 : 0;
   if (!dir) return 0;
-  // Named markets first: "NASDAQ" is six letters and would otherwise be read
-  // as a currency pair whose quote leg is "DAQ".
   if (USD_INDICES.has(s)) return dir; // treated as a dollar-risk proxy
-  if (QUOTE_USD.has(s)) return -dir; // long gold is short dollars
-  if (PAIR.test(s)) {
-    if (s.slice(3) === "USD") return -dir; // EURUSD: buying euros sells dollars
-    if (s.slice(0, 3) === "USD") return dir; // USDJPY: buying dollars
-    return 0; // a cross: no dollar leg
-  }
+  if (QUOTE_USD.has(s)) return -dir; // long gold or bitcoin is short dollars
   return 0;
 }
 

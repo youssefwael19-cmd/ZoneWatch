@@ -54,14 +54,12 @@ const VALUE_PER_UNIT = {
   NASDAQ: 1,
   US100: 1,
   USTEC: 1,
-  // One lot of bitcoin is one coin, so a $1 move is $1 per lot. Without this
-  // it would fall through to the FX contract size and reserve 100,000× too
-  // much margin.
+  // One lot of bitcoin is one coin, so a $1 move is $1 per lot.
   BTCUSD: 1,
 };
-const FX_VALUE_PER_UNIT = 100000;
+const DEFAULT_VALUE_PER_UNIT = 1;
 
-// Exness appends a suffix to instrument names (XAUUSDm, EURUSDm ...) and calls
+// Exness appends a suffix to instrument names (XAUUSDm, NAS100m ...) and calls
 // the Nasdaq something else entirely. Overridable in settings.
 const EXNESS_NAMES = { NASDAQ: "USTEC" };
 
@@ -159,7 +157,7 @@ function valuePerUnit(symbol, config = settings.getExecConfig()) {
   const override = config.valuePerUnit && config.valuePerUnit[symbol];
   if (Number.isFinite(override)) return override;
   if (VALUE_PER_UNIT[symbol]) return VALUE_PER_UNIT[symbol];
-  return FX_VALUE_PER_UNIT;
+  return DEFAULT_VALUE_PER_UNIT;
 }
 
 /*
@@ -173,31 +171,9 @@ function valuePerUnit(symbol, config = settings.getExecConfig()) {
  * its way into a position the same account could never hold at that leverage.
  *
  * VALUE_PER_UNIT is the contract size for every symbol the app watches: 100 oz
- * of gold, 100,000 units of FX, one Nasdaq unit. Only the currency the notional
- * is quoted in differs, so that is what the conversion below is for.
+ * of gold, one Nasdaq contract unit and one bitcoin. All three are dollar
+ * markets, so notional is simply units × lots × price.
  */
-const QUOTE_CURRENCY = {
-  XAUUSD: "USD",
-  GOLD: "USD",
-  NASDAQ: "USD",
-  US100: "USD",
-  USTEC: "USD",
-  EURUSD: "USD",
-  GBPUSD: "USD",
-  AUDUSD: "USD",
-  NZDUSD: "USD",
-  USDJPY: "JPY",
-  USDCHF: "CHF",
-  USDCAD: "CAD",
-  AUDJPY: "JPY",
-  NZDJPY: "JPY",
-  BTCUSD: "USD",
-};
-// For these pairs the base currency is USD, so one contract is already dollars.
-const USD_BASE = new Set(["USDJPY", "USDCHF", "USDCAD"]);
-// A cross is quoted in its second currency; these majors carry that currency
-// against the dollar, so dividing by them turns the notional into USD.
-const USD_PER_QUOTE_PAIR = { JPY: "USDJPY", CHF: "USDCHF", CAD: "USDCAD" };
 const DEFAULT_LEVERAGE = 2000;
 
 function leverageOf(config) {
@@ -206,16 +182,10 @@ function leverageOf(config) {
   return Math.min(3000, Math.floor(n));
 }
 
-function notionalUsd(symbol, lots, price, priceBySymbol) {
+function notionalUsd(symbol, lots, price) {
   const units = valuePerUnit(symbol);
   if (!(units > 0) || !(Number(lots) > 0) || !Number.isFinite(price)) return NaN;
-  const quote = QUOTE_CURRENCY[symbol] || "USD";
-  if (quote === "USD") return units * lots * price;
-  if (USD_BASE.has(symbol)) return units * lots;
-  const pair = USD_PER_QUOTE_PAIR[quote];
-  const rate = pair ? priceOf(priceBySymbol, pair) : NaN;
-  if (!(Number.isFinite(rate) && rate > 0)) return NaN;
-  return (units * lots * price) / rate;
+  return units * lots * price;
 }
 
 /** Notional and the margin it reserves at the configured leverage. */
@@ -259,7 +229,7 @@ function pnlOf(pos, price) {
 /**
  * Exness instrument name for an app symbol.
  *
- * Exness names carry an account-type suffix (XAUUSDm, EURUSDm). Overrides give
+ * Exness names carry an account-type suffix (XAUUSDm, NAS100m). Overrides give
  * the base name only, and the suffix is applied to those too — a name that
  * already ends with the suffix is left alone, so a fully qualified name like
  * "USTEC.cash" is not mangled.

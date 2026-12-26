@@ -123,7 +123,7 @@ Turn **Auto-trading** on and leave risk at 0.5%.
 Leave **Max open positions** at 2 and the **daily loss limit** at 2%.
 
 Nothing will happen until a signal fires on a market the brain gate has approved —
-currently GBPUSD and USDCHF. The first order should appear in MT5's *Trade* tab and in
+currently XAUUSD, NASDAQ and BTCUSD. The first order should appear in MT5's *Trade* tab and in
 the panel's *Open positions*, with the stop loss already attached.
 
 ---

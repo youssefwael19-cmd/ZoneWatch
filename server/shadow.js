@@ -25,6 +25,7 @@ const stateFiles = require("./stateFiles");
 const settings = require("./settings");
 const costsMod = require("./costs");
 const stopsMod = require("./stops");
+const marketscope = require("./marketscope");
 const executor = require("./executor");
 
 const FILE = require("./stateDir").file("shadow.json");
@@ -415,6 +416,9 @@ function cycle(held, prices, now = new Date()) {
 function status(prices) {
   const config = settings.getExecConfig();
   const state = readState();
+  // Removed FX rows stay on disk but are never shown in the app.
+  state.open = marketscope.filterBySymbol(state.open || []);
+  state.closed = marketscope.filterBySymbol(state.closed || []);
   const now = new Date();
   const dayStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const dayClosed = state.closed.filter((c) => {

@@ -15,10 +15,10 @@
  *   practice  https://api-fxpractice.oanda.com
  *   live      https://api-fxtrade.oanda.com
  *
- * Units matter: OANDA trades in units, not lots. 1 lot of gold is 100 ounces,
- * 1 lot of FX is 100,000 units, and 1 lot of the index is 1 unit. Sizes below
- * the broker's minimum are refused rather than rounded up, because rounding up
- * would quietly multiply the risk the app promised to cap.
+ * Units matter: OANDA trades in units, not lots. 1 lot of gold is 100 ounces
+ * and 1 lot of the index is 1 unit. Sizes below the broker's minimum are
+ * refused rather than rounded up, because rounding up would quietly multiply
+ * the risk the app promised to cap.
  */
 
 const BASE = {
@@ -26,8 +26,7 @@ const BASE = {
   live: "https://api-fxtrade.oanda.com",
 };
 
-// App symbol -> OANDA instrument. Anything else six letters long is treated as
-// an FX pair and split (EURUSD -> EUR_USD).
+// App symbol -> OANDA instrument.
 const INSTRUMENTS = {
   XAUUSD: "XAU_USD",
   NASDAQ: "NAS100_USD",
@@ -37,15 +36,12 @@ const UNITS_PER_LOT = {
   XAUUSD: 100,
   NASDAQ: 1,
 };
-const FX_UNITS_PER_LOT = 100000;
 
 const NAME = "OANDA (v20 REST)";
 
 function instrumentFor(symbol) {
   const key = String(symbol || "").toUpperCase();
-  if (INSTRUMENTS[key]) return INSTRUMENTS[key];
-  if (/^[A-Z]{6}$/.test(key)) return `${key.slice(0, 3)}_${key.slice(3)}`;
-  return key;
+  return INSTRUMENTS[key] || key;
 }
 
 function symbolFor(instrument) {
@@ -53,13 +49,12 @@ function symbolFor(instrument) {
   for (const [symbol, mapped] of Object.entries(INSTRUMENTS)) {
     if (mapped === name) return symbol;
   }
-  if (/^[A-Z]{3}_[A-Z]{3}$/.test(name)) return name.replace("_", "");
   return name;
 }
 
 function unitsPerLot(symbol) {
   const key = String(symbol || "").toUpperCase();
-  return UNITS_PER_LOT[key] || FX_UNITS_PER_LOT;
+  return UNITS_PER_LOT[key] || 1;
 }
 
 function settingsFor(config) {
