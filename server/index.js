@@ -904,6 +904,24 @@ async function buildSnapshot() {
     } catch {}
   }
 
+  // Display-only daily change for the home market cards. This reads the daily
+  // bars already fetched above and never feeds the watcher, signals or orders.
+  const changes = {};
+  for (const inst of instruments) {
+    const daily = dailyBySymbol[inst.symbol] || [];
+    if (!Array.isArray(daily) || daily.length < 2) continue;
+    const last = daily[daily.length - 1];
+    const prev = daily[daily.length - 2];
+    if (!Number.isFinite(last.c) || !Number.isFinite(prev.c) || !prev.c) continue;
+    const diff = last.c - prev.c;
+    changes[inst.symbol] = {
+      change: Number(diff.toFixed(inst.decimals)),
+      pct: Number(((diff / prev.c) * 100).toFixed(2)),
+      at: Number.isFinite(last.t) ? new Date(last.t).toISOString() : null,
+      day: Number.isFinite(last.t) ? new Date(last.t).toISOString().slice(0, 10) : null,
+    };
+  }
+
   // Silent shadow logger for gold v1 (Round L: floor 24 + 07:00-21:00 UTC).
   // Log only: it reads live bars and writes its own shadow-v1.json file. A
   // failure here must never affect the live watcher, signals or orders.
@@ -2401,6 +2419,7 @@ async function buildSnapshot() {
     trading,
     demoWindow: demo,
     rules: liveRulesSummary(),
+    changes,
     blackout,
     guard,
     blockReason,
