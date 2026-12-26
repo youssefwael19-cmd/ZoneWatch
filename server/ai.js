@@ -1065,6 +1065,11 @@ async function testConnection() {
   return { reply, model: settings.model(), baseUrl: settings.baseUrl() };
 }
 
+/** Server-only credentials for in-app jobs; never send this object to the browser. */
+function serverCredentials() {
+  return { apiKey: settings.apiKey(), baseUrl: settings.baseUrl(), source: settings.source() };
+}
+
 function status() {
   if (!index) buildIndex();
   const key = settings.apiKey();
@@ -1085,6 +1090,7 @@ module.exports = {
   ask,
   runAgent,
   status,
+  serverCredentials,
   retrieve,
   buildIndex,
   testConnection,

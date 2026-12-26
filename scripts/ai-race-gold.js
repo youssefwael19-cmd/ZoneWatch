@@ -6,10 +6,12 @@
  * and the same scoring as a normal round. The race is separate from v1 and
  * never reads the sealed hold-out.
  *
- * Needs a Groq key in the environment:
- *   GROQ_API_KEY=... node scripts/ai-race-gold.js
+ * Uses the same key as the in-app assistant: the saved AI key, or AI_API_KEY
+ * from the server environment. GROQ_API_KEY is still accepted as a fallback,
+ * but a separate project key is not needed. The key value is never logged.
+ *
+ *   node scripts/ai-race-gold.js
  * Optional:
- *   AI_API_KEY=... works too.
  *   --dry-run  checks data, points and prompts without calling the API.
  *   --out PATH writes the result JSON somewhere else.
  */
@@ -310,15 +312,51 @@ function scoreDecisions(bars, points, decisions, def) {
   };
 }
 
-async function main() {
-  const args = parseArgs(process.argv.slice(2));
+/** Hide the key if a provider error ever repeats it. */
+function redact(text, key) {
+  const value = String(text == null ? "" : text);
+  return key ? value.split(String(key)).join("[redacted]") : value;
+}
+
+/** Same credential order as the in-app assistant: saved key, then AI_API_KEY in the server env. */
+function resolveCredentials() {
+  let saved = { apiKey: "", baseUrl: "", model: "" };
+  try {
+    saved = require("../server/settings").getAiConfig() || saved;
+  } catch {}
+  const envKey = process.env.AI_API_KEY || process.env.GROQ_API_KEY || "";
+  const key = saved.apiKey || envKey;
+  const source = saved.apiKey
+    ? "app"
+    : process.env.AI_API_KEY
+      ? "AI_API_KEY"
+      : process.env.GROQ_API_KEY
+        ? "GROQ_API_KEY"
+        : "none";
+  const baseUrl = (
+    process.env.GROQ_BASE_URL ||
+    (saved.apiKey ? saved.baseUrl : "") ||
+    process.env.AI_BASE_URL ||
+    saved.baseUrl ||
+    "https://api.groq.com/openai/v1"
+  ).replace(/\/$/, "");
+  return { key, baseUrl, source };
+}
+
+/**
+ * Run the pre-registered race with a caller-supplied credential. Used by the
+ * CLI and by the in-app route, so both take the app key from the server env.
+ * The key is never written to the output or to the log lines.
+ */
+async function runRace({ key, baseUrl, outPath = null, log = console.log } = {}) {
+  const safeLog = (line) => log(redact(line, key));
   const def = JSON.parse(fs.readFileSync(DEF_PATH, "utf-8"));
   const hash = hashOf(def);
   const recordPath = DEF_PATH.replace(/\.json$/i, "") + ".preregistration.json";
   if (fs.existsSync(recordPath)) {
     const old = JSON.parse(fs.readFileSync(recordPath, "utf-8"));
     if (old.definitionHash !== hash) throw new Error("AI race definition changed after registration");
-  } else if (!args["dry-run"]) {
+  } else {
     fs.writeFileSync(
       recordPath,
       JSON.stringify(
@@ -336,29 +374,17 @@ async function main() {
     );
   }
 
+  if (!key) {
+    throw new Error(
+      "No AI key configured. Set AI_API_KEY in the server environment (the same key the in-app assistant uses). " +
+        "Nothing was sent and no key was written down."
+    );
+  }
+  const url = (baseUrl || "https://api.groq.com/openai/v1").replace(/\/$/, "");
   const bars = loadData(def);
   const points = buildPoints(bars, def);
   const windows = points.map((p) => ({ ...p, bars: windowFor(bars, p, def) }));
-  console.log(`Loaded ${bars.length} old bars, ${points.length} decision points, ${def.windowBars}-bar windows.`);
-  if (args["dry-run"]) {
-    const batch = windows.slice(0, def.batchSize);
-    const messages = buildPrompt(def, batch, bars);
-    console.log(`Dry run: first batch has ${batch.length} windows, prompt chars ${messages.reduce((n, m) => n + m.content.length, 0)}.`);
-    console.log(`First point: ${new Date(points[0].at).toISOString()}, last point: ${new Date(points[points.length - 1].at).toISOString()}.`);
-    return;
-  }
-
-  const key = process.env.GROQ_API_KEY || process.env.AI_API_KEY || "";
-  if (!key) {
-    console.error(
-      "No Groq key found. Set GROQ_API_KEY (or AI_API_KEY) as a project secret and run again. " +
-        "Nothing was sent and no key was written down."
-    );
-    process.exitCode = 2;
-    return;
-  }
-  const baseUrl = process.env.GROQ_BASE_URL || "https://api.groq.com/openai/v1";
-  const outPath = args.out || "/tmp/ai-race-gold.results.json";
+  safeLog(`Loaded ${bars.length} old bars, ${points.length} decision points, ${def.windowBars}-bar windows.`);
   const modelResults = {};
 
   for (const model of def.models) {
@@ -370,7 +396,7 @@ async function main() {
       const messages = buildPrompt(def, batch, bars);
       try {
         const text = await callGroq({
-          baseUrl,
+          baseUrl: url,
           key,
           model: model.id,
           messages,
@@ -381,10 +407,10 @@ async function main() {
         for (const row of rows) decisions.set(row.id, row.decision);
         raw.push({ ids: batch.map((b) => b.id), text });
       } catch (err) {
-        errors.push({ ids: batch.map((b) => b.id), error: err.message });
+        errors.push({ ids: batch.map((b) => b.id), error: redact(err.message, key) });
         for (const b of batch) decisions.set(b.id, "NO TRADE");
       }
-      console.log(`${model.label}: batch ${Math.floor(start / def.batchSize) + 1}/${Math.ceil(windows.length / def.batchSize)} done.`);
+      safeLog(`${model.label}: batch ${Math.floor(start / def.batchSize) + 1}/${Math.ceil(windows.length / def.batchSize)} done.`);
       await new Promise((r) => setTimeout(r, 250));
     }
     const scored = scoreDecisions(bars, points, decisions, def);
@@ -399,7 +425,7 @@ async function main() {
       errors,
       ...scored,
     };
-    console.log(`${model.label}: ${scored.verdict} (BUY ${buys}, SELL ${sells})`);
+    safeLog(`${model.label}: ${scored.verdict} (BUY ${buys}, SELL ${sells})`);
   }
 
   const out = {
@@ -412,8 +438,42 @@ async function main() {
     liveChanged: false,
     models: modelResults,
   };
-  fs.writeFileSync(outPath, JSON.stringify(out, null, 2));
-  console.log(`Wrote ${outPath}`);
+  if (outPath) {
+    fs.writeFileSync(outPath, JSON.stringify(out, null, 2));
+    safeLog(`Wrote ${outPath}`);
+  }
+  return out;
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  if (args["dry-run"]) {
+    const def = JSON.parse(fs.readFileSync(DEF_PATH, "utf-8"));
+    const bars = loadData(def);
+    const points = buildPoints(bars, def);
+    const windows = points.map((p) => ({ ...p, bars: windowFor(bars, p, def) }));
+    console.log(`Loaded ${bars.length} old bars, ${points.length} decision points, ${def.windowBars}-bar windows.`);
+    const batch = windows.slice(0, def.batchSize);
+    const messages = buildPrompt(def, batch, bars);
+    console.log(`Dry run: first batch has ${batch.length} windows, prompt chars ${messages.reduce((n, m) => n + m.content.length, 0)}.`);
+    console.log(`First point: ${new Date(points[0].at).toISOString()}, last point: ${new Date(points[points.length - 1].at).toISOString()}.`);
+    return;
+  }
+  const creds = resolveCredentials();
+  if (!creds.key) {
+    console.error(
+      "No AI key found. Set AI_API_KEY in the app environment (the same key the in-app assistant uses) and run again. " +
+        "Nothing was sent and no key was written down."
+    );
+    process.exitCode = 2;
+    return;
+  }
+  await runRace({
+    key: creds.key,
+    baseUrl: creds.baseUrl,
+    outPath: args.out || "/tmp/ai-race-gold.results.json",
+    log: console.log,
+  });
 }
 
 if (require.main === module) {
@@ -423,4 +483,15 @@ if (require.main === module) {
   });
 }
 
-module.exports = { loadData, buildPoints, windowFor, buildPrompt, parseDecisions, scoreDecisions, buildConfig: () => JSON.parse(fs.readFileSync(DEF_PATH, "utf-8")) };
+module.exports = {
+  loadData,
+  buildPoints,
+  windowFor,
+  buildPrompt,
+  parseDecisions,
+  scoreDecisions,
+  runRace,
+  resolveCredentials,
+  redact,
+  buildConfig: () => JSON.parse(fs.readFileSync(DEF_PATH, "utf-8")),
+};

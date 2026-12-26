@@ -42,6 +42,7 @@ const runtime = require("./runtimeState");
 const labMod = require("./lab");
 const orderflow = require("./orderflow");
 const aiMod = require("./ai");
+const aiRaceMod = require("../scripts/ai-race-gold");
 const ivbMod = require("./ivb");
 const learning = require("./learning");
 const marketclock = require("./marketclock");
@@ -293,6 +294,7 @@ const AUTH_ONLY_PATHS = new Set([
   "/api/auth/password",
   "/api/ai/status",
   "/api/ai/config",
+  "/api/ai/race-gold",
   "/api/ai/test",
   "/api/ai/clear",
   "/api/discord/test",
@@ -2535,6 +2537,78 @@ function condense(snap) {
 }
 
 app.get("/api/ai/status", (_req, res) => res.json({ ok: true, ...aiMod.status() }));
+
+/* ---- gold-candle AI race, run in the app with the server AI key ---- */
+const goldRaceState = {
+  running: false,
+  startedAt: null,
+  finishedAt: null,
+  error: null,
+  progress: [],
+  result: null,
+};
+
+function goldRaceSummary(result) {
+  if (!result) return null;
+  const models = {};
+  for (const [id, model] of Object.entries(result.models || {})) {
+    const { trades, ...rest } = model;
+    models[id] = rest;
+  }
+  return { ...result, models };
+}
+
+function goldRaceStatus() {
+  return {
+    ok: true,
+    running: goldRaceState.running,
+    startedAt: goldRaceState.startedAt,
+    finishedAt: goldRaceState.finishedAt,
+    error: goldRaceState.error,
+    progress: goldRaceState.progress.slice(-30),
+    result: goldRaceSummary(goldRaceState.result),
+  };
+}
+
+app.get("/api/ai/race-gold", (_req, res) => res.json(goldRaceStatus()));
+
+app.post("/api/ai/race-gold", (_req, res) => {
+  if (goldRaceState.running) return res.json({ ...goldRaceStatus(), alreadyRunning: true });
+  const creds = aiMod.serverCredentials();
+  if (!creds.apiKey) {
+    return res.status(400).json({
+      ok: false,
+      error: "No AI key is configured on the server. Set AI_API_KEY in the app environment first.",
+    });
+  }
+  goldRaceState.running = true;
+  goldRaceState.startedAt = new Date().toISOString();
+  goldRaceState.finishedAt = null;
+  goldRaceState.error = null;
+  goldRaceState.progress = [];
+  goldRaceState.result = null;
+  aiRaceMod
+    .runRace({
+      key: creds.apiKey,
+      baseUrl: creds.baseUrl,
+      outPath: stateDirMod.file("ai-race-gold.results.json"),
+      log: (line) => {
+        goldRaceState.progress.push(line);
+        if (goldRaceState.progress.length > 200) goldRaceState.progress.shift();
+      },
+    })
+    .then((result) => {
+      goldRaceState.result = result;
+    })
+    .catch((err) => {
+      goldRaceState.error = aiRaceMod.redact(err.message, creds.apiKey);
+    })
+    .finally(() => {
+      goldRaceState.running = false;
+      goldRaceState.finishedAt = new Date().toISOString();
+    });
+  res.json({ ...goldRaceStatus(), started: true });
+});
 
 app.post("/api/ai/config", (req, res) => {
   try {

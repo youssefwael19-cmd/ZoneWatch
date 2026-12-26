@@ -2139,6 +2139,7 @@
         <button class="act" id="aiSave">Save key</button>
         <button class="btn ghost" id="aiTest">Test connection</button>
         <button class="btn ghost" id="aiClear">Remove key</button>
+        <button class="btn ghost" id="aiRaceGold">Run gold-candle AI race</button>
         <span class="hint" id="aiMsg"></span>
         <button class="btn ghost" id="webSearchSave">Save search key</button>
         <button class="btn ghost" id="webSearchTest">Test search</button>
@@ -2149,7 +2150,8 @@
         Free option: create a key at <strong>console.groq.com</strong> → API Keys. Leave the fields as they are for Groq
         (base URL <code>https://api.groq.com/openai/v1</code>, model <code>openai/gpt-oss-120b</code>) and paste the key above.
         Google Gemini also works with base URL <code>https://generativelanguage.googleapis.com/v1beta/openai/</code>.
-        The key is stored on the server and never shown again.
+        The key is stored on the server and never shown again. The gold-candle AI race uses this same key from the server
+        environment when none is saved above. <span id="aiRaceMsg" class="hint"></span>
       </div>
     </div>
 
@@ -7276,6 +7278,51 @@ document.getElementById("aiClear").addEventListener("click", async () => {
     const data = await res.json();
     msg.textContent = data.ok ? "Key removed." : data.error;
     loadAiStatus();
+  } catch (err) {
+    msg.textContent = "Failed: " + err.message;
+  }
+});
+
+document.getElementById("aiRaceGold").addEventListener("click", async () => {
+  const msg = document.getElementById("aiRaceMsg");
+  const paint = (data) => {
+    if (data.error) {
+      msg.textContent = "Race failed: " + data.error;
+      return;
+    }
+    if (data.running) {
+      const last = (data.progress || [])[data.progress.length - 1] || "starting";
+      msg.textContent = "Race running: " + last;
+      return;
+    }
+    if (data.result && data.result.models) {
+      msg.textContent = Object.values(data.result.models)
+        .map((m) => `${m.label}: ${m.verdict}`)
+        .join(" · ");
+    }
+  };
+  try {
+    msg.textContent = "Starting race…";
+    const start = await fetch("/api/ai/race-gold", { method: "POST" });
+    const data = await start.json();
+    if (!data.ok) {
+      msg.textContent = data.error || "Could not start the race.";
+      return;
+    }
+    paint(data);
+    if (data.running) {
+      const timer = setInterval(async () => {
+        try {
+          const res = await fetch("/api/ai/race-gold");
+          const status = await res.json();
+          paint(status);
+          if (!status.running) clearInterval(timer);
+        } catch (err) {
+          clearInterval(timer);
+          msg.textContent = "Lost contact: " + err.message;
+        }
+      }, 3000);
+    }
   } catch (err) {
     msg.textContent = "Failed: " + err.message;
   }

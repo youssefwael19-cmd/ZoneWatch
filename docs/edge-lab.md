@@ -2023,7 +2023,7 @@ Youssef approved a new research focus for the lab, starting now. The plan is fix
 
 ### AI race (23 December 2026) — pre-registered, not yet run
 
-Two Groq models (`openai/gpt-oss-120b` and `llama-3.3-70b-versatile`) are pre-registered to pick BUY, SELL or NO TRADE on the same 120 old XAUUSD 15m windows (48 bars each), with identical rules, identical costs and the same unchanged gate. Separate from v1 and every live rule; hold-out untouched. Definition: `scripts/rounds/ai-race-gold.json`; runner: `scripts/ai-race-gold.js`. **Not run yet:** no Groq key is available in this environment. The runner is ready and fails closed without a key. To run it, save `GROQ_API_KEY` as a project secret and run the script.
+Two Groq models (`openai/gpt-oss-120b` and `llama-3.3-70b-versatile`) are pre-registered to pick BUY, SELL or NO TRADE on the same 120 old XAUUSD 15m windows (48 bars each), with identical rules, identical costs and the same unchanged gate. Separate from v1 and every live rule; hold-out untouched. Definition: `scripts/rounds/ai-race-gold.json`; runner: `scripts/ai-race-gold.js`. **Not run yet:** no Groq key is available in this environment. The runner uses the same AI key as the in-app assistant: the saved AI key or `AI_API_KEY` from the server environment (no separate project key). In the app, Settings → Assistant → **Run gold-candle AI race** starts it, and the key value is never shown, logged or posted. The sealed hold-out stays untouched.
 
 ---
 
