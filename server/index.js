@@ -1717,10 +1717,11 @@ async function buildSnapshot() {
     approvedSignals.push({ signal, gate: gateVerdict });
   }
 
-  // Live daily rules (XAUUSD Round 27 v2; BTCUSD Round 30 v1). They are
-  // standalone rules: no zone and no confluence checklist. A signal fires once
-  // per completed daily bar, enters at the next daily open (the live quote),
-  // and is sized by the same 0.5% risk setting as every other trade.
+  // Live daily rules (XAUUSD Round 27 v2; BTCUSD Round 30 v1; NASDAQ Round 32
+  // v1). They are standalone rules: no zone and no confluence checklist. A
+  // signal fires once per completed daily bar, enters at the next daily open
+  // (the live quote), and is sized by the same 0.5% risk setting as every other
+  // trade.
   if (execConfig.enabled) {
     try {
       const book = executor.directBook();
@@ -2206,11 +2207,17 @@ async function buildSnapshot() {
     for (const fail of trailed.errors) {
       console.error(`executor: could not move the ${fail.symbol} stop — ${fail.reason}`);
     }
-    // Live daily rules: 2.0x ATR trail for BTCUSD and the rule time exits.
+    // Live daily rules: trailing stops behind the best close, the rule time
+    // exits and the NASDAQ momentum-flip exit.
     const dailyManaged = await executor.manageDailyRules(priceBySymbol, dailyBySymbol);
     for (const step of dailyManaged.moved) {
+      const action = step.closed
+        ? step.closed === "time-exit"
+          ? "time exit"
+          : step.closed
+        : `stop -> ${step.stop}`;
       console.log(
-        `daily rule: ${step.symbol} ${step.side} ${step.closed ? "time exit" : `stop -> ${step.stop}`}${step.rule ? ` (${step.rule})` : ""}`
+        `daily rule: ${step.symbol} ${step.side} ${action}${step.rule ? ` (${step.rule})` : ""}`
       );
     }
     for (const fail of dailyManaged.errors) {

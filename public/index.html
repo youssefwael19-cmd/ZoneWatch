@@ -3791,7 +3791,7 @@ async function loadHero() {
         pauseNotice.style.display = "";
         pauseNotice.innerHTML =
           '<strong style="font-size:13px;color:#7ff0cf">Demo trading is on · Exness demo via TickerAll · live rules · 0.5% risk per trade</strong>' +
-          `<div class="hint">XAUUSD: daily SMA(200) trend v2 (2R target, 20-bar exit). BTCUSD: daily 20-day breakout with 2.0× ATR trail (no fixed target). NASDAQ: base rule. Daily limits are unchanged.</div>`;
+          `<div class="hint">XAUUSD: daily SMA(200) trend v2 (2R target, 20-bar exit). BTCUSD: daily 20-day breakout with 2.0× ATR trail (no fixed target). NASDAQ: daily 250-day momentum long only (3.0× ATR trail with 4× spread floor, momentum-flip exit, no fixed target). Daily limits are unchanged.</div>`;
       } else if (paused.length) {
         pauseNotice.style.display = "";
         pauseNotice.innerHTML =

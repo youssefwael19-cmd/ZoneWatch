@@ -1925,9 +1925,12 @@ function rebase(balance) {
  * measured at its signal bar. The BTCUSD rule trails its stop 2.0×ATR behind the
  * best completed daily close since entry and has a safety time exit at the
  * close of the 100th daily bar. The XAUUSD rule keeps its fixed stop, 2R target
- * and time exit at the close of the 20th daily bar. A paper position is settled
- * here; a direct position has its stop amended at the broker and its time exit
- * closed at the broker, with the ledger settled by the normal reconcile.
+ * and time exit at the close of the 20th daily bar. The NASDAQ rule trails its
+ * stop 3.0×ATR (with the 4× spread floor) behind the best completed close and
+ * closes at the daily close when the 250-day momentum flips off. A paper
+ * position is settled here; a direct position has its stop amended at the
+ * broker and its exit closed at the broker, with the ledger settled by the
+ * normal reconcile.
  */
 async function manageDailyRules(priceBySymbol, dailyBySymbol) {
   const config = settings.getExecConfig();
@@ -1984,13 +1987,53 @@ async function manageDailyRules(priceBySymbol, dailyBySymbol) {
       continue;
     }
 
-    // Trailing stop: 2.0x ATR(14 at signal) behind the best close since entry.
+    // NASDAQ long-only momentum: close at the daily close when the close is no
+    // longer above the close 250 days before. One exit request is enough while
+    // a direct broker close is waiting for reconcile.
+    const flip = dailyRuleMod.momentumFlipped({ bars, rule, at: now });
+    if (flip) {
+      if (!pos.flipExitRequestedAt) {
+        const note = `momentum flip: daily close ${flip.close} <= close ${flip.lookback} days ago ${flip.refClose} (${rule.id})`;
+        if (config.mode === "paper") {
+          const price = priceOf(priceBySymbol, pos.symbol);
+          if (Number.isFinite(price)) {
+            const record = settle(state, pos, price, null, note, {
+              closeReason: "momentum flip",
+              fillModel: "momentum-flip-market",
+            });
+            closed.push(record);
+            closedIds.add(pos.id);
+            dirty = true;
+          }
+        } else if (config.mode === "direct") {
+          const provider = brokers.get(config);
+          if (provider && typeof provider.closeInstrument === "function") {
+            const res = await provider.closeInstrument(config, pos.symbol);
+            if (res.ok) {
+              pos.flipExitRequestedAt = new Date().toISOString();
+              moved.push({ symbol: pos.symbol, side: pos.side, closed: "momentum flip", rule: rule.id });
+              dirty = true;
+            } else {
+              errors.push({ symbol: pos.symbol, reason: res.error || "close refused" });
+            }
+          }
+        }
+      }
+      continue;
+    }
+
+    // Trailing stop: behind the best close since entry. Default 2.0x ATR(14 at
+    // signal); the NASDAQ rule also applies its tested 4x spread floor.
     const trailAtr = Number(rule.trailAtr) || 0;
     if (!(trailAtr > 0)) continue;
     const closes = afterEntry.map((b) => Number(b.c)).filter(Number.isFinite);
     if (!closes.length) continue;
     const best = pos.side === "BUY" ? Math.max(...closes) : Math.min(...closes);
-    const dist = trailAtr * Number(rule.atr);
+    const trailFloor =
+      Number(rule.trailMinSpreads) > 0 && Number(rule.spread) > 0
+        ? Number(rule.trailMinSpreads) * Number(rule.spread)
+        : 0;
+    const dist = Math.max(trailAtr * Number(rule.atr), trailFloor);
     if (!(dist > 0)) continue;
     const desired = pos.side === "BUY" ? best - dist : best + dist;
     const improves = pos.side === "BUY" ? desired > Number(pos.stop) : desired < Number(pos.stop);

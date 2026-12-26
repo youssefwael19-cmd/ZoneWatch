@@ -1,5 +1,5 @@
 /**
- * Live daily rules (XAUUSD Round 27 v2; BTCUSD Round 30 v1).
+ * Live daily rules (XAUUSD Round 27 v2; BTCUSD Round 30 v1; NASDAQ Round 32 v1).
  *
  * A daily rule reads completed daily bars only. The last daily bar that has
  * finished is the signal bar; the entry is the next daily open, which is the
@@ -61,15 +61,19 @@ function completedBars(bars, now = Date.now()) {
 function evaluate({ symbol, bars, rule, at = Date.now() }) {
   if (!rule) return null;
   const done = completedBars(bars, at);
-  if (done.length < Math.max(30, Number(rule.maPeriod) || 200) + 2) return null;
+  const minBars = Math.max(30, Number(rule.maPeriod) || 0, Number(rule.lookback) || 0) + 2;
+  if (done.length < minBars) return null;
   const i = done.length - 1;
   const close = Number(done[i].c);
   const atr = atrSeries(done, Number(rule.atrPeriod) || 14)[i];
   if (!(close > 0) || !(atr > 0)) return null;
 
   const closes = done.map((b) => Number(b.c));
-  const sma = smaSeries(closes, Number(rule.maPeriod) || 200);
-  if (!Number.isFinite(sma[i])) return null;
+  let sma = null;
+  if (rule.maPeriod) {
+    sma = smaSeries(closes, Number(rule.maPeriod));
+    if (!Number.isFinite(sma[i])) return null;
+  }
 
   let side = null;
   if (rule.id === "daily-ma-trend-v2") {
@@ -89,6 +93,10 @@ function evaluate({ symbol, bars, rule, at = Date.now() }) {
     }
     if (close > hi && close > sma[i]) side = "BUY";
     else if (close < lo && close < sma[i]) side = "SELL";
+  } else if (rule.id === "nasdaq-daily-momentum-250-v1") {
+    const lookback = Number(rule.lookback) || 250;
+    if (i < lookback) return null;
+    if (close > Number(done[i - lookback].c)) side = "BUY";
   }
   if (!side) return null;
 
@@ -96,7 +104,7 @@ function evaluate({ symbol, bars, rule, at = Date.now() }) {
     symbol,
     side,
     atr,
-    sma: sma[i],
+    sma: sma ? sma[i] : null,
     close,
     signalBarAt: new Date(Number(done[i].t)).toISOString(),
     signalBarT: Number(done[i].t),
@@ -105,9 +113,34 @@ function evaluate({ symbol, bars, rule, at = Date.now() }) {
 }
 
 /**
+ * True when the NASDAQ long-only momentum rule has flipped off at the last
+ * completed daily bar: the close is no longer above the close 250 days before.
+ */
+function momentumFlipped({ bars, rule, at = Date.now() }) {
+  if (!rule || rule.id !== "nasdaq-daily-momentum-250-v1") return null;
+  const done = completedBars(bars, at);
+  const i = done.length - 1;
+  const lookback = Number(rule.lookback) || 250;
+  if (i < lookback) return null;
+  const close = Number(done[i].c);
+  const refClose = Number(done[i - lookback].c);
+  if (!(close > refClose)) {
+    return {
+      at: new Date(Number(done[i].t)).toISOString(),
+      barT: Number(done[i].t),
+      close,
+      refClose,
+      lookback,
+    };
+  }
+  return null;
+}
+
+/**
  * Turn an evaluation into a live signal at the next daily open (the current
  * live quote). Stop = 2.0×ATR(14) from entry with the tested 4× spread floor.
- * Gold takes profit at 2R; BTCUSD has no fixed target and trails instead.
+ * Gold takes profit at 2R; BTCUSD trails; NASDAQ trails and exits on the
+ * momentum flip.
  */
 function buildSignal({ evaluation, rule, price, spread, decimals = 2, at = Date.now() }) {
   if (!evaluation || !rule) return null;
@@ -141,6 +174,7 @@ function buildSignal({ evaluation, rule, price, spread, decimals = 2, at = Date.
     dailyRule: {
       ...rule,
       atr,
+      spread: Number.isFinite(spreadPx) && spreadPx > 0 ? spreadPx : 0,
       signalBarT: evaluation.signalBarT,
       signalBarAt: evaluation.signalBarAt,
     },
@@ -165,7 +199,10 @@ function buildSignal({ evaluation, rule, price, spread, decimals = 2, at = Date.
       `${rule.name} on the completed daily bar (${evaluation.signalBarAt})`,
       `Daily close ${round(evaluation.close)} · ATR(14) ${round(atr)} · stop ${round(risk)}`,
       `Entry at the next daily open ${round(entry)}; stop ${round(stop)}` +
-        (hasTarget ? `; target 2R ${round(target)}` : "; trailing stop 2.0x ATR, no fixed target"),
+        (hasTarget
+          ? `; target 2R ${round(target)}`
+          : `; trailing stop ${Number(rule.trailAtr) || 2.0}x ATR, no fixed target` +
+            (rule.longOnly ? "; exit at the daily close on a momentum flip" : "")),
     ],
     riskReward: hasTarget ? Number(rule.targetR) : null,
     htfTrend: null,
@@ -179,4 +216,4 @@ function buildSignal({ evaluation, rule, price, spread, decimals = 2, at = Date.
   };
 }
 
-module.exports = { DAY_MS, atrSeries, smaSeries, completedBars, evaluate, buildSignal };
+module.exports = { DAY_MS, atrSeries, smaSeries, completedBars, evaluate, momentumFlipped, buildSignal };

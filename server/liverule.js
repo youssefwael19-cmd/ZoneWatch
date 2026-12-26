@@ -1,11 +1,13 @@
 /**
  * The live rules per market.
  *
- * Base rule (NASDAQ): the live 15m zone rule from Round 4 — limit entry at the
- * zone far edge, 1.5×ATR stop, 1R target, 7-day hold, 4× spread floor.
+ * Fallback base rule: the old 15m zone rule from Round 4 — limit entry at the
+ * zone far edge, 1.5×ATR stop, 1R target, 7-day hold, 4× spread floor. Kept
+ * untouched in code so NASDAQ can switch back to it if the demo loses.
  *
- * XAUUSD and BTCUSD now run the two daily rules that passed the research gate
- * on old data (Youssef approved both on 25 December 2026):
+ * XAUUSD and BTCUSD run the daily rules that passed the research gate on old
+ * data (Youssef approved both on 25 December 2026). NASDAQ moved to its daily
+ * momentum rule on 26 December 2026:
  *
  *   XAUUSD — daily SMA(200) trend v2 (Round 27): BUY at the next daily open
  *            when the daily close is above SMA(200) and SMA(200) is above its
@@ -23,6 +25,16 @@
  *            since entry. No fixed target. Safety time exit at the close of
  *            the 100th daily bar. 143 trades, +0.474R net, t 3.50, 3/3 blocks;
  *            both halves passed under the BTC design.
+ *
+ *   NASDAQ — daily 250-day time-series momentum long only v1 (Round 32):
+ *            BUY at the next daily open when the daily close is above the
+ *            close 250 days ago; no shorts. Initial stop 2.0×ATR(14) with a
+ *            4× spread floor. Trail the stop 3.0×ATR(14) behind the best close
+ *            since entry, with the 4× spread floor. Close at the daily close
+ *            when momentum flips (close no longer above the close 250 days
+ *            before). No fixed target and no time exit. 366 trades, +0.284R
+ *            net, t 2.95, 3/3 blocks; NQ=F cross-check 186 trades, +0.252R,
+ *            t 2.08, 3/3. Both full samples passed Round 32.
  *
  * These values are the single source of truth for the watcher and the executor.
  * Keep them equal to the tested variants.
@@ -69,9 +81,26 @@ const DAILY_RULES = {
     exit: "stop 2.0x ATR(14); trail 2.0x ATR behind the best close; no fixed target; safety time exit at the close of the 100th daily bar",
     test: { trades: 143, netR: 0.474, tStat: 3.5, blocks: "3/3", round: 30 },
   },
+  NASDAQ: {
+    id: "nasdaq-daily-momentum-250-v1",
+    name: "Daily 250-day time-series momentum long only v1",
+    timeframe: "1d",
+    lookback: 250,
+    atrPeriod: 14,
+    stopAtr: 2.0,
+    trailAtr: 3.0,
+    trailMinSpreads: 4,
+    minStopSpreads: 4,
+    targetR: null,
+    maxHoldBars: 0,
+    longOnly: true,
+    entry: "next daily open",
+    exit: "initial stop 2.0x ATR(14); trail 3.0x ATR(14) behind the best close with a 4x spread floor; close at the daily close when momentum flips (close no longer above the close 250 days before); no fixed target and no time exit",
+    test: { trades: 366, netR: 0.284, tStat: 2.95, blocks: "3/3", round: 32 },
+  },
 };
 
-/** NASDAQ keeps the current base rule; it has no daily rule. */
+/** Fallback only: the old 15m zone rule, kept ready to switch back. */
 const BASE_MARKET_RULE = {
   id: LIVE_RULE.id,
   name: "Base zone rule",
@@ -90,7 +119,7 @@ const BASE_MARKET_RULE = {
 const MARKET_RULES = {
   XAUUSD: { daily: DAILY_RULES.XAUUSD },
   BTCUSD: { daily: DAILY_RULES.BTCUSD },
-  NASDAQ: {},
+  NASDAQ: { daily: DAILY_RULES.NASDAQ },
 };
 
 function liveRuleFor(symbol) {
@@ -103,7 +132,7 @@ function liveRuleFor(symbol) {
     rule.minStopSpreads = rule.daily.minStopSpreads;
     rule.targetR = rule.daily.targetR == null ? rule.targetR : rule.daily.targetR;
   }
-  // NASDAQ and any market without a daily rule keep the base rule.
+  // Any market without a daily rule keeps the base rule.
   return rule;
 }
 
@@ -117,7 +146,7 @@ function liveRulesSummary() {
     markets: {
       XAUUSD: { ...daily.XAUUSD },
       BTCUSD: { ...daily.BTCUSD },
-      NASDAQ: { ...BASE_MARKET_RULE },
+      NASDAQ: { ...daily.NASDAQ },
     },
     daily,
   };
@@ -125,18 +154,19 @@ function liveRulesSummary() {
 
 /**
  * Temporary demo-trading window approved by Youssef on 23 December 2026 and
- * re-approved on 25 December 2026 to run the two passing daily rules now,
- * without waiting for 9 January. Demo auto-trading runs the live rule for the
- * three app markets: XAUUSD daily SMA(200) trend v2, BTCUSD daily 20-day
- * breakout with 2.0×ATR trailing exit, and NASDAQ on the base rule. Orders go
- * to the Exness MT5 demo account through TickerAll (direct mode, demo only).
- * Live risk stays 0.5% per trade. Daily limits are not changed.
+ * re-approved on 25 December 2026 to run the passing daily rules without
+ * waiting for 9 January. NASDAQ moved to its daily momentum rule on
+ * 26 December 2026. Demo auto-trading runs the live rule for the three app
+ * markets: XAUUSD daily SMA(200) trend v2, BTCUSD daily 20-day breakout with
+ * 2.0×ATR trailing exit, and NASDAQ daily 250-day momentum long only v1.
+ * Orders go to the Exness MT5 demo account through TickerAll (direct mode,
+ * demo only). Live risk stays 0.5% per trade. Daily limits are not changed.
  */
 const DEMO_WINDOW = {
   id: "demo-live-rules-2026-12-25",
   from: "2026-12-23T00:00:00.000Z",
   until: null,
-  label: "Demo trading on the live rules (gold SMA200 v2, Bitcoin breakout, Nasdaq base)",
+  label: "Demo trading on the live rules (gold SMA200 v2, Bitcoin breakout, Nasdaq 250-day momentum)",
   markets: ["XAUUSD", "NASDAQ", "BTCUSD"],
   riskPct: 0.5,
   minStopSpreads: 4,
@@ -144,7 +174,7 @@ const DEMO_WINDOW = {
   marketRules: {
     XAUUSD: { ...DAILY_RULES.XAUUSD },
     BTCUSD: { ...DAILY_RULES.BTCUSD },
-    NASDAQ: { ...BASE_MARKET_RULE },
+    NASDAQ: { ...DAILY_RULES.NASDAQ },
   },
   mode: "direct",
   broker: "tickerall",

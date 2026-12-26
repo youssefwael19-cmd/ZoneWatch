@@ -2890,3 +2890,16 @@ NQ=F guard removed: 51 filled trades (186 → 135) and blocked 610 entry-signal 
 - **^NDX:** v2 passes the full sample (277 trades, +0.250R, t 2.59, 3/3) and the late half (130 trades, +0.311R, t 2.09, 3/3). The early half still fails the t-stat: **t 1.48** (needs 2.0) on 144 trades, +0.187R, 3/3. That is worse than v1's early-half t 1.95. The guard cut early-half trades from 186 to 144 and the max drawdown from 10.70R to 6.95R, but the early edge per trade also fell (+0.260R → +0.187R).
 - **NQ=F:** v2 fails the full sample on t-stat (1.84) and blocks (2/3, first block −0.029R). Both halves fail on trade count (55 and 75, under 100) and t-stat (0.68 and 1.50).
 - **Plain v1 stays the better pick for NASDAQ.** v1 passes the full gate on both series (^NDX 366 trades, +0.284R, t 2.95, 3/3; NQ=F 186 trades, +0.252R, t 2.08, 3/3) and misses only the ^NDX early-half t-stat (1.95) and the NQ=F half trade counts (88 and 92). v2 misses more gate bars on both series. No third version was tried. No live rule changed; the sealed hold-out was not read or changed.
+
+---
+
+## Live change (26 December 2026) — NASDAQ moves to daily 250-day momentum v1
+
+Youssef approved the NASDAQ change and said "alright do it". NASDAQ now runs the Round 32 **v1** 250-day time-series momentum rule on daily bars, in place of the old 15m zone rule:
+
+- **Entry:** long only, at the next daily open, when the daily close is higher than the close 250 days ago.
+- **Exit:** close at the daily close when momentum flips (close no longer above the close 250 days before).
+- **Stop:** initial stop 2.0× ATR(14) with the 4× spread floor; trailing stop 3.0× ATR(14) behind the best close since entry, with the 4× spread floor.
+- **Size and limits:** one position per market, no pyramiding, no fixed target, no time exit. Live risk stays 0.5% per trade; demoOnly stays true. Gold and BTC are unchanged.
+
+Rule id `nasdaq-daily-momentum-250-v1` in `server/liverule.js`; daily evaluation and momentum-flip exit in `server/dailyrule.js`; entry and exit handling in `server/index.js` and `server/executor.js`. Round 32 full-sample evidence: ^NDX 366 trades, +0.284R net, t 2.95, 3/3 blocks; NQ=F 186 trades, +0.252R, t 2.08, 3/3. The old 15m zone rule code and settings stay untouched as the fallback, ready to switch back if the demo loses. Demo window dates and limits are unchanged; no deploy was run by the assistant.
