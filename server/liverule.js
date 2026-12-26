@@ -154,9 +154,9 @@ function liveRulesSummary() {
 
 /**
  * Temporary demo-trading window approved by Youssef on 23 December 2026 and
- * re-approved on 25 December 2026 to run the passing daily rules without
- * waiting for 9 January. NASDAQ moved to its daily momentum rule on
- * 26 December 2026. Demo auto-trading runs the live rule for the three app
+ * re-approved on 25 December 2026 to run the passing daily rules now.
+ * NASDAQ moved to its daily momentum rule on 26 December 2026. Demo
+ * auto-trading runs the live rule for the three app
  * markets: XAUUSD daily SMA(200) trend v2, BTCUSD daily 20-day breakout with
  * 2.0×ATR trailing exit, and NASDAQ daily 250-day momentum long only v1.
  * Orders go to the Exness MT5 demo account through TickerAll (direct mode,

@@ -1,7 +1,7 @@
 {
   "name": "Zone Watch",
   "short_name": "Zone Watch",
-  "description": "Supply and demand zone watch and paper trading practice for gold, forex and crypto.",
+  "description": "Supply and demand zone watch and paper trading practice for gold, Nasdaq and Bitcoin.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

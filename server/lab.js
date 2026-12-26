@@ -2078,16 +2078,18 @@ function tradable(symbol) {
  * Is this market paused by its own edge test?
  *
  * One rule, read from the fresh verdict, never from a list: a market is paused
- * when the lab says "no edge" and its net expectancy is negative. The same
+ * when the lab says "no edge" and its net expectancy is negative on a full
+ * sample (at least 100 trades, the same rule the lab gate uses). The same
  * verdict reopens it by itself: `tradable` is true only when a fresh test
  * clears the unchanged gate — more than 0.08R per trade net, t-stat 2 or more,
  * and at least 2 of 3 blocks positive (and the 100-trade sample). No stored
- * value and no hand-written list can hold a market open or shut.
+ * value and no hand-written list can hold a market open or shut. A market that
+ * runs a daily rule is not paused by the old zone test at all.
  *
  * A verdict that is not usable (old rules, cost model or feed changed) is not a
  * verdict, so it does not pause; the existing fail-closed gates hold it.
  */
-function edgePauseOf(r) {
+function edgePauseOf(r, symbol) {
   const quiet = {
     paused: false,
     expectancy: null,
@@ -2116,6 +2118,9 @@ function edgePauseOf(r) {
     verdict: r.verdict || null,
     at: r.at || null,
   };
+  const sym = String(symbol || (r && r.symbol) || "").toUpperCase();
+  if (sym && liveRuleFor(sym).daily) return base;
+  if (!Number.isFinite(n) || n < MIN_TEST_TRADES) return base;
   if (!noEdge || !negative) return base;
   const reason =
     `paused by the edge test: ${expectancy}R per trade net over ${Number.isFinite(n) ? n : "?"} trades` +
@@ -2127,7 +2132,7 @@ function edgePauseOf(r) {
 
 /** The pause reading for one market from the verdict the app can stand behind now. */
 function edgePause(symbol) {
-  return edgePauseOf(readLab().results[symbol]);
+  return edgePauseOf(readLab().results[symbol], symbol);
 }
 
 function summary() {
@@ -2137,7 +2142,7 @@ function summary() {
   for (const [symbol, r] of Object.entries(lab.results)) {
     // Removed FX markets are no longer shown in any app view.
     if (!marketscope.isAppMarket(symbol)) continue;
-    const pause = edgePauseOf(r);
+    const pause = edgePauseOf(r, symbol);
     results[symbol] = {
       ...r,
       edgePaused: pause.paused,

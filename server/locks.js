@@ -73,9 +73,13 @@ function diagnoseMarket(facts = {}) {
 
   // The lab is the outermost lock that talks about the market itself: a market
   // it has measured as having no edge is silenced before any setup is looked
-  // at. An explicit override posts them anyway, clearly labelled — that is a
-  // delivery promise, so it is reported as partial rather than open.
-  if (facts.edgePause && facts.edgePause.paused) {
+  // at. A market running a daily rule is traded by that rule, so the old zone
+  // lab verdict is not a pause for it. An explicit override posts them
+  // anyway, clearly labelled — that is a delivery promise, so it is reported
+  // as partial rather than open.
+  if (facts.dailyRule) {
+    put("lab", OPEN, "daily rule live — lab pause does not apply");
+  } else if (facts.edgePause && facts.edgePause.paused) {
     // Paused by the market's own edge test: "no edge" with negative net
     // expectancy. Hard stop, with the figure that caused it. A fresh test
     // that clears the gate lifts it without anyone editing a list.

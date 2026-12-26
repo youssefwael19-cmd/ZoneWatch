@@ -997,7 +997,7 @@ async function buildSnapshot() {
   // alert, no tracker entry, no exploration trade, no order — until a fresh
   // verdict clears the unchanged gate and lifts the pause by itself.
   const edgePauses = new Map(
-    instruments.map((inst) => [inst.symbol, labMod.edgePauseOf(labSummary.results[inst.symbol])])
+    instruments.map((inst) => [inst.symbol, labMod.edgePauseOf(labSummary.results[inst.symbol], inst.symbol)])
   );
   const edgePaused = (symbol) => {
     if (demoActive && marketscope.isAppMarket(symbol)) return false;
@@ -1265,7 +1265,9 @@ async function buildSnapshot() {
     if (labPausedForAlerts(warning.symbol)) continue;
     if (alertMarketClosed(warning.symbol)) continue;
 
-    const key = `${warning.symbol}|${warning.zone.low}|${warning.zone.high}`;
+    // One approach warning per market and side per cooldown window. Auto zones
+    // drift at the edges, so the exact zone prices must not reset the cooldown.
+    const key = `${warning.symbol}|${warning.side}`;
     if (Date.now() - (lastApproachAt.get(key) || 0) < APPROACH_COOLDOWN_MS) continue;
 
     approachWarnings.push({ ...warning, key });
@@ -1444,7 +1446,7 @@ async function buildSnapshot() {
       return {
         blocked: false,
         condition: null,
-        reason: "demo window: Exness demo via TickerAll on the current live rule until 9 January 2027",
+        reason: "demo window: Exness demo via TickerAll on the current live rule",
         demo: true,
       };
     }
@@ -2333,6 +2335,7 @@ async function buildSnapshot() {
       return { allowed: gate.allowed, reason: gate.reason };
     })();
     const labRow = labSummary.results[inst.symbol] || null;
+    const dailyRule = Boolean(liveRuleFor(inst.symbol).daily);
     const brainRow = brainBySymbol.get(inst.symbol) || null;
     const group = correlationOn
       ? correlationGroups().find((g) => g.includes(inst.symbol))
@@ -2361,6 +2364,7 @@ async function buildSnapshot() {
       guardReason: (guard && guard.reason) || "daily loss limit",
       labTradable: labRow ? labRow.tradable === true : null,
       labVerdict: labRow ? labRow.verdict : "not tested yet",
+      dailyRule,
       edgePause: edgePauses.get(inst.symbol) || null,
       unproven: unprovenMarkets.has(inst.symbol),
       // Neither a lab "no edge" nor a missing champion is silence while the
@@ -2520,13 +2524,25 @@ app.get("/api/state-io", (_req, res) => res.json({ ok: true, ...stateIO.summary(
 // can be seen without a password.
 app.get("/api/candle-feeds", (_req, res) => {
   const entryTimeframe = timeframes.entry();
-  const feeds = market.instrumentList().map((inst) => ({
-    symbol: inst.symbol,
-    label: inst.label,
-    candleSymbol: inst.candleSymbol,
-    ...candlesMod.feedInfo(inst.candleSymbol, entryTimeframe),
-    quote: market.quoteInfo(inst.symbol),
-  }));
+  const now = new Date();
+  const feeds = market.instrumentList().map((inst) => {
+    const quote = market.quoteInfo(inst.symbol);
+    const calendar = marketCalendar.status(inst.symbol, now);
+    return {
+      symbol: inst.symbol,
+      label: inst.label,
+      candleSymbol: inst.candleSymbol,
+      ...candlesMod.feedInfo(inst.candleSymbol, entryTimeframe),
+      // The quote feed only knows its own breaks. Combine it with the market
+      // calendar so a weekend or holiday is never reported as open here.
+      quote: {
+        ...quote,
+        marketClosed: Boolean(quote.marketClosed) || !calendar.open,
+        calendarClosed: !calendar.open,
+        calendarReason: calendar.reason || null,
+      },
+    };
+  });
   res.json({ ok: true, entryTimeframe, feeds });
 });
 
