@@ -1295,6 +1295,56 @@
     #settingsGate{padding:18px 15px !important; border-color:rgba(232,180,92,.2) !important}
   }
 </style>
+<style id="inner-tabs">
+  /* Tabs inside tabs: two compact rows that scroll sideways on a phone. */
+  .zw-tabbar{position:sticky; top:0; z-index:40; display:flex; flex-direction:column; gap:5px; margin:0 0 12px; padding:6px; border-radius:16px; background:rgba(9,19,18,.96); border:1px solid rgba(190,222,214,.12); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px)}
+  .zw-tabrow,.zw-subrow{display:flex; flex-wrap:nowrap; align-items:center; gap:5px; width:100%; max-width:100%; min-width:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain}
+  .zw-tabrow::-webkit-scrollbar,.zw-subrow::-webkit-scrollbar{display:none}
+  .zw-tab,.zw-subtab{flex:1 0 auto; min-width:44px; min-height:44px !important; height:44px; padding:0 12px; border-radius:11px; border:1px solid rgba(190,222,214,.12); background:linear-gradient(180deg,rgba(17,34,31,.95),rgba(8,17,16,.95)); color:#a9bbb5; font-family:var(--body); font-size:13px; font-weight:650; letter-spacing:-.01em; line-height:1; white-space:nowrap; overflow:visible; text-overflow:clip; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; text-align:center; -webkit-tap-highlight-color:transparent}
+  .zw-tab.active{background:linear-gradient(180deg,rgba(232,180,92,.28),rgba(232,180,92,.12)); border-color:rgba(232,180,92,.65); color:#ffe8b8; box-shadow:inset 0 0 0 1px rgba(232,180,92,.15)}
+  .zw-subrow{padding-top:1px}
+  .zw-subrow .zw-subtab{height:44px; min-height:44px !important; font-size:13px; padding:0 11px; background:rgba(5,12,11,.55); border-color:rgba(190,222,214,.09); color:#9fb3c8; font-weight:600}
+  .zw-subrow .zw-subtab.active{color:#f6d38d; border-color:rgba(232,180,92,.55); background:rgba(232,180,92,.1)}
+  .zw-subrow[hidden]{display:none}
+  .zw-grouppane{display:none}
+  .zw-grouppane.active{display:block}
+  .zw-subpane{display:none; min-width:0; max-width:100%}
+  .zw-subpane.active{display:block}
+  .zw-subpane > .panel:last-child{margin-bottom:0}
+  .zw-tabpanel{min-width:0}
+  .zw-tabpanel > h2:first-child{margin-top:0}
+  .zw-group-hint{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 2px 2px; color:#a9bbb5; font-size:12px; line-height:1.3}
+  /* One market card or quote card per small tab. */
+  #homeMarketCards[data-market-filter="XAUUSD"] .mcard:not([data-market="XAUUSD"]),
+  #homeMarketCards[data-market-filter="NASDAQ"] .mcard:not([data-market="NASDAQ"]),
+  #homeMarketCards[data-market-filter="BTCUSD"] .mcard:not([data-market="BTCUSD"]){display:none}
+  #quotes[data-market-filter="XAUUSD"] .card:not([data-market="XAUUSD"]),
+  #quotes[data-market-filter="NASDAQ"] .card:not([data-market="NASDAQ"]),
+  #quotes[data-market-filter="BTCUSD"] .card:not([data-market="BTCUSD"]){display:none}
+  #macroTherms[data-therm-filter="rates"] .macro-therm:not([data-therm="realYield"]):not([data-therm="dollar"]):not([data-therm="vix"]){display:none}
+  #macroTherms[data-therm-filter="flows"] .macro-therm:not([data-therm="managedMoney"]):not([data-therm="openInterest"]){display:none}
+  /* The overview card becomes three small tabs: rule, curve and numbers. */
+  .hero[data-zw-hero="rule"] .hero-chart, .hero[data-zw-hero="rule"] .kpis{display:none}
+  .hero[data-zw-hero="curve"] .hero-copy, .hero[data-zw-hero="curve"] .kpis{display:none}
+  .hero[data-zw-hero="stats"] .hero-copy, .hero[data-zw-hero="stats"] .hero-chart{display:none}
+  @media(max-width:680px){
+    .wrap > nav{display:none !important}
+    .page-head{display:none !important}
+    .zw-tabbar{margin:0 0 10px !important; padding:5px !important; border-radius:14px !important}
+    .zw-tab,.zw-subtab{font-size:13px !important; letter-spacing:-.01em !important; padding-left:12px; padding-right:12px}
+    .zw-subrow .zw-subtab{font-size:13px !important; padding-left:11px; padding-right:11px}
+    .zw-tabbar .zw-tab,.zw-tabbar .zw-subtab{min-height:44px !important; height:44px}
+    .zw-subpane > .panel:last-child{margin-bottom:0 !important}
+    .zw-subpane > .home-markets{margin-bottom:0}
+    .zw-group-hint{font-size:12px !important}
+    .zw-subpane button, .zw-subpane a.btn, .zw-subpane select, .zw-subpane input:not([type="checkbox"]):not([type="radio"]){min-width:44px !important}
+    .zw-subpane .strip{flex-wrap:wrap}
+    .zw-subpane .strip > span{flex:1 1 100%; min-width:0}
+    .zw-subpane .strip > button{margin-left:auto}
+    #headlines,#botFeed,#alertFeed,#manualTradesList,#suppressedList,#lessonList,#crewList,#strategyList,#signals{max-height:calc(100vh - 390px); min-height:140px; overflow-y:auto; -webkit-overflow-scrolling:touch}
+    .zw-table-scroll{max-height:50vh; overflow:auto; -webkit-overflow-scrolling:touch}
+  }
+</style>
 </head>
 <body>
 <div id="zwSplash" class="zw-splash" role="status" aria-live="polite" aria-label="Opening Zone Watch">
@@ -2155,7 +2205,7 @@
       <h3 style="margin:16px 0 6px">Exness orders</h3>
       <p class="hint" style="margin:0 0 8px">Balance belongs to this section only: Exness demo via TickerAll direct orders.</p>
       <div id="journalExnessTotals" class="hint" style="margin-bottom:12px">Loading…</div>
-      <div style="overflow-x:auto">
+      <div class="zw-table-scroll" style="overflow-x:auto">
         <table>
           <thead><tr><th>Market</th><th>Side</th><th>Status</th><th>Opened</th><th>Closed</th><th>Outcome</th><th>Net R</th></tr></thead>
           <tbody id="journalExnessBody"><tr><td colspan="7" class="hint">No Exness order sent yet.</td></tr></tbody>
@@ -2164,7 +2214,7 @@
       <h3 style="margin:20px 0 6px">Old trades</h3>
       <p class="hint" style="margin:0 0 8px">All historical, backtest and test trades — kept complete, not mixed with Exness orders.</p>
       <div id="journalTotals" class="hint" style="margin-bottom:12px">Loading…</div>
-      <div style="overflow-x:auto">
+      <div class="zw-table-scroll" style="overflow-x:auto">
         <table>
           <thead><tr><th>Breakdown</th><th>Trades</th><th>Won</th><th>Net R each</th><th>Gross R each</th><th>Net after recorded cost</th><th>Net if modelled</th><th>Trades needed</th></tr></thead>
           <tbody id="journalBody"><tr><td colspan="7" class="hint">Nothing logged yet.</td></tr></tbody>
@@ -3811,7 +3861,7 @@ function renderQuotes(quotes, nearest) {
            ${stateBadge(n.state)}
          </div>`
       : `<div class="qzone"><span>no zone nearby</span></div>`;
-    return `<div class="card">
+    return `<div class="card" data-market="${q.symbol}">
       <div class="qhead">
         <span class="qsym">${q.label}</span>
         <span class="qsrc">${q.source}</span>
@@ -5576,7 +5626,7 @@ function renderMacro(d) {
   thermEl.className = "macro-grid";
   thermEl.innerHTML = therms.map(t => {
     if (!t.available) {
-      return `<div class="macro-therm" tabindex="0" role="button" aria-expanded="false" title="${macroEsc(t.explain || "")}">
+      return `<div class="macro-therm" data-therm="${macroEsc(t.id)}" tabindex="0" role="button" aria-expanded="false" title="${macroEsc(t.explain || "")}">
         <div class="macro-therm-head"><span class="macro-therm-label">${macroEsc(t.label)}</span><span class="macro-therm-value na">no data</span></div>
         <div class="macro-therm-src">${macroEsc(t.source || "")}</div>
         <div class="macro-explain">${macroEsc(t.explain || "")}</div>
@@ -5584,7 +5634,7 @@ function renderMacro(d) {
     }
     const up = t.weekChange > 0;
     const down = t.weekChange < 0;
-    return `<div class="macro-therm" tabindex="0" role="button" aria-expanded="false" title="${macroEsc(t.explain || "")}">
+    return `<div class="macro-therm" data-therm="${macroEsc(t.id)}" tabindex="0" role="button" aria-expanded="false" title="${macroEsc(t.explain || "")}">
       <div class="macro-therm-head"><span class="macro-therm-label">${macroEsc(t.label)}</span><span class="macro-therm-value">${macroEsc(t.valueText)}</span></div>
       <div class="macro-therm-change">Week change <b class="${up ? "macro-up" : down ? "macro-down" : ""}">${macroEsc(macroUnit(t.id, t.weekChangeText))}</b></div>
       <div class="macro-range"><span class="macro-range-fill" style="width:${t.position}%"></span><span class="macro-range-mark" style="left:${t.position}%"></span></div>
@@ -8058,7 +8108,8 @@ function paintSettingsGate() {
   // The auto-trading panel carries the owner's broker, bridge and API fields;
   // public visitors only see the position size calculator on the Trading tab.
   const autoPanel = document.getElementById("autoTradePanel");
-  if (autoPanel) autoPanel.style.display = settingsUnlocked ? "" : "none";
+  if (autoPanel)   autoPanel.style.display = settingsUnlocked ? "" : "none";
+  if (window.__zwSyncLockedExec) window.__zwSyncLockedExec();
   // Signing out only means something with a session. A public reader has none,
   // so the button used to sit in the header doing nothing visible.
   const out = document.getElementById("signOutBtn");
@@ -8414,6 +8465,808 @@ document.addEventListener("click", (event) => {
   let saved = "markets";
   try { saved = localStorage.getItem("zwSettingsTab") || "markets"; } catch (e) {}
   activate(saved);
+})();
+
+/* ---------- tabs inside tabs ---------- */
+(function initInnerTabs() {
+  const $id = (id) => document.getElementById(id);
+  const mk = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+  const direct = (parent, node) => {
+    let n = node;
+    while (n && n.parentElement !== parent) n = n.parentElement;
+    return n;
+  };
+  const cut = (parent, startNode, endNode) => {
+    const kids = [...parent.children];
+    const s = startNode ? direct(parent, startNode) : null;
+    const e = endNode ? direct(parent, endNode) : null;
+    const si = startNode ? kids.indexOf(s) : 0;
+    const ei = endNode ? kids.indexOf(e) : kids.length;
+    if (si < 0) return [];
+    const stop = ei < 0 ? kids.length : ei;
+    return kids.slice(si, stop).map((n) => { n.remove(); return n; });
+  };
+  const panel = (title, nodes) => {
+    const p = mk("div", "panel zw-tabpanel");
+    if (title) p.appendChild(mk("h2", null, title));
+    (nodes || []).forEach((n) => { if (n) p.appendChild(n); });
+    return p;
+  };
+  const adopt = (p) => { if (p) p.classList.add("zw-tabpanel"); return p; };
+  const fieldsBox = (nodes) => {
+    const f = mk("div", "fields");
+    (nodes || []).forEach((n) => { if (n) f.appendChild(n); });
+    return f;
+  };
+  const proxyRow = (targetId, label) => {
+    const row = mk("div", "row");
+    row.style.cssText = "margin-top:12px;flex-wrap:wrap;gap:8px";
+    const b = mk("button", "act", label);
+    b.type = "button";
+    b.dataset.proxyClick = targetId;
+    row.appendChild(b);
+    return row;
+  };
+  const SECTIONS = {};
+  const savedGet = (key, fallback) => { try { return localStorage.getItem(key) || fallback; } catch (e) { return fallback; } };
+  const savedSet = (key, value) => { try { localStorage.setItem(key, value); } catch (e) {} };
+
+  function panelByTitle(root, prefix) {
+    return [...root.querySelectorAll(".panel")].find((p) => {
+      const h = p.querySelector("h2");
+      return h && h.textContent.trim().startsWith(prefix);
+    });
+  }
+
+  function buildTabs(section, container, groups, hooks) {
+    hooks = hooks || {};
+    const bar = mk("div", "zw-tabbar");
+    const top = mk("div", "zw-tabrow");
+    const subbar = mk("div", "zw-subrow");
+    const panes = mk("div", "zw-panes");
+    top.setAttribute("role", "tablist");
+    top.setAttribute("aria-label", "Tab groups");
+    subbar.setAttribute("role", "tablist");
+    subbar.setAttribute("aria-label", "Sub tabs");
+    bar.appendChild(top);
+    bar.appendChild(subbar);
+    container.insertBefore(bar, container.firstChild);
+    container.appendChild(panes);
+    const state = { section, container, bar, top, subbar, panes, groups: [], activeGroup: null, activeSub: null };
+
+    groups.forEach((g) => {
+      const topBtn = mk("button", "zw-tab", g.label);
+      topBtn.type = "button";
+      topBtn.dataset.group = g.id;
+      topBtn.setAttribute("role", "tab");
+      if (g.lockedExec) topBtn.setAttribute("data-locked-exec", "1");
+      top.appendChild(topBtn);
+
+      const groupPane = mk("div", "zw-grouppane");
+      groupPane.dataset.group = g.id;
+      const subPanes = {};
+      g.subs.forEach((s) => {
+        const sp = mk("div", "zw-subpane");
+        sp.dataset.sub = s.id;
+        sp.setAttribute("role", "tabpanel");
+        groupPane.appendChild(sp);
+        subPanes[s.id] = sp;
+        if (typeof s.render === "function") s.render(sp, state);
+      });
+      panes.appendChild(groupPane);
+      state.groups.push({ def: g, topBtn, groupPane, subPanes });
+      topBtn.addEventListener("click", () => {
+        activateGroup(g.id);
+        window.scrollTo(0, 0);
+      });
+    });
+
+    function activateSub(groupId, subId) {
+      const g = groups.find((x) => x.id === groupId) || groups[0];
+      const sub = g.subs.find((x) => x.id === subId) || g.subs[0];
+      const gs = state.groups.find((x) => x.def.id === g.id);
+      gs.groupPane.querySelectorAll(".zw-subpane").forEach((p) => p.classList.toggle("active", p.dataset.sub === sub.id));
+      subbar.querySelectorAll(".zw-subtab").forEach((b) => {
+        const on = b.dataset.sub === sub.id;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      state.activeGroup = g.id;
+      state.activeSub = sub.id;
+      savedSet("zwGroup_" + section, g.id);
+      savedSet("zwSub_" + section, sub.id);
+      if (typeof sub.onShow === "function") sub.onShow(state);
+      if (typeof hooks.onSub === "function") hooks.onSub(section, g.id, sub.id);
+    }
+
+    function activateGroup(groupId, subId) {
+      let g = groups.find((x) => x.id === groupId) || groups[0];
+      if (g.lockedExec && typeof settingsUnlocked !== "undefined" && !settingsUnlocked) {
+        g = groups.find((x) => !x.lockedExec) || groups[0];
+      }
+      const gs = state.groups.find((x) => x.def.id === g.id);
+      top.querySelectorAll(".zw-tab").forEach((b) => {
+        const on = b.dataset.group === g.id;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      panes.querySelectorAll(".zw-grouppane").forEach((p) => p.classList.toggle("active", p.dataset.group === g.id));
+      subbar.innerHTML = "";
+      g.subs.forEach((s) => {
+        const sb = mk("button", "zw-subtab", s.label);
+        sb.type = "button";
+        sb.dataset.sub = s.id;
+        sb.setAttribute("role", "tab");
+        sb.addEventListener("click", () => {
+          activateSub(g.id, s.id);
+          window.scrollTo(0, 0);
+        });
+        subbar.appendChild(sb);
+      });
+      const targetSub = subId && g.subs.some((s) => s.id === subId)
+        ? subId
+        : (gs && gs.lastSub && g.subs.some((s) => s.id === gs.lastSub) ? gs.lastSub : g.subs[0].id);
+      activateSub(g.id, targetSub);
+      if (gs) gs.lastSub = targetSub;
+      savedSet("zwGroup_" + section, g.id);
+      savedSet("zwSection", section);
+      if (typeof hooks.onGroup === "function") hooks.onGroup(section, g.id);
+    }
+
+    state.activateGroup = activateGroup;
+    state.activateSub = activateSub;
+    SECTIONS[section] = state;
+    return state;
+  }
+
+  function go(section, groupId, subId) {
+    if (!SECTIONS[section]) section = "watch";
+    const st = SECTIONS[section];
+    const root = $id("tab-" + section);
+    if (root && root.style.display === "none") {
+      const main = document.querySelector('nav button[data-tab="' + section + '"]');
+      if (main) main.click();
+    }
+    const g = groupId || savedGet("zwGroup_" + section, st.groups[0].id);
+    const s = subId || savedGet("zwSub_" + section, null);
+    st.activateGroup(g, s);
+    savedSet("zwSection", section);
+    document.querySelectorAll("#zwBottomNav button").forEach((x) => {
+      const on = x.dataset.btab === section;
+      x.classList.toggle("active", on);
+      if (on) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
+    });
+    window.scrollTo(0, 0);
+  }
+
+  /* ---- Watch ---- */
+  const watch = $id("tab-watch");
+  const wHome = watch.querySelector(".home-markets");
+  const wPause = $id("watchPauseNotice");
+  const wHero = watch.querySelector(".hero");
+  const w = {
+    money: panelByTitle(watch, "Exness demo money"),
+    ask: panelByTitle(watch, "Assistant (LLM + retrieval)"),
+    quotes: panelByTitle(watch, "Markets & nearest zone"),
+    feeds: panelByTitle(watch, "Candle feeds"),
+    gates: panelByTitle(watch, "What is holding each market"),
+    prox: panelByTitle(watch, "Zone proximity"),
+    signals: panelByTitle(watch, "Signals"),
+    alerts: panelByTitle(watch, "Alerts"),
+    charts: panelByTitle(watch, "Charts"),
+    size: panelByTitle(watch, "Position size"),
+  };
+  const zonesRoot = $id("tab-zones");
+  const zPanels = [...zonesRoot.querySelectorAll(".panel")];
+  const macroRoot = $id("tab-macro");
+  const mPanels = [...macroRoot.querySelectorAll(".panel")];
+  zonesRoot.innerHTML = "";
+  macroRoot.innerHTML = "";
+  const homeMarketSub = (id, label, sym) => ({
+    id, label,
+    render: (p) => { p.appendChild(mk("div", "zw-home-host")); },
+    onShow: (state) => {
+      const host = state.panes.querySelector(".zw-subpane.active .zw-home-host");
+      if (host) { host.appendChild(wHome); host.appendChild(wPause); }
+      const cards = $id("homeMarketCards");
+      if (cards) cards.dataset.marketFilter = sym;
+    },
+  });
+  const heroSub = (id, label, part) => ({
+    id, label,
+    render: (p) => { p.appendChild(mk("div", "zw-hero-host")); },
+    onShow: (state) => {
+      const host = state.panes.querySelector(".zw-subpane.active .zw-hero-host");
+      if (host) host.appendChild(wHero);
+      wHero.dataset.zwHero = part;
+    },
+  });
+  const quoteSub = (id, label, sym) => ({
+    id, label,
+    render: (p) => { p.appendChild(mk("div", "zw-quote-host")); },
+    onShow: (state) => {
+      const host = state.panes.querySelector(".zw-subpane.active .zw-quote-host");
+      if (host) host.appendChild(adopt(w.quotes));
+      const q = $id("quotes");
+      if (q) q.dataset.marketFilter = sym;
+    },
+  });
+  const macroHostSub = (id, label, filter) => ({
+    id, label,
+    render: (p) => { p.appendChild(mk("div", "zw-macro-host")); },
+    onShow: (state) => {
+      const host = state.panes.querySelector(".zw-subpane.active .zw-macro-host");
+      if (host) host.appendChild(adopt(mPanels[1]));
+      const t = $id("macroTherms");
+      if (t) t.dataset.thermFilter = filter;
+    },
+  });
+  buildTabs("watch", watch, [
+    { id: "home", label: "Home", subs: [
+      homeMarketSub("gold", "Gold", "XAUUSD"),
+      homeMarketSub("nasdaq", "Nasdaq", "NASDAQ"),
+      homeMarketSub("btc", "Bitcoin", "BTCUSD"),
+      heroSub("rule", "Rule", "rule"),
+      heroSub("curve", "Curve", "curve"),
+      heroSub("stats", "Stats", "stats"),
+      { id: "money", label: "Money", render: (p) => p.appendChild(adopt(w.money)) },
+      { id: "ask", label: "Ask", render: (p) => p.appendChild(adopt(w.ask)) },
+    ] },
+    { id: "market", label: "Market", subs: [
+      quoteSub("gold", "Gold", "XAUUSD"),
+      quoteSub("nasdaq", "Nasdaq", "NASDAQ"),
+      quoteSub("btc", "Bitcoin", "BTCUSD"),
+      { id: "feeds", label: "Feeds", render: (p) => p.appendChild(adopt(w.feeds)) },
+      { id: "gates", label: "Gates", render: (p) => p.appendChild(adopt(w.gates)) },
+      { id: "near", label: "Nearby", render: (p) => p.appendChild(adopt(w.prox)) },
+    ] },
+    { id: "setup", label: "Setup", subs: [
+      { id: "signals", label: "Signals", render: (p) => p.appendChild(adopt(w.signals)) },
+      { id: "alerts", label: "Alerts", render: (p) => p.appendChild(adopt(w.alerts)) },
+      { id: "charts", label: "Charts", render: (p) => p.appendChild(adopt(w.charts)) },
+      { id: "size", label: "Size", render: (p) => p.appendChild(adopt(w.size)) },
+    ] },
+    { id: "zones", label: "Zones", subs: [
+      { id: "mine", label: "Your zones", render: (p) => p.appendChild(adopt(zPanels[0])) },
+      { id: "levels", label: "Levels", render: (p) => p.appendChild(adopt(zPanels[1])) },
+      { id: "add", label: "Add zone", render: (p) => p.appendChild(adopt(zPanels[2])) },
+    ] },
+    { id: "macro", label: "Macro", subs: [
+      { id: "move", label: "Move", render: (p) => p.appendChild(adopt(mPanels[0])) },
+      macroHostSub("rates", "Rates", "rates"),
+      macroHostSub("flows", "Flows", "flows"),
+    ] },
+  ], {
+    onGroup(sec, id) {
+      if (id === "zones" && typeof loadZones === "function") loadZones();
+      if (id === "macro" && typeof loadMacro === "function") loadMacro();
+    },
+  });
+  watch.querySelectorAll(":scope > .cols").forEach((c) => c.remove());
+  const firstHomeHost = watch.querySelector('.zw-subpane[data-sub="gold"] .zw-home-host');
+  if (firstHomeHost) { firstHomeHost.appendChild(wHome); firstHomeHost.appendChild(wPause); }
+  const firstHeroHost = watch.querySelector('.zw-subpane[data-sub="rule"] .zw-hero-host');
+  if (firstHeroHost) firstHeroHost.appendChild(wHero);
+  const firstQuoteHost = watch.querySelector('.zw-grouppane[data-group="market"] .zw-subpane[data-sub="gold"] .zw-quote-host');
+  if (firstQuoteHost) firstQuoteHost.appendChild(adopt(w.quotes));
+  const firstMacroHost = watch.querySelector('.zw-grouppane[data-group="macro"] .zw-subpane[data-sub="rates"] .zw-macro-host');
+  if (firstMacroHost) firstMacroHost.appendChild(adopt(mPanels[1]));
+
+  /* ---- News ---- */
+  const newsRoot = $id("tab-news");
+  const nBanner = $id("newsBanner");
+  const n = {
+    sessions: panelByTitle(newsRoot, "Market & sessions"),
+    playbook: panelByTitle(newsRoot, "News playbook"),
+    calendar: panelByTitle(newsRoot, "Economic calendar"),
+    headlines: panelByTitle(newsRoot, "Headlines"),
+  };
+  buildTabs("news", newsRoot, [
+    { id: "now", label: "Now", subs: [
+      { id: "sessions", label: "Sessions", render: (p) => p.appendChild(adopt(n.sessions)) },
+      { id: "playbook", label: "Playbook", render: (p) => p.appendChild(adopt(n.playbook)) },
+    ] },
+    { id: "calendar", label: "Calendar", subs: [
+      { id: "events", label: "Events", render: (p) => { p.appendChild(nBanner); p.appendChild(adopt(n.calendar)); } },
+    ] },
+    { id: "heads", label: "Headlines", subs: [
+      { id: "all", label: "Latest", render: (p) => p.appendChild(adopt(n.headlines)) },
+    ] },
+  ], {
+    onGroup() { if (typeof loadNews === "function") loadNews(); },
+  });
+
+  /* ---- Trade and risk ---- */
+  const riskRoot = $id("tab-risk");
+  const auto = $id("autoTradePanel");
+  const riskPosition = panelByTitle(riskRoot, "Position size & risk");
+  const goldPanel = $id("goldCalcPanel");
+  const prePanel = $id("preTradePanel");
+  const autoIntro = direct(auto, auto.querySelector(":scope > p.hint"));
+  const coreFields = $id("exOn").closest(".fields");
+  const spreadHint = coreFields.nextElementSibling;
+  const marginHint = spreadHint.nextElementSibling;
+  const bridgeFields = $id("exUrl").closest(".fields");
+  const directFields = $id("dirProvider").closest(".fields");
+  const directHint = directFields.nextElementSibling;
+  const tvFields = $id("tvOn").closest(".fields");
+  const tvHint = tvFields.nextElementSibling;
+  const actionRow = $id("exSave").parentElement;
+  const statusPanel = $id("exStatus").closest(".panel");
+  const accountBox = $id("exAccountBox");
+  const bePanel = $id("beNote").closest(".panel");
+  const exOpen = $id("exOpen");
+  const exClosed = $id("exClosed");
+  const autoWarning = auto.lastElementChild;
+  const coreDivs = {};
+  ["exOn", "exMode", "exRisk", "exDayLoss", "exDailyStop", "exMax", "exBal", "exLev", "exStopOut", "exComm", "exSwap"].forEach((id) => {
+    const field = direct(coreFields, $id(id));
+    coreDivs[id] = field;
+    field.remove();
+  });
+  const dirDivs = {};
+  ["dirProvider", "dirEnv", "dirAccount", "dirToken", "dirClientId", "dirClientSecret", "dirRefresh"].forEach((id) => {
+    const field = direct(directFields, $id(id));
+    dirDivs[id] = field;
+    field.remove();
+  });
+  const autoBasics = panel("Auto-trading", [
+    autoIntro,
+    fieldsBox([coreDivs.exOn, coreDivs.exMode, coreDivs.exRisk, coreDivs.exDayLoss, coreDivs.exDailyStop]),
+  ]);
+  const autoLimits = panel("Auto-trading limits", [
+    fieldsBox([coreDivs.exMax, coreDivs.exBal, coreDivs.exLev, coreDivs.exStopOut]),
+    marginHint,
+  ]);
+  const autoCosts = panel("Auto-trading costs", [
+    fieldsBox([coreDivs.exComm, coreDivs.exSwap]),
+    spreadHint,
+  ]);
+  const autoBridge = panel("Bridge (MetaTrader 5)", [bridgeFields]);
+  const autoDirect = panel("Direct broker", [
+    fieldsBox([dirDivs.dirProvider, dirDivs.dirEnv, dirDivs.dirAccount, dirDivs.dirToken]),
+  ]);
+  const autoCTrader = panel("cTrader sign-in", [
+    fieldsBox([dirDivs.dirClientId, dirDivs.dirClientSecret, dirDivs.dirRefresh]),
+    directHint,
+  ]);
+  const autoTV = panel("TradingView alerts", [tvFields, tvHint]);
+  const autoControls = panel("Auto-trading controls", [actionRow, statusPanel, accountBox]);
+  const autoOrders = panel("Open and closed orders", [exOpen, exClosed, autoWarning]);
+  auto.remove();
+  buildTabs("risk", riskRoot, [
+    { id: "size", label: "Size", subs: [
+      { id: "position", label: "Position", render: (p) => p.appendChild(adopt(riskPosition)) },
+      { id: "gold", label: "Gold lot", render: (p) => p.appendChild(adopt(goldPanel)) },
+      { id: "pretrade", label: "Pre-trade", render: (p) => p.appendChild(adopt(prePanel)) },
+    ] },
+    { id: "auto", label: "Auto", lockedExec: true, subs: [
+      { id: "basics", label: "Basics", render: (p) => p.appendChild(autoBasics) },
+      { id: "limits", label: "Limits", render: (p) => p.appendChild(autoLimits) },
+      { id: "costs", label: "Costs", render: (p) => p.appendChild(autoCosts) },
+    ] },
+    { id: "broker", label: "Broker", lockedExec: true, subs: [
+      { id: "bridge", label: "Bridge", render: (p) => p.appendChild(autoBridge) },
+      { id: "direct", label: "Direct", render: (p) => p.appendChild(autoDirect) },
+      { id: "ctrader", label: "cTrader", render: (p) => p.appendChild(autoCTrader) },
+      { id: "tv", label: "TV", render: (p) => p.appendChild(autoTV) },
+    ] },
+    { id: "status", label: "Status", lockedExec: true, subs: [
+      { id: "actions", label: "Actions", render: (p) => { p.appendChild(autoControls); p.appendChild(proxyRow("exSave", "Save auto-trading")); } },
+      { id: "orders", label: "Orders", render: (p) => p.appendChild(autoOrders) },
+      { id: "be", label: "Break-even", render: (p) => p.appendChild(adopt(bePanel)) },
+    ] },
+  ], {
+    onGroup(sec, id) {
+      if (!settingsUnlocked) return;
+      if (id === "size") {
+        if (typeof loadGoldCalc === "function") loadGoldCalc();
+        if (typeof loadPreTrade === "function") loadPreTrade();
+      } else if (typeof loadExec === "function") loadExec();
+    },
+    onSub(sec, groupId) {
+      if ((groupId === "broker" || groupId === "auto" || groupId === "status") && settingsUnlocked && typeof loadExec === "function") loadExec();
+    },
+  });
+  const autoGroupPane = riskRoot.querySelector('.zw-grouppane[data-group="auto"]');
+  if (autoGroupPane) autoGroupPane.id = "autoTradePanel";
+
+  /* ---- Journal (incl. performance, brain and ledger) ---- */
+  const journalRoot = $id("tab-journal");
+  const j = {
+    lane: panelByTitle(journalRoot, "Exploration lane"),
+    bot: panelByTitle(journalRoot, "The app's journal"),
+    manual: $id("manualTradesPanel"),
+    review: panelByTitle(journalRoot, "Trade review"),
+    output: panelByTitle(journalRoot, "Output"),
+  };
+  const savedManual = panel("Saved manual trades", [$id("manualTradesList")]);
+  adopt(j.manual);
+  const learnRoot = $id("tab-learning");
+  const lp = {};
+  learnRoot.querySelectorAll(".panel").forEach((p) => { const h = p.querySelector("h2"); if (h) lp[h.textContent.trim()] = p; });
+  const learnStarts = (prefix) => Object.entries(lp).find(([k]) => k.startsWith(prefix));
+  const learnScore = (learnStarts("Scoreboard") || [])[1];
+  const learnConds = (learnStarts("Market conditions") || [])[1];
+  const learnHeld = (learnStarts("Held back") || [])[1];
+  const learnLessons = (learnStarts("What it has learned") || [])[1];
+  const learnCrew = (learnStarts("Who is working") || [])[1];
+  const learnSearch = (learnStarts("Strategy search") || [])[1];
+  const jp = lp["Journal"];
+  const jpIntro = jp.querySelector(":scope > p.hint");
+  const findH3 = (prefix) => [...jp.children].find((n) => n.tagName === "H3" && n.textContent.trim().startsWith(prefix));
+  const h3Ex = findH3("Exness orders");
+  const h3Old = findH3("Old trades");
+  const h3Audit = findH3("Exit audit");
+  const exNodes = cut(jp, h3Ex, h3Old).slice(1);
+  const oldNodes = cut(jp, h3Old, h3Audit).slice(1);
+  const auditNodes = cut(jp, h3Audit, null).slice(1);
+  const ledgerEx = panel("Exness orders", [jpIntro].concat(exNodes));
+  const ledgerOld = panel("Old trades", oldNodes);
+  const ledgerAudit = panel("Exit audit", auditNodes);
+  jp.remove();
+  buildTabs("journal", journalRoot, [
+    { id: "feed", label: "Feed", subs: [
+      { id: "lane", label: "Lane", render: (p) => p.appendChild(adopt(j.lane)) },
+      { id: "app", label: "App", render: (p) => p.appendChild(adopt(j.bot)) },
+    ] },
+    { id: "manual", label: "Manual", subs: [
+      { id: "import", label: "Import", render: (p) => p.appendChild(j.manual) },
+      { id: "saved", label: "Saved", render: (p) => p.appendChild(savedManual) },
+    ] },
+    { id: "review", label: "Review", subs: [
+      { id: "score", label: "Scorer", render: (p) => p.appendChild(adopt(j.review)) },
+      { id: "out", label: "Output", render: (p) => p.appendChild(adopt(j.output)) },
+    ] },
+    { id: "perf", label: "Perf", subs: [
+      { id: "exness", label: "Exness", render: (p) => p.appendChild(adopt($id("exnessScorecard"))) },
+      { id: "old", label: "Old", render: (p) => p.appendChild(adopt($id("oldTradesScorecard"))) },
+      { id: "scores", label: "Scores", render: (p) => p.appendChild(adopt(learnScore)) },
+    ] },
+    { id: "desk", label: "Desk", subs: [
+      { id: "brain", label: "Brain", render: (p) => p.appendChild(adopt(learnConds)) },
+      { id: "held", label: "Held", render: (p) => p.appendChild(adopt(learnHeld)) },
+      { id: "lessons", label: "Lessons", render: (p) => p.appendChild(adopt(learnLessons)) },
+      { id: "crew", label: "Crew", render: (p) => p.appendChild(adopt(learnCrew)) },
+      { id: "search", label: "Search", render: (p) => p.appendChild(adopt(learnSearch)) },
+    ] },
+    { id: "ledger", label: "Ledger", subs: [
+      { id: "exness", label: "Exness", render: (p) => p.appendChild(ledgerEx) },
+      { id: "old", label: "Old", render: (p) => p.appendChild(ledgerOld) },
+      { id: "audit", label: "Audit", render: (p) => p.appendChild(ledgerAudit) },
+    ] },
+  ], {
+    onGroup(sec, id) {
+      if (id === "feed") {
+        if (typeof loadBotFeed === "function") loadBotFeed();
+        if (typeof loadLaneReport === "function") loadLaneReport();
+      }
+      if (id === "manual" && typeof loadManualTrades === "function") loadManualTrades();
+      if ((id === "perf" || id === "desk" || id === "ledger") && typeof loadLearning === "function") loadLearning();
+    },
+    onSub(sec, groupId) {
+      if (groupId === "perf" && typeof loadPerformance === "function") loadPerformance();
+      if (groupId === "desk" && typeof loadBrain === "function") loadBrain();
+      if (groupId === "ledger" && typeof loadJournal === "function") loadJournal();
+    },
+  });
+  learnRoot.innerHTML = "";
+
+  /* ---- Settings ---- */
+  const settingsBody = $id("settingsBody");
+  const sPanels = [...settingsBody.querySelectorAll(".settings-pane .panel")];
+  const sp = {};
+  sPanels.forEach((p) => { const h = p.querySelector("h2"); if (h) sp[h.textContent.trim()] = p; });
+
+  const instPanel = sp["Instruments & sources"];
+  const marketsPanel = sp["Markets watched"];
+  const quietTitle = [...marketsPanel.children].find((n) => n.tagName === "H2" && n.textContent.trim().startsWith("Quiet hours"));
+  const quietBoxLabel = direct(marketsPanel, $id("quietBox"));
+  const quietFromDiv = direct(marketsPanel, $id("quietFrom"));
+  const quietToDiv = direct(marketsPanel, $id("quietTo"));
+  const quietHint = marketsPanel.lastElementChild;
+  quietTitle.remove();
+  const quietPanel = panel("Quiet hours (UTC)", [
+    quietBoxLabel,
+    fieldsBox([quietFromDiv, quietToDiv]),
+    proxyRow("saveMarkets", "Save quiet hours"),
+    quietHint,
+  ]);
+  adopt(marketsPanel);
+  adopt(instPanel);
+  const candlePanel = sp["Candle feed"];
+  const corrRaw = sp["Correlated markets"];
+  const corrH2s = [...corrRaw.children].filter((n) => n.tagName === "H2");
+  const corrH2 = corrH2s.find((n) => n.textContent.startsWith("Correlated"));
+  const uptimeH2 = corrH2s.find((n) => n.textContent.startsWith("Uptime"));
+  const labH2 = corrH2s.find((n) => n.textContent.startsWith("Strategy lab"));
+  const corrNodes = cut(corrRaw, corrH2, uptimeH2).slice(1);
+  const uptimeNodes = cut(corrRaw, uptimeH2, labH2).slice(1);
+  const labNodes = cut(corrRaw, labH2, null).slice(1);
+  const corrPanel = panel("Correlated markets", corrNodes);
+  const uptimePanel = panel("Uptime monitoring", uptimeNodes);
+  const labListIdx = labNodes.findIndex((n) => n.id === "labList" || (n.querySelector && n.querySelector("#labList")));
+  const labHints = labNodes.slice(0, labListIdx < 0 ? 0 : labListIdx);
+  const labListEl = labListIdx >= 0 ? labNodes[labListIdx] : null;
+  const labRest = labListIdx >= 0 ? labNodes.slice(labListIdx + 1) : labNodes;
+  if (labListEl) labListEl.classList.add("zw-table-scroll");
+  const labPanel = panel("Strategy lab", labHints.slice(0, 1).concat(labRest));
+  const labResultsPanel = panel("Lab results", labHints.slice(1).concat(labListEl ? [labListEl] : []));
+  corrRaw.remove();
+
+  const oandaRaw = sp["Broker prices (OANDA)"];
+  const oandaKids = [...oandaRaw.children];
+  const oandaIntro = oandaKids.find((n) => n.tagName === "P" && n.classList.contains("hint"));
+  const oandaBottom = [...oandaKids].reverse().find((n) => n.tagName === "DIV" && n.classList.contains("hint") && !n.id);
+  const oandaPanel = panel("Broker prices (OANDA)", [$id("bfEnv").closest(".fields"), $id("bfSave").parentElement, $id("bfStatus")]);
+  const oandaHelpPanel = panel("OANDA help", [oandaIntro, oandaBottom]);
+  oandaRaw.remove();
+
+  const tp = sp["Trading preferences"];
+  const tradeSizeFields = [direct(tp, $id("acctSize")), direct(tp, $id("riskPct"))];
+  const tradeLimitFields = [direct(tp, $id("blackoutMin")), direct(tp, $id("maxLosses")), direct(tp, $id("maxLossR"))];
+  const guardLabel = direct(tp, $id("guardBox"));
+  const guardHint = $id("guardHint");
+  const minConfDiv = direct(tp, $id("minConf"));
+  const blackoutLabel = direct(tp, $id("blackoutBox"));
+  const mtfLabel = direct(tp, $id("mtfBox"));
+  const saveTradeRow = direct(tp, $id("saveTrading"));
+  const acctHint = saveTradeRow.nextElementSibling;
+  const openExecWrap = acctHint.nextElementSibling;
+  const prefSize = panel("Trading preferences", [
+    fieldsBox(tradeSizeFields),
+    acctHint,
+    proxyRow("saveTrading", "Save preferences"),
+  ]);
+  const prefLimits = panel("Daily limits", [
+    fieldsBox(tradeLimitFields),
+    guardLabel,
+    guardHint,
+    proxyRow("saveTrading", "Save limits"),
+  ]);
+  const prefRules = panel("Signal rules", [
+    fieldsBox([minConfDiv]),
+    blackoutLabel,
+    mtfLabel,
+    saveTradeRow,
+    openExecWrap,
+  ]);
+  tp.remove();
+
+  const disc = sp["Discord alerts"];
+  const h3News = [...disc.children].find((n) => n.tagName === "H3" && n.textContent.startsWith("News channel"));
+  const h3Other = [...disc.children].find((n) => n.tagName === "H3" && n.textContent.startsWith("Other channels"));
+  const h3Recaps = [...disc.children].find((n) => n.tagName === "H3" && n.textContent.startsWith("Recaps"));
+  const h3Ask = [...disc.children].find((n) => n.tagName === "H3" && n.textContent.startsWith("Ask the assistant"));
+  const discNodes = cut(disc, $id("discState"), h3News);
+  const newsChNodes = cut(disc, h3News, h3Other).slice(1);
+  const otherChNodes = cut(disc, h3Other, h3Recaps).slice(1);
+  const recapNodes = cut(disc, h3Recaps, h3Ask).slice(1);
+  const askDiscNodes = cut(disc, h3Ask, null).slice(1);
+  disc.remove();
+  const discPanel = panel("Discord alerts", discNodes);
+  const newsChPanel = panel("News channel", newsChNodes);
+  const otherChPanel = panel("Other channels", otherChNodes);
+  const recapPanel = panel("Recaps", recapNodes);
+  const askHelpNodes = askDiscNodes.filter((n) => n.classList && n.classList.contains("hint") && !n.id);
+  const askMainNodes = askDiscNodes.filter((n) => !askHelpNodes.includes(n));
+  const askDiscPanel = panel("Ask from Discord", askMainNodes);
+  const askHelpPanel = panel("Ask setup help", askHelpNodes);
+
+  const autoSet = sp["Automation"];
+  const autoKids = [...autoSet.children];
+  const iZones = autoKids.indexOf(direct(autoSet, $id("autoZonesBox")));
+  const iBrain = autoKids.indexOf(direct(autoSet, $id("brainGateBox")));
+  const iSend = autoKids.indexOf(direct(autoSet, $id("sendRecap")));
+  const iMsg = autoKids.indexOf(direct(autoSet, $id("dailyRecapMsg")));
+  const zonesAutoNodes = autoKids.slice(iZones, iBrain);
+  const gatesAutoNodes = autoKids.slice(iBrain, iSend - 1);
+  const autoFinalHint = autoKids[iSend - 1];
+  const sendRecapNodes = autoKids.slice(iSend, iMsg + 1);
+  const alertZonesPanel = panel("Alert automation", zonesAutoNodes.concat([autoFinalHint]));
+  const alertGatesPanel = panel("Brain gates", gatesAutoNodes);
+  const sendHead = mk("h3", null, "Send recaps now");
+  sendHead.style.marginTop = "16px";
+  recapPanel.appendChild(sendHead);
+  sendRecapNodes.forEach((n) => recapPanel.appendChild(n));
+  autoSet.remove();
+
+  const aiSet = sp["Assistant (LLM + retrieval)"];
+  const aiStatus = $id("aiStatus");
+  const aiFields = $id("aiBase").closest(".fields");
+  const aiDivs = {};
+  ["aiBase", "aiModel", "aiKey", "webSearchKey"].forEach((id) => {
+    const field = direct(aiFields, $id(id));
+    aiDivs[id] = field;
+    field.remove();
+  });
+  const aiOldRow = $id("aiSave").parentElement;
+  const llmRow = mk("div", "row");
+  llmRow.style.cssText = "margin-top:12px;flex-wrap:wrap;gap:8px";
+  ["aiSave", "aiTest", "aiClear", "aiRaceGold", "aiMsg"].forEach((id) => llmRow.appendChild($id(id)));
+  const wsRow = mk("div", "row");
+  wsRow.style.cssText = "margin-top:12px;flex-wrap:wrap;gap:8px";
+  ["webSearchSave", "webSearchTest", "webSearchClear", "webSearchMsg"].forEach((id) => wsRow.appendChild($id(id)));
+  const aiHint = aiSet.lastElementChild;
+  aiOldRow.remove();
+  const aiPanel = panel("Assistant (LLM)", [
+    aiStatus,
+    fieldsBox([aiDivs.aiBase, aiDivs.aiModel, aiDivs.aiKey]),
+    llmRow,
+    aiHint,
+  ]);
+  const searchPanel = panel("Internet search (Exa)", [
+    fieldsBox([aiDivs.webSearchKey]),
+    wsRow,
+  ]);
+  aiSet.remove();
+
+  const sessionSet = sp["Session"];
+  const authRow = direct(sessionSet, $id("authState"));
+  const signOutRow = direct(sessionSet, $id("signOutPanel"));
+  const pwFields = direct(sessionSet, $id("pwCurrent"));
+  const pwSaveRow = direct(sessionSet, $id("pwSave"));
+  const pwEnvWarn = $id("pwEnvWarn");
+  const forgotHint = pwEnvWarn.nextElementSibling;
+  const sessionPanel = panel("Session", [authRow, signOutRow]);
+  const passwordPanel = panel("Change password", [pwFields, pwSaveRow, pwEnvWarn, forgotHint]);
+  sessionSet.remove();
+
+  const connSet = sp["Connection test"];
+  const connH2 = connSet.querySelector(":scope > h2");
+  const recentH2 = [...connSet.children].find((n) => n.tagName === "H2" && n.textContent.startsWith("Recent deliveries"));
+  const testsNodes = cut(connSet, connH2, recentH2);
+  const deliveriesNodes = cut(connSet, recentH2, null);
+  const testsPanel = panel(null, testsNodes);
+  const deliveriesPanel = panel(null, deliveriesNodes);
+  connSet.remove();
+
+  let currentMarketFilter = "XAUUSD";
+  function applyMarketFilter(sym) {
+    if (!sym) return;
+    document.querySelectorAll("#instRows tbody tr").forEach((tr) => {
+      const ctrl = tr.querySelector("[data-sym],[data-prov]");
+      if (!ctrl) return;
+      tr.style.display = (ctrl.dataset.sym === sym || ctrl.dataset.prov === sym) ? "" : "none";
+    });
+    document.querySelectorAll("#marketToggles > label").forEach((lb) => {
+      const cb = lb.querySelector("input[data-symbol]");
+      lb.style.display = (!cb || cb.dataset.symbol === sym) ? "" : "none";
+    });
+  }
+  function showMarket(state) {
+    const host = state.panes.querySelector(".zw-subpane.active .zw-market-host");
+    if (host) { host.appendChild(instPanel); host.appendChild(marketsPanel); }
+    applyMarketFilter(currentMarketFilter);
+  }
+  const marketSub = (id, label, sym) => ({
+    id, label,
+    render: (p) => { const host = mk("div", "zw-market-host"); p.appendChild(host); },
+    onShow: (state) => { currentMarketFilter = sym; showMarket(state); },
+  });
+  const instRowsEl = $id("instRows");
+  const marketTogglesEl = $id("marketToggles");
+  if (window.MutationObserver) {
+    const obs = new MutationObserver(() => applyMarketFilter(currentMarketFilter));
+    if (instRowsEl) obs.observe(instRowsEl, { childList: true, subtree: true });
+    if (marketTogglesEl) obs.observe(marketTogglesEl, { childList: true, subtree: true });
+  }
+
+  buildTabs("settings", settingsBody, [
+    { id: "markets", label: "Markets", subs: [
+      marketSub("gold", "Gold", "XAUUSD"),
+      marketSub("nasdaq", "Nasdaq", "NASDAQ"),
+      marketSub("btc", "Bitcoin", "BTCUSD"),
+      { id: "feeds", label: "Feeds", render: (p) => p.appendChild(adopt(candlePanel)) },
+      { id: "pairs", label: "Pairs", render: (p) => p.appendChild(adopt(corrPanel)) },
+      { id: "quiet", label: "Quiet", render: (p) => p.appendChild(quietPanel) },
+    ] },
+    { id: "trading", label: "Trading", subs: [
+      { id: "size", label: "Size", render: (p) => p.appendChild(prefSize) },
+      { id: "limits", label: "Limits", render: (p) => p.appendChild(prefLimits) },
+      { id: "rules", label: "Rules", render: (p) => p.appendChild(prefRules) },
+      { id: "costs", label: "Costs", render: (p) => p.appendChild(adopt(sp["Broker cost model"])) },
+      { id: "oanda", label: "OANDA", render: (p) => p.appendChild(oandaPanel) },
+      { id: "oandahelp", label: "OANDA help", render: (p) => p.appendChild(oandaHelpPanel) },
+      { id: "lab", label: "Lab", render: (p) => p.appendChild(labPanel) },
+      { id: "labresults", label: "Results", render: (p) => p.appendChild(labResultsPanel) },
+    ] },
+    { id: "alerts", label: "Alerts", subs: [
+      { id: "discord", label: "Discord", render: (p) => p.appendChild(discPanel) },
+      { id: "news", label: "News", render: (p) => p.appendChild(newsChPanel) },
+      { id: "other", label: "Other", render: (p) => p.appendChild(otherChPanel) },
+      { id: "recaps", label: "Recaps", render: (p) => p.appendChild(recapPanel) },
+      { id: "zones", label: "Zones", render: (p) => p.appendChild(alertZonesPanel) },
+      { id: "gates", label: "Gates", render: (p) => p.appendChild(alertGatesPanel) },
+    ] },
+    { id: "ai", label: "AI keys", subs: [
+      { id: "llm", label: "LLM", render: (p) => p.appendChild(aiPanel) },
+      { id: "search", label: "Search", render: (p) => p.appendChild(searchPanel) },
+      { id: "prices", label: "Prices", render: (p) => p.appendChild(adopt(sp["Live prices"])) },
+      { id: "help", label: "Help", render: (p) => p.appendChild(adopt(sp["How to get a free key"])) },
+      { id: "ask", label: "Ask", render: (p) => p.appendChild(askDiscPanel) },
+      { id: "askhelp", label: "Ask help", render: (p) => p.appendChild(askHelpPanel) },
+    ] },
+    { id: "data", label: "Data", subs: [
+      { id: "backup", label: "Backup", render: (p) => p.appendChild(adopt(sp["Data and backup"])) },
+      { id: "tests", label: "Tests", render: (p) => p.appendChild(testsPanel) },
+      { id: "deliveries", label: "Log", render: (p) => p.appendChild(deliveriesPanel) },
+      { id: "uptime", label: "Uptime", render: (p) => p.appendChild(adopt(uptimePanel)) },
+    ] },
+    { id: "security", label: "Security", subs: [
+      { id: "account", label: "Account", render: (p) => p.appendChild(sessionPanel) },
+      { id: "password", label: "Password", render: (p) => p.appendChild(passwordPanel) },
+    ] },
+  ]);
+  settingsBody.querySelectorAll(":scope > .settings-pane, :scope > .settings-tabs").forEach((n) => n.remove());
+  const firstMarketHost = settingsBody.querySelector('.zw-subpane[data-sub="gold"] .zw-market-host');
+  if (firstMarketHost) { firstMarketHost.appendChild(instPanel); firstMarketHost.appendChild(marketsPanel); }
+
+  function syncLockedExec() {
+    const unlocked = typeof settingsUnlocked !== "undefined" ? !!settingsUnlocked : true;
+    const st = SECTIONS.risk;
+    if (!st) return;
+    st.top.querySelectorAll("[data-locked-exec]").forEach((b) => { b.style.display = unlocked ? "" : "none"; });
+    const cur = st.groups.find((x) => x.def.id === st.activeGroup);
+    if (!unlocked && cur && cur.def.lockedExec) st.activateGroup("size");
+  }
+  window.__zwSyncLockedExec = syncLockedExec;
+  syncLockedExec();
+
+  document.addEventListener("click", (e) => {
+    const proxy = e.target.closest && e.target.closest("[data-proxy-click]");
+    if (proxy) {
+      const target = $id(proxy.dataset.proxyClick);
+      if (target) target.click();
+    }
+    if (e.target.closest && e.target.closest("#openExecTab")) go("risk", "auto", "basics");
+    if (e.target.closest && e.target.closest("#marketDetailZones")) go("watch", "zones", "mine");
+    if (e.target.closest && e.target.closest("#marketDetailTrade")) go("risk", "size", "position");
+  });
+
+  document.querySelectorAll("#zwBottomNav button").forEach((b) => {
+    b.addEventListener("click", () => {
+      const sec = b.dataset.btab;
+      if (SECTIONS[sec]) go(sec);
+    });
+  });
+
+  document.querySelectorAll("nav button[data-tab]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const map = { zones: ["watch", "zones"], macro: ["watch", "macro"], learning: ["journal", "perf"] };
+      const target = map[b.dataset.tab];
+      if (target) { go(target[0], target[1]); return; }
+      const sec = b.dataset.tab;
+      const st = SECTIONS[sec];
+      if (!st) return;
+      const root = $id("tab-" + sec);
+      if (root && root.style.display !== "none") {
+        st.activateGroup(savedGet("zwGroup_" + sec, st.groups[0].id), savedGet("zwSub_" + sec, null));
+      }
+    });
+  });
+
+  if (!savedGet("zwGroup_settings", null)) {
+    const old = savedGet("zwSettingsTab", null);
+    const map = { markets: "markets", trading: "trading", discord: "alerts", assistant: "ai", data: "data", security: "security" };
+    if (old && map[old]) {
+      savedSet("zwGroup_settings", map[old]);
+      savedSet("zwSub_settings", old === "markets" ? "gold" : null);
+    }
+  }
+
+  const validSections = ["watch", "risk", "journal", "news", "settings"];
+  let startSection = savedGet("zwSection", "watch");
+  if (startSection === "zones") { startSection = "watch"; savedSet("zwSection", "watch"); savedSet("zwGroup_watch", "zones"); savedSet("zwSub_watch", "mine"); }
+  if (startSection === "macro") { startSection = "watch"; savedSet("zwSection", "watch"); savedSet("zwGroup_watch", "macro"); savedSet("zwSub_watch", "move"); }
+  if (startSection === "learning") { startSection = "journal"; savedSet("zwSection", "journal"); savedSet("zwGroup_journal", "perf"); savedSet("zwSub_journal", "exness"); }
+  if (!validSections.includes(startSection)) startSection = "watch";
+  go(startSection, savedGet("zwGroup_" + startSection, null), savedGet("zwSub_" + startSection, null));
 })();
 
 /* ---------- new version prompt ---------- */
