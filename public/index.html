@@ -2309,7 +2309,7 @@
         <input id="cmdOwnerId" autocomplete="off" spellcheck="false" placeholder="Enable Developer Mode, right-click yourself, Copy User ID" />
       </div>
       <div style="margin-top:10px">
-        <label>Bot token — used only to register the command, never shown back</label>
+        <label>Bot token — registers the command and keeps the bot online, never shown back</label>
         <input id="cmdBotToken" type="password" autocomplete="off" spellcheck="false" placeholder="not set" />
       </div>
       <div style="margin-top:10px">
@@ -6329,6 +6329,12 @@ function paintCommand(d) {
   if (token) token.placeholder = d.token ? "saved " + d.token : "not set";
   const endpoint = document.getElementById("cmdEndpoint");
   if (endpoint) endpoint.value = window.location.origin + "/api/discord/interactions";
+  const msg = document.getElementById("cmdMsg");
+  if (msg && d.gateway && !msg.textContent) {
+    msg.textContent = d.gateway.online
+      ? "Bot online" + (d.gateway.username ? " as " + d.gateway.username : "")
+      : "Bot " + (d.gateway.status || "offline");
+  }
 }
 
 document.getElementById("saveCmd").addEventListener("click", async () => {

@@ -26,6 +26,7 @@ const settings = require("./settings");
 const capitalMod = require("./capital");
 const discord = require("./discord");
 const discordCommandMod = require("./discordcommand");
+const discordGateway = require("./discordgateway");
 const candlesMod = require("./candles");
 const autozones = require("./autozones");
 const signalsMod = require("./signals");
@@ -406,7 +407,7 @@ function fullInfo() {
   return {
     ...market.providerInfo(),
     candleFeed: candlesMod.candleProviderInfo(),
-    discord: discord.status(),
+    discord: { ...discord.status(), bot: discordGateway.status() },
     autoZones: settings.getAutoZones(),
     signalAlerts: settings.getSignalAlerts(),
     ivbAlerts: settings.getIvbAlerts(),
@@ -4405,12 +4406,18 @@ app.get("/api/delivery", (_req, res) => res.json({ ok: true, deliveries: discord
 /* ---- the /ask slash command ---- */
 
 app.get("/api/discord/command", (_req, res) =>
-  res.json({ ok: true, ...settings.getDiscordCommandStatus(), endpoint: "/api/discord/interactions" })
+  res.json({
+    ok: true,
+    ...settings.getDiscordCommandStatus(),
+    gateway: discordGateway.status(),
+    endpoint: "/api/discord/interactions",
+  })
 );
 
 app.post("/api/discord/command", (req, res) => {
   settings.setDiscordCommand(req.body || {});
-  res.json({ ok: true, ...settings.getDiscordCommandStatus() });
+  const gateway = discordGateway.restart();
+  res.json({ ok: true, ...settings.getDiscordCommandStatus(), gateway });
 });
 
 app.post("/api/discord/command/register", async (_req, res) => {
@@ -4673,6 +4680,15 @@ async function start() {
     console.log(`Auto zones: ${info.autoZones ? "on" : "off"} | signals: on`);
     console.log(`Discord: ${info.discord.configured ? "on " + info.discord.hint : "not configured"}`);
     console.log(`Watching every ${Math.round(WATCH_INTERVAL_MS / 1000)}s`);
+
+    // Open the bot's Gateway presence so Discord shows ZoneWatch as online.
+    // Slash commands still arrive through /api/discord/interactions.
+    try {
+      const gateway = discordGateway.start();
+      console.log(`Discord bot: ${gateway.status}`);
+    } catch (err) {
+      console.error(`Discord bot gateway failed to start: ${err.message}`);
+    }
 
     getSnapshot({ maxAgeMs: 0 }).catch((err) => console.error("First watch failed:", err.message));
     setInterval(() => {
