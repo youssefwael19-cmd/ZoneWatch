@@ -272,7 +272,7 @@ its own box, and news has its own section with a save and test button:
 | Channel | Carries |
 | --- | --- |
 | Alerts | price entering or approaching a zone, broken zones, daily-loss guard, feed watchdog, heartbeat and health warnings |
-| Signals | signal entries, approach warnings, IVB breakouts |
+| Signals | tradable signal entries and IVB breakouts |
 | Results | every **win**, **loss** and expiry, with the pips and the money |
 | News | economic-calendar warnings, session and market open/close |
 | Daily recap | the 21:00 UTC daily recap and the daily gate digest |

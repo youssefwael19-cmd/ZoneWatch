@@ -2555,7 +2555,7 @@
       <h3 style="margin:24px 0 6px;font-size:13px">Other channels (optional)</h3>
       <div class="hint" style="margin-bottom:10px">Leave a box empty and that kind of alert uses the default webhook above.</div>
       <div>
-        <label>Signals — entries, approach warnings, IVB breakouts</label>
+        <label>Signals — signal entries and IVB breakouts</label>
         <input id="chSignals" type="password" placeholder="uses default" autocomplete="off" spellcheck="false" />
       </div>
       <div style="margin-top:10px">
@@ -2636,10 +2636,6 @@
       <label class="row" style="margin-top:10px;text-transform:none;letter-spacing:0;font-size:13px">
         <input type="checkbox" id="signalBox" style="width:auto;margin-right:8px" checked />
         Post buy/sell signals to Discord
-      </label>
-      <label class="row" style="margin-top:10px;text-transform:none;letter-spacing:0;font-size:13px">
-        <input type="checkbox" id="approachBox" style="width:auto;margin-right:8px" checked />
-        Early heads-up before price reaches a zone (so you have time to react)
       </label>
       <label class="row" style="margin-top:10px;text-transform:none;letter-spacing:0;font-size:13px">
         <input type="checkbox" id="ivbBox" style="width:auto;margin-right:8px" checked />
@@ -6664,8 +6660,6 @@ function paintProvider(p) {
   if (sb) sb.checked = p.signalAlerts !== false;
   const ssb = document.getElementById("sessionBox");
   if (ssb) ssb.checked = p.sessionAlerts !== false;
-  const ab = document.getElementById("approachBox");
-  if (ab) ab.checked = p.approachAlerts !== false;
   const ib = document.getElementById("ivbBox");
   if (ib) ib.checked = p.ivbAlerts !== false;
   const bg = document.getElementById("brainGateBox");
@@ -7304,10 +7298,6 @@ document.getElementById("saveMarkets").addEventListener("click", async () => {
   } catch (err) {
     msg.textContent = "Failed: " + err.message;
   }
-});
-
-document.getElementById("approachBox").addEventListener("change", (e) => {
-  saveDiscord({ approachAlerts: e.target.checked }, document.getElementById("pollHint"), e.target.checked ? "Early heads-ups on." : "Early heads-ups off.");
 });
 
 document.getElementById("ivbBox").addEventListener("change", (e) => {

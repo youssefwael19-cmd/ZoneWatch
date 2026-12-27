@@ -8,7 +8,7 @@
  *
  * You can set one default webhook and optionally override it per purpose:
  *   alerts  - zone alerts, broken zones, guard/feed/heartbeat warnings
- *   signals - signal entries, approach warnings, IVB breakouts
+ *   signals - tradable signal entries and IVB breakouts
  *   results - wins, losses and expiries
  *   news    - economic calendar warnings and session open/close (falls back
  *             to the default webhook; save a dedicated one to separate it)
@@ -425,57 +425,6 @@ async function sendSignal(signal) {
   );
 }
 
-async function sendSignalApproach(warning) {
-  const isBuy = warning.side === "BUY";
-  return post(
-    {
-      username: "Zone Watch",
-      embeds: [
-        {
-          title: `⏳ Approaching a ${isBuy ? "BUY" : "SELL"} setup · ${warning.symbol}`,
-          description:
-            `Price is **${warning.distance}** away from the ${warning.zone.type} zone ` +
-            `**${warning.zone.low}–${warning.zone.high}** (warning band ${warning.band}).\n` +
-            `If it reaches the zone, a ${warning.side} signal may follow. Get to the chart now.`,
-          color: isBuy ? COLORS.info : COLORS.inside,
-          fields: [
-            { name: "Instrument", value: warning.symbol, inline: true },
-            { name: "Likely side", value: warning.side, inline: true },
-            {
-              name: "Distance",
-              value: `${warning.distance} · ${pips.pipsLabel(warning.symbol, pips.pipsOf(warning.symbol, warning.distance))}`,
-              inline: true,
-            },
-            { name: "Price", value: String(warning.price), inline: true },
-            { name: "Zone", value: `${warning.zone.low}–${warning.zone.high}`, inline: true },
-            { name: "Source", value: warning.zone.source === "auto" ? "Auto zone" : "Your zone", inline: true },
-            ...linkedField(warning.linked),
-          ],
-          footer: { text: "Early warning, not a signal · Zone Watch" },
-          ...(warning.sizing
-            ? { fields: [
-                { name: "Instrument", value: warning.symbol, inline: true },
-                { name: "Likely side", value: warning.side, inline: true },
-                {
-                  name: "Distance",
-                  value: `${warning.distance} · ${pips.pipsLabel(warning.symbol, pips.pipsOf(warning.symbol, warning.distance))}`,
-                  inline: true,
-                },
-                { name: "Price", value: String(warning.price), inline: true },
-                { name: "Zone", value: `${warning.zone.low}–${warning.zone.high}`, inline: true },
-                { name: "Source", value: warning.zone.source === "auto" ? "Auto zone" : "Your zone", inline: true },
-                ...linkedField(warning.linked),
-                { name: "Size if it fires", value: `${warning.sizing.lots} lots`, inline: true },
-              ] }
-            : {}),
-          timestamp: warning.at || new Date().toISOString(),
-        },
-      ],
-    },
-    "signals"
-  );
-}
-
 async function sendZoneBroken(info) {
   return post(
     {
@@ -871,10 +820,10 @@ async function sendHolidayNotice(notice) {
       `Trading resumes when the market reopens. A notice will arrive when it closes and another when trading is back.`,
     closed:
       `**${notice.market}** is closed today, ${notice.dateLabel}, for **${notice.name}**.\n\n` +
-      `Setup, approach and feed warnings for this market are paused until trading is back.`,
+      `Setup and feed warnings for this market are paused until trading is back.`,
     reopen:
       `**${notice.market}** is trading again after **${notice.name}**.\n\n` +
-      `Setup and approach alerts can resume while the market is open.`,
+      `Setup alerts can resume while the market is open.`,
   };
   return post(
     {
@@ -1148,7 +1097,6 @@ module.exports = {
   linkedField,
   getDeliveries,
   testAllChannels,
-  sendSignalApproach,
   sendZoneBroken,
   sendIvb,
   sendDailyGuard,

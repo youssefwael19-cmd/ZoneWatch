@@ -30,7 +30,7 @@ function sample(side, symbol, entry, stop, target) {
     zone: { low: entry, high: entry, type: side === "BUY" ? "support" : "resistance" },
     riskReward: "1:2",
     reasons: [
-      "Delivery check: BUY and SELL setups reach this channel, not just approach warnings.",
+      "Delivery check: BUY and SELL setups reach this channel as tradable signal entries.",
       "Sent by hand — no trade was taken and nothing was journaled.",
     ],
     at: new Date().toISOString(),

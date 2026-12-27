@@ -1006,8 +1006,8 @@ async function buildSnapshot() {
     return Boolean((edgePauses.get(symbol) || {}).paused);
   };
   // Alert-only gates. Trading keeps its own rules; these only stop a Discord
-  // setup/approach alert for a market that is closed, on holiday, or paused by
-  // the lab "no edge" verdict.
+  // alert for a market that is closed, on holiday, or paused by the lab
+  // "no edge" verdict.
   const labPausedForAlerts = (symbol) => Boolean((edgePauses.get(symbol) || {}).paused);
   const alertMarketClosed = (symbol, at = new Date()) => {
     const st = marketCalendar.status(symbol, at);
@@ -1931,21 +1931,9 @@ async function buildSnapshot() {
       }
     }
 
-    if (alertsReady && settings.getApproachAlerts()) {
-      for (const warning of approachWarnings.slice(0, 2)) {
-        if (hoursBlocked(warning.symbol)) continue;
-        if (edgePaused(warning.symbol)) continue;
-        if (labPausedForAlerts(warning.symbol)) continue;
-        if (alertMarketClosed(warning.symbol)) continue;
-        if ((await brainVerdict(warning.symbol, "approach", warning.side)).blocked) continue;
-        try {
-          await discord.sendSignalApproach({ ...warning, linked: linkedMarketsFor(warning.symbol) });
-          lastApproachAt.set(warning.key, Date.now());
-        } catch (err) {
-          discordErrors.push(err.message);
-        }
-      }
-    }
+    // Approach warnings stay inside the app only. Nothing that says price is
+    // approaching a setup is posted to Discord: the signals channel carries
+    // real tradable signal entries only.
 
     if (alertsReady && settings.getIvbAlerts()) {
       for (const [symbol, result] of Object.entries(ivbState)) {
