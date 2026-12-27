@@ -2775,7 +2775,13 @@ function publicExecConfig(config) {
     tv: { ...(config.tv || {}), secret: "" },
     ea: { ...(config.ea || {}), token: "" },
     // Broker credentials are the account. They go in, they never come back out.
-    direct: { ...(config.direct || {}), token: "", clientSecret: "", refreshToken: "" },
+    direct: {
+      ...(config.direct || {}),
+      token: "",
+      clientSecret: "",
+      refreshToken: "",
+      brokerPassword: "",
+    },
   };
 }
 
@@ -2848,6 +2854,7 @@ app.get("/api/exec", (_req, res) => {
     bridgeHint: settings.getExecHint(),
     tvHint: settings.getTvHint(),
     directHint: settings.getDirectHint(),
+    brokerHint: settings.getBrokerHint(),
     config: publicExecConfig(settings.getExecConfig()),
   });
 });

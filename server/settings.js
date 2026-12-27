@@ -736,7 +736,17 @@ const EXEC_DEFAULTS = {
   // A broker's own REST API, for accounts with no terminal to run: the app
   // places the order from the cloud and the broker holds the stop. Off until
   // an account id and token are filled in.
-  direct: { provider: "oanda", environment: "practice", accountId: "", token: "" },
+  direct: {
+    provider: "oanda",
+    environment: "practice",
+    accountId: "",
+    token: "",
+    // TickerAll auto-reconnect: the Exness demo broker login, used only to
+    // re-arm a cooled TickerAll session. The password is a secret like token.
+    brokerServer: "Exness-MT5Trial16",
+    brokerAccount: "",
+    brokerPassword: "",
+  },
   requireGate: true,
   // The two ways a refused signal can still trade, and how small it must be.
   // Exploration exists so an unproven market produces outcomes at all; live
@@ -1074,6 +1084,19 @@ function setExecConfig(patch = {}) {
     if (typeof patch.direct.token === "string" && patch.direct.token.trim()) {
       direct.token = patch.direct.token.trim().slice(0, 400);
     }
+    // TickerAll auto-reconnect credentials. The password is stored like the
+    // token and is never returned by an API response.
+    if (typeof patch.direct.brokerServer === "string") {
+      direct.brokerServer =
+        patch.direct.brokerServer.trim().slice(0, 400) || EXEC_DEFAULTS.direct.brokerServer;
+    }
+    if (typeof patch.direct.brokerAccount === "string") {
+      direct.brokerAccount = patch.direct.brokerAccount.trim().slice(0, 400);
+    }
+    if (typeof patch.direct.brokerPassword === "string" && patch.direct.brokerPassword.trim()) {
+      direct.brokerPassword = patch.direct.brokerPassword.trim().slice(0, 400);
+    }
+    if (patch.direct.clearBrokerPassword) direct.brokerPassword = "";
     // cTrader credentials: the OAuth application and its refresh token.
     for (const field of ["clientId", "clientSecret", "refreshToken"]) {
       if (typeof patch.direct[field] === "string" && patch.direct[field].trim()) {
@@ -1149,6 +1172,14 @@ function getDirectHint() {
   return `••••${token.slice(-4)}`;
 }
 
+/** Masked TickerAll broker password, shown only as a saved/not-saved signal. */
+function getBrokerHint() {
+  const direct = getExecConfig().direct || {};
+  const password = direct.brokerPassword || "";
+  if (!password) return "";
+  return `••••${password.slice(-4)}`;
+}
+
 function getEaHint() {
   const token = ((getExecConfig().ea || {}).token || "") + "";
   if (!token) return "";
@@ -1177,6 +1208,7 @@ module.exports = {
   getEaHint,
   getTvHint,
   getDirectHint,
+  getBrokerHint,
   setBrainGate,
   getWebSearchKey,
   setWebSearchKey,

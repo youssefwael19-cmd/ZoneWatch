@@ -2047,6 +2047,19 @@
         account id comes back filled in by itself.
       </div>
 
+      <div id="taRearmBlock" style="margin-top:12px;padding:12px;border:1px solid rgba(232,180,92,.28);border-radius:12px;background:rgba(232,180,92,.05)">
+        <h3 style="margin:0 0 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#f6d38d">TickerAll auto-reconnect</h3>
+        <div class="fields">
+          <div><label>Server</label><input id="dirBrokerServer" placeholder="Exness-MT5Trial16" autocomplete="off" /></div>
+          <div><label>Account number</label><input id="dirBrokerAccount" placeholder="473237183" autocomplete="off" inputmode="numeric" /></div>
+          <div><label>Exness demo password</label><input id="dirBrokerPassword" type="password" placeholder="unchanged" autocomplete="off" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+          <button id="exTaSave" class="quiet">Save TickerAll</button>
+          <span id="taStatus" class="hint" style="align-self:center;margin-top:0">password not saved — the app cannot reconnect by itself</span>
+        </div>
+      </div>
+
       <div class="fields" style="margin-top:12px">
         <div><label>TradingView alerts</label><label style="display:flex;gap:8px;align-items:center;height:34px">
           <input id="tvOn" type="checkbox" style="width:auto" /> <span class="hint">accept orders from alerts</span>
@@ -3036,6 +3049,22 @@ document.addEventListener("click", async (event) => {
         say("saved");
         loadExec();
       } else say(d.error || "could not save", true);
+    }
+    if (id === "exTaSave") {
+      const payload = {
+        direct: {
+          brokerServer: document.getElementById("dirBrokerServer").value.trim(),
+          brokerAccount: document.getElementById("dirBrokerAccount").value.trim(),
+        },
+      };
+      const password = document.getElementById("dirBrokerPassword").value.trim();
+      if (password) payload.direct.brokerPassword = password;
+      const d = await api("/api/exec/config", { method: "POST", body: JSON.stringify(payload) });
+      if (d.ok) {
+        document.getElementById("dirBrokerPassword").value = "";
+        say("TickerAll saved");
+        loadExec();
+      } else say(d.error || "could not save TickerAll", true);
     }
     if (id === "exConnect") {
       const clientId = document.getElementById("dirClientId").value.trim();
@@ -4479,6 +4508,24 @@ async function loadExec() {
     document.getElementById("dirClientId").value = dirCfg.clientId || "";
     document.getElementById("dirClientSecret").placeholder = d.directHint ? `saved ${d.directHint}` : "not set";
     document.getElementById("dirRefresh").placeholder = d.directHint ? `saved ${d.directHint}` : "not set";
+    const brokerServerEl = document.getElementById("dirBrokerServer");
+    if (brokerServerEl && document.activeElement !== brokerServerEl) {
+      brokerServerEl.value = dirCfg.brokerServer || "Exness-MT5Trial16";
+    }
+    const brokerAccountEl = document.getElementById("dirBrokerAccount");
+    if (brokerAccountEl && document.activeElement !== brokerAccountEl) {
+      brokerAccountEl.value = dirCfg.brokerAccount || "";
+    }
+    const brokerPasswordEl = document.getElementById("dirBrokerPassword");
+    if (brokerPasswordEl) {
+      brokerPasswordEl.placeholder = d.brokerHint ? "unchanged" : "not set";
+    }
+    const taStatus = document.getElementById("taStatus");
+    if (taStatus) {
+      taStatus.textContent = d.brokerHint
+        ? "password saved — the app reconnects by itself when the link cools"
+        : "password not saved — the app cannot reconnect by itself";
+    }
     const tvUrl = document.getElementById("tvUrl");
     if (tvUrl) tvUrl.textContent = `${location.origin}/api/tv/webhook?token=<your secret>`;
     const ctraderRedirect = document.getElementById("ctraderRedirect");
@@ -9047,6 +9094,7 @@ async function loadOrderflow(market) {
   const bridgeFields = $id("exUrl").closest(".fields");
   const directFields = $id("dirProvider").closest(".fields");
   const directHint = directFields.nextElementSibling;
+  const taRearmBlock = $id("taRearmBlock");
   const tvFields = $id("tvOn").closest(".fields");
   const tvHint = tvFields.nextElementSibling;
   const actionRow = $id("exSave").parentElement;
@@ -9083,6 +9131,7 @@ async function loadOrderflow(market) {
   const autoBridge = panel("Bridge (MetaTrader 5)", [bridgeFields]);
   const autoDirect = panel("Direct broker", [
     fieldsBox([dirDivs.dirProvider, dirDivs.dirEnv, dirDivs.dirAccount, dirDivs.dirToken]),
+    taRearmBlock,
   ]);
   const autoCTrader = panel("cTrader sign-in", [
     fieldsBox([dirDivs.dirClientId, dirDivs.dirClientSecret, dirDivs.dirRefresh]),

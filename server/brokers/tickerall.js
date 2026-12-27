@@ -14,7 +14,8 @@
  * Safety properties, on purpose:
  *   - demo only: every write first reads the account list and refuses unless
  *     isDemo is true, readOnly is false and the account is hot and connected.
- *     No password is ever stored or requested; the adapter never reconnects.
+ *     When the owner has saved the Exness demo broker login, a cooled session
+ *     is re-armed once with POST /v1/sessions and the call is retried once.
  *   - never rounds a size up: a lot below the account's minimum or off its lot
  *     grid is refused instead of multiplied into more risk.
  *   - stop loss and take profit travel with every market order, so the broker
@@ -28,6 +29,9 @@
  *   direct.token      = TickerAll API key, or TICKERALL_API_KEY in the environment
  *   direct.accountId  = TickerAll account id, or TICKERALL_ACCOUNT_ID
  *   direct.baseUrl    = optional, default https://api.tickerall.com
+ *   direct.brokerServer    = Exness demo server, or TICKERALL_BROKER_SERVER
+ *   direct.brokerAccount   = Exness demo login number, or TICKERALL_BROKER_ACCOUNT
+ *   direct.brokerPassword  = Exness demo password (secret), or TICKERALL_BROKER_PASSWORD
  */
 
 const crypto = require("crypto");
@@ -75,7 +79,12 @@ function configuredFor(config) {
   const accountId = String(direct.accountId || process.env.TICKERALL_ACCOUNT_ID || "").trim();
   const base = String(direct.baseUrl || process.env.TICKERALL_BASE_URL || DEFAULT_BASE).replace(/\/+$/, "");
   const environment = direct.environment === "live" ? "live" : "practice";
-  return { apiKey, accountId, base, environment };
+  const brokerServer =
+    String(direct.brokerServer || process.env.TICKERALL_BROKER_SERVER || "Exness-MT5Trial16").trim() ||
+    "Exness-MT5Trial16";
+  const brokerAccount = String(direct.brokerAccount || process.env.TICKERALL_BROKER_ACCOUNT || "").trim();
+  const brokerPassword = String(direct.brokerPassword || process.env.TICKERALL_BROKER_PASSWORD || "").trim();
+  return { apiKey, accountId, base, environment, brokerServer, brokerAccount, brokerPassword };
 }
 
 function configured(config) {
@@ -103,6 +112,15 @@ function feedConfig() {
     ).trim(),
     base: String((saved && direct.baseUrl) || process.env.TICKERALL_BASE_URL || DEFAULT_BASE).replace(/\/+$/, ""),
     environment: "practice",
+    brokerServer:
+      String((saved && direct.brokerServer) || process.env.TICKERALL_BROKER_SERVER || "Exness-MT5Trial16").trim() ||
+      "Exness-MT5Trial16",
+    brokerAccount: String(
+      (saved && direct.brokerAccount) || process.env.TICKERALL_BROKER_ACCOUNT || ""
+    ).trim(),
+    brokerPassword: String(
+      (saved && direct.brokerPassword) || process.env.TICKERALL_BROKER_PASSWORD || ""
+    ).trim(),
   };
 }
 
@@ -170,18 +188,154 @@ async function request(cfg, path, { method = "GET", body, headers, timeout = 150
 
 /* ----------------------------------------------------------- connection -- */
 
-/* GET /v1/accounts is the only place that reports whether the account is hot
- * and connected. The adapter reads it and reports the state; it never calls
- * POST /v1/sessions and never stores or asks for the broker password. */
+/* GET /v1/accounts reports whether the account is hot and connected. A cooled
+ * session is re-armed with POST /v1/sessions when the saved broker login is
+ * present; the password is never returned to the browser or logged. */
 const connection = { accountId: null, state: null, checkedAt: 0 };
 const CONNECTION_FRESH_MS = 15 * 1000;
+const REARM_THROTTLE_MS = 60 * 1000;
+const rearmState = { lastAt: 0, pending: null };
 
-async function refreshConnection(cfg, { force = false } = {}) {
+function canRearm(cfg) {
+  return Boolean(cfg && cfg.brokerPassword && cfg.brokerServer && cfg.brokerAccount);
+}
+
+function isNotHotResult(res) {
+  if (!res || res.ok) return false;
+  if (String(res.code || "") === "BROKER_ACCOUNT_NOT_HOT") return true;
+  return res.status === 409 && /BROKER_ACCOUNT_NOT_HOT/i.test(String(res.error || ""));
+}
+
+function stateIsCold(state) {
+  if (!state) return false;
+  if (!state.error) return state.found === true && (!state.hot || !state.connected);
+  return /BROKER_ACCOUNT_NOT_HOT|not hot|not connected/i.test(String(state.error));
+}
+
+async function postSession(cfg) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const res = await fetchImpl(`${cfg.base}/v1/sessions`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${cfg.apiKey}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        broker: "mt5",
+        server: cfg.brokerServer,
+        account: Number(cfg.brokerAccount),
+        password: cfg.brokerPassword,
+      }),
+      signal: controller.signal,
+    });
+    const data = await res.json().catch(() => ({}));
+    const code = (data && typeof data.error === "string" && data.error) || data.code || null;
+    const message =
+      (data && (data.message || (typeof data.error === "string" ? data.error : null))) ||
+      `TickerAll answered HTTP ${res.status}`;
+    return { ok: res.ok, status: res.status, code, error: String(message).slice(0, 300) };
+  } catch (err) {
+    const reason = err.name === "AbortError" ? "TickerAll did not answer in time" : err.message;
+    return { ok: false, status: 0, code: null, error: `TickerAll unreachable: ${reason}` };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Re-arm a cooled TickerAll session from the saved Exness demo broker login.
+ * One attempt per minute at most; a refused password fails fast, no retry loop.
+ */
+async function rearm(cfg) {
+  if (!canRearm(cfg)) {
+    return {
+      ok: false,
+      error: "TickerAll auto-reconnect needs the broker server, account number and Exness demo password",
+    };
+  }
+  if (rearmState.pending) return rearmState.pending;
+  const now = Date.now();
+  if (rearmState.lastAt && now - rearmState.lastAt < REARM_THROTTLE_MS) {
+    return { ok: false, throttled: true, error: "TickerAll re-arm was already tried less than a minute ago" };
+  }
+  rearmState.lastAt = now;
+  rearmState.pending = (async () => {
+    let result;
+    try {
+      const res = await postSession(cfg);
+      if (!res.ok) {
+        if (res.status === 401 || res.code === "BROKER_AUTH_FAILED") {
+          result = {
+            ok: false,
+            status: 401,
+            code: "BROKER_AUTH_FAILED",
+            error: "TickerAll could not reconnect: the Exness demo password was refused",
+          };
+        } else {
+          result = {
+            ok: false,
+            status: res.status || undefined,
+            code: res.code || undefined,
+            error: `TickerAll could not reconnect: ${res.error}`,
+          };
+        }
+      } else {
+        // The session was re-armed. Drop the cached cold state and read it again.
+        connection.accountId = null;
+        connection.state = null;
+        connection.checkedAt = 0;
+        const state = await refreshConnection(cfg, { force: true, skipRearm: true });
+        result = { ok: true, connection: state };
+      }
+    } catch (cause) {
+      result = {
+        ok: false,
+        error: `TickerAll could not reconnect: ${(cause && cause.message) || "network error"}`,
+      };
+    }
+    console.log(
+      `[tickerall] re-arm for broker account ${cfg.brokerAccount} on ${cfg.brokerServer}: ${
+        result.ok ? "ok" : result.error
+      }`
+    );
+    return result;
+  })();
+  try {
+    return await rearmState.pending;
+  } finally {
+    rearmState.pending = null;
+  }
+}
+
+/** Run one call; on 409 BROKER_ACCOUNT_NOT_HOT re-arm once, then retry once. */
+async function withRearm(cfg, call) {
+  const first = await call();
+  if (!isNotHotResult(first) || !canRearm(cfg)) return first;
+  const re = await rearm(cfg);
+  if (!re.ok) {
+    if (re.throttled) return first;
+    return {
+      ...first,
+      ok: false,
+      error: re.error,
+      code: re.code || first.code || "REARM_FAILED",
+      status: re.status || first.status,
+    };
+  }
+  return call();
+}
+
+async function refreshConnection(cfg, { force = false, skipRearm = false } = {}) {
   const now = Date.now();
   if (!force && connection.accountId === cfg.accountId && connection.state && now - connection.checkedAt < CONNECTION_FRESH_MS) {
     return connection.state;
   }
-  const res = await request(cfg, "/v1/accounts");
+  const res = skipRearm
+    ? await request(cfg, "/v1/accounts")
+    : await withRearm(cfg, () => request(cfg, "/v1/accounts"));
   if (!res.ok) {
     const state = {
       found: false,
@@ -258,7 +412,7 @@ function connectionSummary() {
 /* ---------------------------------------------------------------- demo -- */
 
 /** Refuse every write unless TickerAll says the account is a demo, readable
- *  and hot. Never attempts a reconnect: that is a human decision. */
+ *  and hot. A cold account is re-armed once when the saved broker login is set. */
 async function demoCheck(cfg) {
   if (DEMO_ONLY && cfg.environment === "live") {
     return { ok: false, error: "refusing to trade: the TickerAll adapter is demo-only and the saved environment is live" };
@@ -266,7 +420,15 @@ async function demoCheck(cfg) {
   if (!cfg.apiKey || !cfg.accountId) {
     return { ok: false, error: "no TickerAll API key or account id configured" };
   }
-  const state = await refreshConnection(cfg, { force: true });
+  let state = await refreshConnection(cfg, { force: true });
+  if (stateIsCold(state) && canRearm(cfg)) {
+    const re = await rearm(cfg);
+    if (!re.ok) {
+      if (!re.throttled) return { ok: false, error: re.error };
+    } else {
+      state = await refreshConnection(cfg);
+    }
+  }
   if (state.error) {
     return { ok: false, error: `could not confirm the TickerAll account: ${state.error}` };
   }
@@ -293,7 +455,9 @@ const SPECS_FRESH_MS = 10 * 60 * 1000;
 async function symbolSpecs(cfg) {
   const cached = specsCache.get(cfg.accountId);
   if (cached && Date.now() - cached.at < SPECS_FRESH_MS) return cached.rows;
-  const res = await request(cfg, `/v1/accounts/${encodeURIComponent(cfg.accountId)}/symbol-specs`);
+  const res = await withRearm(cfg, () =>
+    request(cfg, `/v1/accounts/${encodeURIComponent(cfg.accountId)}/symbol-specs`)
+  );
   if (!res.ok) return null;
   const rows = (res.data && res.data.specs) || [];
   specsCache.set(cfg.accountId, { at: Date.now(), rows });
@@ -331,7 +495,9 @@ function mapPosition(row) {
 }
 
 async function openTradesFor(cfg) {
-  const res = await request(cfg, `/v1/accounts/${encodeURIComponent(cfg.accountId)}/positions`);
+  const res = await withRearm(cfg, () =>
+    request(cfg, `/v1/accounts/${encodeURIComponent(cfg.accountId)}/positions`)
+  );
   if (!res.ok) return res;
   const data = res.data || {};
   const rows = data.positions || [];
@@ -344,7 +510,9 @@ async function openTrades(config) {
 
 async function orders(config) {
   const cfg = configuredFor(config);
-  const res = await request(cfg, `/v1/accounts/${encodeURIComponent(cfg.accountId)}/orders`);
+  const res = await withRearm(cfg, () =>
+    request(cfg, `/v1/accounts/${encodeURIComponent(cfg.accountId)}/orders`)
+  );
   if (!res.ok) return res;
   const data = res.data || {};
   return { ok: true, orders: data.orders || [], dropped: [] };
@@ -357,7 +525,7 @@ async function account(config) {
   }
   const [connectionRes, detailRes] = await Promise.all([
     refreshConnection(cfg, { force: true }),
-    request(cfg, `/v1/accounts/${encodeURIComponent(cfg.accountId)}`),
+    withRearm(cfg, () => request(cfg, `/v1/accounts/${encodeURIComponent(cfg.accountId)}`)),
   ]);
   if (!detailRes.ok) return detailRes;
   const d = detailRes.data || {};
@@ -394,7 +562,7 @@ async function ticksFor(cfg, symbols) {
   const path =
     `/v1/accounts/${encodeURIComponent(cfg.accountId)}/quotes` +
     `?symbols=${encodeURIComponent(names.join(","))}`;
-  const res = await request(cfg, path);
+  const res = await withRearm(cfg, () => request(cfg, path));
   if (!res.ok) return res;
   const data = res.data || {};
   const ticks = {};
@@ -491,7 +659,11 @@ async function feedQuote(symbol) {
   if (!feed.pending) {
     feed.pending = (async () => {
       try {
-        const conn = await refreshConnection(cfg);
+        let conn = await refreshConnection(cfg);
+        if (stateIsCold(conn) && canRearm(cfg)) {
+          const re = await rearm(cfg);
+          if (re.ok) conn = await refreshConnection(cfg);
+        }
         if (conn && (conn.error || !conn.hot || !conn.connected)) {
           feed.fetchedAt = Date.now();
           feed.cache = {};
@@ -583,11 +755,13 @@ async function waitGone(cfg, ticket, timeoutMs = 3000) {
 async function writeRequest(cfg, path, { method, body, verify }) {
   let last;
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const res = await request(cfg, path, {
-      method,
-      body,
-      headers: { "Idempotency-Key": crypto.randomUUID() },
-    });
+    const res = await withRearm(cfg, () =>
+      request(cfg, path, {
+        method,
+        body,
+        headers: { "Idempotency-Key": crypto.randomUUID() },
+      })
+    );
     if (res.ok) return res;
     last = res;
     const unknown =
@@ -900,6 +1074,7 @@ module.exports = {
   closeAll,
   test,
   connectionSummary,
+  rearm,
   // The executor's direct-mode size check asks this; TickerAll sizes in lots
   // and validates against the account's own symbol specs.
   unitsPerLot: () => null,
@@ -915,5 +1090,7 @@ module.exports = {
     connection.accountId = null;
     connection.state = null;
     connection.checkedAt = 0;
+    rearmState.lastAt = 0;
+    rearmState.pending = null;
   },
 };
