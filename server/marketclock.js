@@ -17,13 +17,16 @@
  */
 
 const sessions = require("./sessions");
+const marketCalendar = require("./marketCalendar");
 
 const MAX_STALE_MINUTES = 25;
 
 function weeklyOpen(now = new Date(), symbol = null) {
   try {
-    // Bitcoin trades through the weekend, so its clock is not the FX week.
-    return sessions.weeklyOpenFor(symbol, now);
+    // Per-symbol Exness hours for the three app markets; unknown symbols keep
+    // the old FX week.
+    if (symbol) return marketCalendar.isOpen(symbol, now);
+    return sessions.marketState(now);
   } catch {
     return true;
   }

@@ -216,4 +216,29 @@ function buildSignal({ evaluation, rule, price, spread, decimals = 2, at = Date.
   };
 }
 
-module.exports = { DAY_MS, atrSeries, smaSeries, completedBars, evaluate, momentumFlipped, buildSignal };
+/** One fired daily bar is identified by its symbol and signal bar time. */
+function barKey(symbol, signalBarAt) {
+  return `${symbol}|${signalBarAt}`;
+}
+
+/** Already seen in memory/state, or already booked as an order? */
+function isDuplicateBar({ symbol, signalBarAt, seen, open = [], closed = [] }) {
+  if (seen && typeof seen.has === "function" && seen.has(barKey(symbol, signalBarAt))) {
+    return true;
+  }
+  return [...(open || []), ...(closed || [])].some(
+    (o) => o && o.symbol === symbol && o.signalBarAt === signalBarAt
+  );
+}
+
+module.exports = {
+  DAY_MS,
+  atrSeries,
+  smaSeries,
+  completedBars,
+  evaluate,
+  momentumFlipped,
+  buildSignal,
+  barKey,
+  isDuplicateBar,
+};

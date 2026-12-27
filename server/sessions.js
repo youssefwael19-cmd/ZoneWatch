@@ -384,6 +384,7 @@ function weeklyOpenFor(symbol, now = new Date()) {
 
 module.exports = {
   ALWAYS_OPEN,
+  isUSADst,
   weeklyOpenFor,
   easterSunday,
   usEquityHoliday,

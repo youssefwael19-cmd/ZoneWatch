@@ -39,6 +39,7 @@ const exposureMod = require("./exposure");
 const costsMod = require("./costs");
 const spreadstats = require("./spreadstats");
 const dailyRuleMod = require("./dailyrule");
+const marketCalendar = require("./marketCalendar");
 const market = require("./market");
 const brokers = require("./brokers");
 const stopsMod = require("./stops");
@@ -255,6 +256,13 @@ function refusal(signal, state, priceBySymbol) {
   if (state.killedAt) return `kill switch is on${state.killReason ? `: ${state.killReason}` : ""}`;
   if (!signal || !signal.symbol) return "no signal";
   if (!["BUY", "SELL"].includes(signal.side)) return "signal has no direction";
+
+  // The broker's own Exness hours for this symbol. A closed market refuses the
+  // order here; the daily-rule bar is kept for a retry at the next open.
+  const calendar = marketCalendar.status(signal.symbol, new Date());
+  if (!calendar.open) {
+    return `MARKET_CLOSED — the Exness market is closed (${calendar.reason || "closed"})`;
+  }
 
   const entry = Number(signal.entry ?? signal.price);
   const stop = Number(signal.stop);

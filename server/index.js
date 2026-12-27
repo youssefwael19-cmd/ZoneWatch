@@ -33,6 +33,7 @@ const signalsMod = require("./signals");
 const timeframes = require("./timeframes");
 const sessionsMod = require("./sessions");
 const marketCalendar = require("./marketCalendar");
+const marketClosedRetry = require("./marketClosedRetry");
 const newsevents = require("./newsevents");
 const tracker = require("./signaltracker");
 const recapMod = require("./recap");
@@ -490,8 +491,10 @@ const autoZoneCache = new Map();
 const lastSignalKey = new Map();
 const lastSignalSentAt = new Map();
 // One entry per market and completed daily signal bar, so a daily rule never
-// re-enters the same bar after a stop-out or a restart.
+// re-enters the same bar after a stop-out or a restart. Persisted in state.json.
 const dailyRuleSeen = new Map();
+// Daily bars whose order was refused MARKET_CLOSED: one retry at the next open.
+const dailyClosedRetries = new Map();
 const lastAutoAlertAt = new Map();
 const sessionStates = new Map();
 const announcedSessions = new Map();
@@ -560,6 +563,12 @@ function restoreState() {
   for (const [k, v] of Object.entries(s.lastApproachAt || {})) lastApproachAt.set(k, v);
   for (const [k, v] of Object.entries(s.lastSignalKey || {})) lastSignalKey.set(k, v);
   for (const [k, v] of Object.entries(s.lastSignalSentAt || {})) lastSignalSentAt.set(k, v);
+  for (const [k, v] of Object.entries(s.dailyRuleSeen || {})) dailyRuleSeen.set(k, Number(v) || 0);
+  for (const [k, v] of Object.entries(s.dailyClosedRetries || {})) {
+    if (v && typeof v === "object" && v.signal && Number.isFinite(v.openAtMs)) {
+      dailyClosedRetries.set(k, v);
+    }
+  }
   for (const [k, v] of Object.entries(s.lastAlertBySymbol || {})) lastAlertAt.set(k, v);
   for (const z of s.hotZones || []) hotZones.add(z);
   for (const z of s.brokenZones || []) brokenZones.add(z);
@@ -584,6 +593,8 @@ function persistState() {
     lastApproachAt: Object.fromEntries(lastApproachAt),
     lastSignalKey: Object.fromEntries(lastSignalKey),
     lastSignalSentAt: Object.fromEntries(lastSignalSentAt),
+    dailyRuleSeen: Object.fromEntries([...dailyRuleSeen.entries()].slice(-200)),
+    dailyClosedRetries: Object.fromEntries([...dailyClosedRetries.entries()].slice(-20)),
     lastAlertBySymbol: Object.fromEntries(lastAlertAt),
     hotZones: [...hotZones].slice(-400),
     brokenZones: [...brokenZones].slice(-400),
@@ -1782,22 +1793,29 @@ async function buildSnapshot() {
   if (execConfig.enabled) {
     try {
       const book = executor.directBook();
+      let dailyRuleFired = false;
       for (const inst of instruments) {
         const rule = liveRuleFor(inst.symbol).daily;
         if (!rule) continue;
         const bars = dailyBySymbol[inst.symbol];
         if (!bars || !bars.length) continue;
-        const evaluation = dailyRuleMod.evaluate({ symbol: inst.symbol, bars, rule, at: Date.now() });
-        if (!evaluation) continue;
+        // Only evaluate when the symbol is actually open for trading on Exness.
+        // A bar that closes while the market is shut waits for the next open.
         const status = marketCalendar.status(inst.symbol, new Date());
         if (!status.open) continue;
+        const evaluation = dailyRuleMod.evaluate({ symbol: inst.symbol, bars, rule, at: Date.now() });
+        if (!evaluation) continue;
         const price = priceBySymbol.get(inst.symbol);
         if (!Number.isFinite(price)) continue;
-        const key = `${inst.symbol}|${evaluation.signalBarAt}`;
+        const key = dailyRuleMod.barKey(inst.symbol, evaluation.signalBarAt);
         if (dailyRuleSeen.has(key)) continue;
-        const already = [...(book.open || []), ...(book.closed || [])].some(
-          (o) => o && o.symbol === inst.symbol && o.signalBarAt === evaluation.signalBarAt
-        );
+        const already = dailyRuleMod.isDuplicateBar({
+          symbol: inst.symbol,
+          signalBarAt: evaluation.signalBarAt,
+          seen: dailyRuleSeen,
+          open: book.open,
+          closed: book.closed,
+        });
         if (already) {
           dailyRuleSeen.set(key, Date.now());
           continue;
@@ -1814,14 +1832,20 @@ async function buildSnapshot() {
         if (!signal) continue;
         signal.profile = profileFor(inst.symbol);
         signal.providerSymbol = quotes.find((q) => q.symbol === inst.symbol)?.providerSymbol;
-        if (dailyRuleSeen.size > 200) dailyRuleSeen.clear();
+        if (dailyRuleSeen.size >= 200) {
+          const oldest = [...dailyRuleSeen.entries()].sort((a, b) => a[1] - b[1]);
+          while (dailyRuleSeen.size >= 200 && oldest.length) dailyRuleSeen.delete(oldest.shift()[0]);
+        }
         dailyRuleSeen.set(key, Date.now());
         signals.push(signal);
         approvedSignals.push({ signal, gate: { blocked: false, condition: null, verdict: null } });
+        dailyRuleFired = true;
         console.log(
           `daily rule: ${signal.symbol} ${signal.side} at next open ${signal.entry} (${rule.id}, bar ${evaluation.signalBarAt})`
         );
       }
+      // Save the fired key before Discord delivery, so a restart cannot resend.
+      if (dailyRuleFired) persistState();
     } catch (err) {
       console.error("daily rule signal:", err.message);
     }
@@ -2275,25 +2299,79 @@ async function buildSnapshot() {
   // Auto-trading. The executor re-checks the brain gate itself, so a signal
   // reaching it by any path still cannot bypass "is there a proven rule now".
   if (settings.getExecConfig().enabled) {
+    // Daily-rule bars refused MARKET_CLOSED get one retry at the next Exness
+    // open. Nothing is posted to Discord here; the bar's signal already went.
+    for (const pending of marketClosedRetry.dueEntries(dailyClosedRetries, Date.now())) {
+      try {
+        const placed = await executor.place(pending.signal, priceBySymbol);
+        if (placed.ok) {
+          console.log(
+            `daily rule: MARKET_CLOSED retry at open ${pending.openAt} placed ${pending.symbol} ${pending.signal.side} ${placed.order.lots} lots (refused ${pending.refusedAt}, retried ${new Date().toISOString()})`
+          );
+        } else {
+          console.log(
+            `daily rule: MARKET_CLOSED retry at open ${pending.openAt} refused ${pending.symbol} at ${new Date().toISOString()}: ${placed.reason} (refused ${pending.refusedAt})`
+          );
+        }
+      } catch (err) {
+        console.error(`daily rule: MARKET_CLOSED retry ${pending.symbol}:`, err.message);
+      }
+    }
     for (const { signal, gate } of approvedSignals) {
       try {
-        const placed = await executor.place(
-          {
-            ...signal,
-            gate: {
-              blocked: false,
-              condition: gate.condition,
-              verdict: (gate.verdict && gate.verdict.champion) || null,
-            },
+        const orderSignal = {
+          ...signal,
+          gate: {
+            blocked: false,
+            condition: gate.condition,
+            verdict: (gate.verdict && gate.verdict.champion) || null,
           },
-          priceBySymbol
-        );
+        };
+        const placed = await executor.place(orderSignal, priceBySymbol);
         if (placed.ok) {
           console.log(
             `executor: ${placed.mode} ${signal.symbol} ${signal.side} ${placed.order.lots} lots (risk ${placed.order.riskPct}%)`
           );
         } else {
           console.log(`executor: skipped ${signal.symbol} — ${placed.reason}`);
+          if (signal.source === "daily-rule" && marketClosedRetry.isMarketClosedRefusal(placed.reason)) {
+            const nowMs = Date.now();
+            const nowDate = new Date(nowMs);
+            const st = marketCalendar.status(signal.symbol, nowDate);
+            let nextOpenMs = null;
+            let openedAtMs = null;
+            if (st.open) {
+              const opened = marketCalendar.sessionOpenedAt(signal.symbol, nowDate);
+              if (opened != null && nowMs - opened <= marketClosedRetry.RETRY_WINDOW_MS) {
+                nextOpenMs = nowMs;
+                openedAtMs = opened;
+              } else {
+                const next = marketCalendar.nextOpen(signal.symbol, nowDate);
+                nextOpenMs = next ? next.getTime() : null;
+              }
+            } else {
+              const next = marketCalendar.nextOpen(signal.symbol, nowDate);
+              nextOpenMs = next ? next.getTime() : null;
+            }
+            const pending = marketClosedRetry.planRetry({
+              symbol: signal.symbol,
+              signal: orderSignal,
+              refusedAtMs: nowMs,
+              nextOpenMs,
+              openedAtMs,
+            });
+            if (pending && !dailyClosedRetries.has(pending.key)) {
+              dailyClosedRetries.set(pending.key, pending);
+              persistState();
+              console.log(
+                `daily rule: ${signal.symbol} order refused MARKET_CLOSED at ${nowDate.toISOString()}; retry once at open ${pending.openAt}`
+              );
+            } else if (!pending) {
+              console.log(
+                `daily rule: ${signal.symbol} order refused MARKET_CLOSED at ${nowDate.toISOString()}; no retry (next open ${nextOpenMs ? new Date(nextOpenMs).toISOString() : "unknown"} is too far away)`
+              );
+            }
+          }
         }
       } catch (err) {
         console.error("executor:", err.message);
