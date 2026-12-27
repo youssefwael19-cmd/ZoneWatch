@@ -41,6 +41,8 @@ const guardMod = require("./guard");
 const runtime = require("./runtimeState");
 const labMod = require("./lab");
 const orderflow = require("./orderflow");
+const swiftedge = require("./swiftedge");
+const swiftedgeData = swiftedge.createOrderflow();
 const aiMod = require("./ai");
 const aiRaceMod = require("../scripts/ai-race-gold");
 const ivbMod = require("./ivb");
@@ -4352,6 +4354,24 @@ app.get("/api/macro", async (_req, res) => {
     res.json(await macroMod.getMacro());
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// Order flow numbers from the free Swiftedge API. The server does every fetch
+// and keeps a 60 minute cache per market and endpoint, so the browser never
+// calls Swiftedge and the free daily limit is not spent by page loads.
+app.get("/api/orderflow", async (req, res) => {
+  const market = String(req.query.market || "").toLowerCase();
+  if (!swiftedge.MARKETS[market]) {
+    res.status(400).json({ ok: false, error: "market must be gold or btc" });
+    return;
+  }
+  try {
+    const data = await swiftedgeData.getOrderflow(market);
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+    res.status(data.ok ? 200 : 502).json(data);
+  } catch (err) {
+    res.status(err.status || 502).json({ ok: false, error: err.message });
   }
 });
 

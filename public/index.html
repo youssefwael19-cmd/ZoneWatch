@@ -1238,9 +1238,12 @@
     .wrap > nav{display:flex !important; flex-wrap:nowrap !important; gap:4px; width:100%; max-width:100%; overflow-x:auto; overflow-y:hidden; position:sticky; top:0; z-index:26; margin:0 0 16px !important; padding:5px !important; border-radius:14px !important; background:rgba(9,19,18,.94) !important; border:1px solid rgba(190,222,214,.12) !important; -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); scrollbar-width:none; -webkit-overflow-scrolling:touch}
     .wrap > nav::-webkit-scrollbar{display:none}
     .wrap > nav button{flex:0 0 auto; min-height:44px !important; padding:0 14px !important; font-size:13px !important; border-radius:11px !important}
-    .zw-bottomnav{grid-template-columns:repeat(5,minmax(0,1fr)) !important; padding:5px 5px calc(5px + env(safe-area-inset-bottom, 0px)) !important; gap:2px}
+    .zw-bottomnav{grid-template-columns:repeat(6,minmax(0,1fr)) !important; padding:5px 5px calc(5px + env(safe-area-inset-bottom, 0px)) !important; gap:2px}
     .zw-bottomnav button{height:56px !important; min-height:56px !important; font-size:12px !important; gap:3px; padding:4px 2px !important; border-radius:13px}
     .zw-bottomnav button svg{width:22px !important; height:22px !important}
+    .zw-bottomnav button[data-btab="orderflow"]{gap:1px; padding:2px 1px !important}
+    .zw-bottomnav button[data-btab="orderflow"] svg{width:20px !important; height:20px !important}
+    .zw-bottomnav button[data-btab="orderflow"] span{white-space:normal; line-height:1.02; overflow:visible; text-overflow:clip}
 
     /* home market cards: three clear rows on a phone */
     .home-markets{margin-bottom:16px}
@@ -1327,6 +1330,49 @@
   .hero[data-zw-hero="rule"] .hero-chart, .hero[data-zw-hero="rule"] .kpis{display:none}
   .hero[data-zw-hero="curve"] .hero-copy, .hero[data-zw-hero="curve"] .kpis{display:none}
   .hero[data-zw-hero="stats"] .hero-copy, .hero[data-zw-hero="stats"] .hero-chart{display:none}
+  /* Order flow tab: Swiftedge heatmap and cached numbers. */
+  .of-copy{font-size:12.5px; line-height:1.6; color:#cfdcd8; background:rgba(232,180,92,.06); border:1px solid rgba(232,180,92,.18); border-radius:12px; padding:11px 12px; margin:0 0 12px}
+  .of-heatmap-wrap{width:100%; max-width:100%; border-radius:14px; overflow:hidden; border:1px solid rgba(190,222,214,.12); background:#07110f; margin-bottom:7px}
+  .of-heatmap{display:block; width:100%; height:420px; border:0}
+  .of-attrib{font-size:12px; line-height:1.4; color:#a9bbb5; margin:0 0 8px}
+  .of-attrib a{color:var(--gold-hi); text-decoration:underline; display:inline-block; min-height:44px; line-height:44px; padding:0 2px; margin:-13px 0; vertical-align:middle}
+  .of-actions{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px}
+  .of-data{display:grid; gap:12px; min-width:0}
+  .of-card{background:linear-gradient(180deg,rgba(19,34,32,.78),rgba(11,22,21,.9)); border:1px solid rgba(190,222,214,.12); border-radius:14px; padding:14px; min-width:0}
+  .of-card h3{margin:0 0 10px; font-family:var(--display); font-size:15px; font-weight:600; color:var(--text); display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap}
+  .of-age{font-size:12px; font-weight:600; color:#a9bbb5}
+  .of-price-row{display:flex; align-items:flex-end; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px}
+  .of-label{font-size:12px; color:#a9bbb5; margin-bottom:2px}
+  .of-price{font-family:var(--display); font-size:28px; font-weight:600; letter-spacing:-.02em; color:#f5fbf9; line-height:1.1}
+  .of-price-meta{font-size:12px; color:#a9bbb5; text-align:right}
+  .of-balance{margin:10px 0 14px}
+  .of-balance-top,.of-balance-foot{display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:12px; color:#cfdcd8}
+  .of-balance-bar{display:flex; height:14px; border-radius:99px; overflow:hidden; background:rgba(190,222,214,.08); margin:6px 0}
+  .of-balance-bar .of-buy{background:linear-gradient(90deg,#2b9d83,#63e2bf); display:block; height:100%}
+  .of-balance-bar .of-sell{background:linear-gradient(90deg,#d35b68,#ff8a96); display:block; height:100%}
+  .of-walls{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px}
+  .of-wall-box{background:rgba(5,12,11,.4); border:1px solid rgba(190,222,214,.09); border-radius:12px; padding:10px 11px; min-width:0}
+  .of-wall-title{font-size:12px; font-weight:700; color:#a9bbb5; text-transform:uppercase; letter-spacing:.04em; margin-bottom:6px}
+  .of-wall-row{display:flex; justify-content:space-between; align-items:baseline; gap:8px; padding:5px 0; border-bottom:1px solid rgba(190,222,214,.06); font-size:13px}
+  .of-wall-row:last-child{border-bottom:0}
+  .of-wall-price{font-family:var(--display); font-weight:600; color:#f0f7f4; overflow-wrap:anywhere}
+  .of-wall-size{font-size:12px; font-weight:700; white-space:nowrap}
+  .of-bid .of-wall-size{color:#7ff0cf}
+  .of-ask .of-wall-size{color:#ff9ba5}
+  .of-candle-list{display:grid; gap:9px}
+  .of-candle{background:rgba(5,12,11,.38); border:1px solid rgba(190,222,214,.08); border-radius:11px; padding:9px 10px}
+  .of-candle-head{display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:12px; color:#cfdcd8}
+  .of-candle-time{font-weight:700; color:#f0f7f4}
+  .of-delta.pos{color:#7ff0cf}
+  .of-delta.neg{color:#ff9ba5}
+  .of-candle-track{height:12px; border-radius:99px; background:rgba(190,222,214,.07); overflow:hidden; margin:7px 0 5px; display:flex}
+  .of-candle-bar{display:flex; height:100%; overflow:hidden; border-radius:99px; min-width:2px}
+  .of-candle-bar > span{height:100%; display:block}
+  .of-candle-bar .of-buy{background:#58d7b5}
+  .of-candle-bar .of-sell{background:#ff7f8c}
+  .of-candle-sub{display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:12px; color:#a9bbb5}
+  .of-warn{font-size:12px; line-height:1.5; color:#ffd889; background:rgba(232,180,92,.08); border:1px solid rgba(232,180,92,.25); border-radius:10px; padding:8px 10px; margin-bottom:10px}
+  .of-muted{font-size:12px; line-height:1.55; color:#a9bbb5}
   @media(max-width:680px){
     .wrap > nav{display:none !important}
     .page-head{display:none !important}
@@ -1343,6 +1389,11 @@
     .zw-subpane .strip > button{margin-left:auto}
     #headlines,#botFeed,#alertFeed,#manualTradesList,#suppressedList,#lessonList,#crewList,#strategyList,#signals{max-height:calc(100vh - 390px); min-height:140px; overflow-y:auto; -webkit-overflow-scrolling:touch}
     .zw-table-scroll{max-height:50vh; overflow:auto; -webkit-overflow-scrolling:touch}
+    .of-heatmap{height:420px !important}
+    .of-card{padding:13px}
+    .of-price{font-size:26px}
+    .of-walls{gap:8px}
+    .of-wall-box{padding:9px 10px}
   }
 </style>
 </head>
@@ -1469,6 +1520,7 @@
 
   <nav>
     <button data-tab="watch" class="active">Watch</button>
+    <button data-tab="orderflow">Order flow</button>
     <button data-tab="zones">Zones</button>
     <button data-tab="news">News</button>
     <button data-tab="macro">Macro</button>
@@ -1480,6 +1532,7 @@
 
   <div class="zw-bottomnav" id="zwBottomNav" role="navigation" aria-label="Main sections">
     <button type="button" data-btab="watch" class="active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 12 7 12 10 5 14 19 17 12 21 12"/></svg><span>Watch</span></button>
+    <button type="button" data-btab="orderflow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 10h10M4 14h16M4 18h7"/></svg><span>Order flow</span></button>
     <button type="button" data-btab="risk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="m7 15 4-4 3 3 5-7"/></svg><span>Trade</span></button>
     <button type="button" data-btab="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V4Z"/><path d="M9 9h6M9 13h5"/></svg><span>Journal</span></button>
     <button type="button" data-btab="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h10M7 16h7"/></svg><span>News</span></button>
@@ -1661,6 +1714,30 @@
           </div>
         </div>
       </div>
+  </section>
+
+  <!-- ORDER FLOW -->
+  <section id="tab-orderflow" style="display:none">
+    <div class="panel" id="ofGoldPanel">
+      <h2>Gold perpetual order flow</h2>
+      <div class="of-copy">These are the gold and Bitcoin perpetual order books from Swiftedge, not the Exness spot gold book. The candle split is buy versus sell volume per hour, not a tick-by-tick footprint.</div>
+      <div class="of-heatmap-wrap">
+        <iframe class="of-heatmap" src="https://swiftedge.uk/embed/depth?coin=gold" title="Swiftedge live Gold order book heatmap" width="100%" height="420" style="height:420px;width:100%;border:0;display:block" loading="lazy" allowfullscreen></iframe>
+      </div>
+      <div class="of-attrib">Live heatmap by <a href="https://swiftedge.uk/depth" target="_blank" rel="noopener noreferrer">Swiftedge</a></div>
+      <div class="of-actions"><a class="btn ghost" href="https://swiftedge.uk/depth" target="_blank" rel="noopener noreferrer">Open full heatmap in Swiftedge</a></div>
+      <div id="ofGoldData" class="of-data" aria-live="polite"><div class="of-muted">Loading cached Swiftedge numbers…</div></div>
+    </div>
+    <div class="panel" id="ofBtcPanel">
+      <h2>Bitcoin perpetual order flow</h2>
+      <div class="of-copy">These are the gold and Bitcoin perpetual order books from Swiftedge, not the Exness spot gold book. The candle split is buy versus sell volume per hour, not a tick-by-tick footprint.</div>
+      <div class="of-heatmap-wrap">
+        <iframe class="of-heatmap" src="https://swiftedge.uk/embed/depth?coin=btc" title="Swiftedge live Bitcoin order book heatmap" width="100%" height="420" style="height:420px;width:100%;border:0;display:block" loading="lazy" allowfullscreen></iframe>
+      </div>
+      <div class="of-attrib">Live heatmap by <a href="https://swiftedge.uk/depth" target="_blank" rel="noopener noreferrer">Swiftedge</a></div>
+      <div class="of-actions"><a class="btn ghost" href="https://swiftedge.uk/depth" target="_blank" rel="noopener noreferrer">Open full heatmap in Swiftedge</a></div>
+      <div id="ofBtcData" class="of-data" aria-live="polite"><div class="of-muted">Loading cached Swiftedge numbers…</div></div>
+    </div>
   </section>
 
   <section id="tab-zones" style="display:none">
@@ -2905,7 +2982,7 @@ function updateZoneHint() {
 }
 
 /* ---------- tabs ---------- */
-const tabs = ["watch","zones","news","macro","risk","journal","learning","settings"];
+const tabs = ["watch","orderflow","zones","news","macro","risk","journal","learning","settings"];
 document.addEventListener("click", async (event) => {
   const id = event.target && event.target.id;
   if (!id || !id.startsWith("ex")) return;
@@ -8468,6 +8545,129 @@ document.addEventListener("click", (event) => {
 })();
 
 /* ---------- tabs inside tabs ---------- */
+/* ---------- Order flow (Swiftedge, server-cached) ---------- */
+const orderflowLast = {};
+const orderflowPending = {};
+function ofEsc(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function ofAgeText(seconds) {
+  if (seconds == null || !Number.isFinite(Number(seconds))) return "age unknown";
+  const s = Math.max(0, Math.round(Number(seconds)));
+  if (s < 60) return `${s}s old`;
+  if (s < 3600) return `${Math.round(s / 60)}m old`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m old`;
+  return `${Math.floor(s / 86400)}d ${Math.floor((s % 86400) / 3600)}h old`;
+}
+function ofMoneyM(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "—";
+  return `$${(n / 1e6).toFixed(2)}M`;
+}
+function ofPriceText(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "—";
+  return `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+function ofVolText(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "—";
+  return n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+}
+function renderOrderflow(market, payload, clientError) {
+  const key = market === "btc" ? "btc" : "gold";
+  const host = document.getElementById(key === "btc" ? "ofBtcData" : "ofGoldData");
+  if (!host) return;
+  const p = payload || {};
+  const book = p.book || {};
+  const candles = p.candles || {};
+  const warnings = [];
+  if (clientError) warnings.push(`Could not refresh the cached numbers: ${ofEsc(clientError)}.`);
+  if (book.ok && (book.stale || book.error)) {
+    warnings.push(`Order book refresh failed${book.error ? `: ${ofEsc(book.error)}` : ""} — showing last good data from ${ofAgeText(book.ageSeconds)}.`);
+  }
+  if (candles.ok && (candles.stale || candles.error)) {
+    warnings.push(`Hourly candles refresh failed${candles.error ? `: ${ofEsc(candles.error)}` : ""} — showing last good data from ${ofAgeText(candles.ageSeconds)}.`);
+  }
+  if (!book.ok && book.error) warnings.push(`Order book unavailable: ${ofEsc(book.error)}.`);
+  if (!candles.ok && candles.error) warnings.push(`Hourly candles unavailable: ${ofEsc(candles.error)}.`);
+  let html = warnings.map((w) => `<div class="of-warn">${w}</div>`).join("");
+  if (book.ok) {
+    const bids = Number(book.bids_total_usd) || 0;
+    const asks = Number(book.asks_total_usd) || 0;
+    const total = bids + asks;
+    const buyPct = total > 0 ? (bids / total) * 100 : 50;
+    const sellPct = 100 - buyPct;
+    const imb = Number(book.imbalance);
+    const imbText = Number.isFinite(imb) ? `${imb >= 0 ? "+" : ""}${imb.toFixed(3)}` : "—";
+    const walls = (rows, kind, label) => {
+      const list = (Array.isArray(rows) ? rows : []).slice(0, 3);
+      const body = list.length
+        ? list.map((w) => `<div class="of-wall-row of-${kind}"><span class="of-wall-price">${ofPriceText(w.price)}</span><span class="of-wall-size">${ofMoneyM(w.size_usd)}</span></div>`).join("")
+        : `<div class="of-muted">No ${label} walls reported.</div>`;
+      return `<div class="of-wall-box"><div class="of-wall-title">Top ${label} walls</div>${body}</div>`;
+    };
+    html += `<div class="of-card">
+      <h3>Perpetual order book <span class="of-age">Age: ${ofAgeText(book.ageSeconds)}</span></h3>
+      <div class="of-price-row">
+        <div><div class="of-label">Mid price</div><div class="of-price">${ofPriceText(book.mid_price)}</div></div>
+        <div class="of-price-meta">${book.updated ? `Swiftedge update: ${ofEsc(String(book.updated).replace("T", " ").replace("Z", " UTC"))}` : ""}<br>${book.fetchedAt ? `Cached: ${ofEsc(new Date(book.fetchedAt).toLocaleString())}` : ""}</div>
+      </div>
+      <div class="of-balance">
+        <div class="of-balance-top"><span>Bids ${ofMoneyM(bids)}</span><span>Asks ${ofMoneyM(asks)}</span></div>
+        <div class="of-balance-bar" role="img" aria-label="Buy and sell balance: bids ${buyPct.toFixed(1)} percent, asks ${sellPct.toFixed(1)} percent"><span class="of-buy" style="width:${buyPct.toFixed(1)}%"></span><span class="of-sell" style="width:${sellPct.toFixed(1)}%"></span></div>
+        <div class="of-balance-foot"><span>Buy ${buyPct.toFixed(1)}%</span><span>Imbalance ${imbText}</span><span>Sell ${sellPct.toFixed(1)}%</span></div>
+      </div>
+      <div class="of-walls">${walls(book.largest_bids, "bid", "bid")}${walls(book.largest_asks, "ask", "ask")}</div>
+    </div>`;
+  }
+  if (candles.ok) {
+    const list = (Array.isArray(candles.candles) ? candles.candles : []).slice(-6);
+    const maxVol = Math.max(...list.map((c) => (Number(c.buy_volume) || 0) + (Number(c.sell_volume) || 0)), 1);
+    const rows = list.length
+      ? list.map((c) => {
+          const buy = Number(c.buy_volume) || 0;
+          const sell = Number(c.sell_volume) || 0;
+          const vol = buy + sell;
+          const buyShare = vol > 0 ? (buy / vol) * 100 : 50;
+          const width = Math.max(2, (vol / maxVol) * 100);
+          const delta = Number(c.delta) || 0;
+          const cvd = Number(c.cvd) || 0;
+          const hour = String(c.time || "").slice(11, 16) || "—";
+          return `<div class="of-candle">
+            <div class="of-candle-head"><span class="of-candle-time">${ofEsc(hour)} UTC</span><span class="of-delta ${delta > 0 ? "pos" : delta < 0 ? "neg" : ""}">Delta ${delta >= 0 ? "+" : ""}${delta.toFixed(2)}</span><span>CVD ${cvd >= 0 ? "+" : ""}${cvd.toFixed(2)}</span></div>
+            <div class="of-candle-track"><div class="of-candle-bar" style="width:${width.toFixed(1)}%"><span class="of-buy" style="width:${buyShare.toFixed(1)}%"></span><span class="of-sell" style="width:${(100 - buyShare).toFixed(1)}%"></span></div></div>
+            <div class="of-candle-sub"><span>Buy ${ofVolText(buy)}</span><span>Sell ${ofVolText(sell)}</span></div>
+          </div>`;
+        }).join("")
+      : `<div class="of-muted">No hourly candles reported.</div>`;
+    html += `<div class="of-card">
+      <h3>Last 6 hourly candles <span class="of-age">Age: ${ofAgeText(candles.ageSeconds)}</span></h3>
+      <div class="of-muted" style="margin:-4px 0 10px">UTC hourly bars — buy versus sell volume per hour, not a tick-by-tick footprint.</div>
+      <div class="of-candle-list">${rows}</div>
+    </div>`;
+  }
+  if (!book.ok && !candles.ok && !warnings.length) html += `<div class="of-muted">No cached Swiftedge numbers yet.</div>`;
+  host.innerHTML = html;
+}
+async function loadOrderflow(market) {
+  const key = market === "btc" ? "btc" : "gold";
+  if (orderflowPending[key]) return orderflowPending[key];
+  const host = document.getElementById(key === "btc" ? "ofBtcData" : "ofGoldData");
+  if (host && !orderflowLast[key]) host.innerHTML = '<div class="of-muted">Loading cached Swiftedge numbers…</div>';
+  orderflowPending[key] = (async () => {
+    try {
+      const data = await api("/api/orderflow?market=" + key);
+      orderflowLast[key] = data;
+      renderOrderflow(key, data);
+    } catch (err) {
+      if (orderflowLast[key]) renderOrderflow(key, orderflowLast[key], err.message || "request failed");
+      else if (host) host.innerHTML = `<div class="of-warn">Could not load order flow numbers: ${ofEsc(err.message || "request failed")}.</div>`;
+    }
+  })();
+  try { await orderflowPending[key]; } finally { delete orderflowPending[key]; }
+}
+
 (function initInnerTabs() {
   const $id = (id) => document.getElementById(id);
   const mk = (tag, cls, text) => {
@@ -8780,6 +8980,15 @@ document.addEventListener("click", (event) => {
   ], {
     onGroup() { if (typeof loadNews === "function") loadNews(); },
   });
+
+  /* ---- Order flow ---- */
+  const orderflowRoot = $id("tab-orderflow");
+  buildTabs("orderflow", orderflowRoot, [
+    { id: "book", label: "Order flow", subs: [
+      { id: "gold", label: "Gold", render: (p) => p.appendChild(adopt($id("ofGoldPanel"))), onShow: () => loadOrderflow("gold") },
+      { id: "btc", label: "Bitcoin", render: (p) => p.appendChild(adopt($id("ofBtcPanel"))), onShow: () => loadOrderflow("btc") },
+    ] },
+  ]);
 
   /* ---- Trade and risk ---- */
   const riskRoot = $id("tab-risk");
@@ -9260,7 +9469,7 @@ document.addEventListener("click", (event) => {
     }
   }
 
-  const validSections = ["watch", "risk", "journal", "news", "settings"];
+  const validSections = ["watch", "orderflow", "risk", "journal", "news", "settings"];
   let startSection = savedGet("zwSection", "watch");
   if (startSection === "zones") { startSection = "watch"; savedSet("zwSection", "watch"); savedSet("zwGroup_watch", "zones"); savedSet("zwSub_watch", "mine"); }
   if (startSection === "macro") { startSection = "watch"; savedSet("zwSection", "watch"); savedSet("zwGroup_watch", "macro"); savedSet("zwSub_watch", "move"); }
