@@ -7901,24 +7901,81 @@ document.getElementById("aiRaceGold").addEventListener("click", async () => {
   }
 });
 
-async function askAi(question) {
-  if (!settingsUnlocked) return;
+// One assistant request at a time. The buttons go quiet while it waits, the
+// panel counts the seconds, and the request is cut off if the server never
+// answers, so the panel can never sit on "Thinking…" forever.
+let aiBusy = false;
+
+function setAiBusy(busy) {
+  aiBusy = busy;
+  const askBtn = document.getElementById("aiAsk");
+  if (askBtn) askBtn.disabled = busy || !settingsUnlocked;
+  document.querySelectorAll("[data-agent]").forEach((b) => {
+    b.disabled = busy || !settingsUnlocked;
+  });
+}
+
+function startThinking(label) {
   const out = document.getElementById("aiAnswer");
-  out.textContent = "Thinking…";
+  const started = Date.now();
+  const paint = () => {
+    const s = Math.floor((Date.now() - started) / 1000);
+    out.textContent = s ? `${label} ${s}s` : label;
+  };
+  paint();
+  const timer = setInterval(paint, 1000);
+  return () => clearInterval(timer);
+}
+
+async function aiPost(url, body, timeoutMs) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const res = await fetch("/api/ai/ask", {
+    const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question }),
+      body: JSON.stringify(body),
+      signal: ctrl.signal,
     });
-    const data = await res.json();
-    if (!data.ok) {
-      out.textContent = "Error: " + data.error;
-      return;
+    let data = null;
+    try {
+      data = await res.json();
+    } catch (_) {
+      data = null;
     }
-    // The model plans first, then answers. Show both: the reasoning is what
-    // makes the answer checkable instead of something to simply trust.
-    out.textContent = "";
+    if (!data) {
+      return { ok: false, error: `The assistant did not answer (server ${res.status}). Try again.` };
+    }
+    return data;
+  } catch (err) {
+    if (err && err.name === "AbortError") {
+      return { ok: false, error: "The assistant did not answer in time. Try again." };
+    }
+    return { ok: false, error: "Network problem. Check the connection and try again." };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function askAi(question) {
+  if (!settingsUnlocked || aiBusy) return;
+  const out = document.getElementById("aiAnswer");
+  setAiBusy(true);
+  const stop = startThinking("Thinking…");
+  let data;
+  try {
+    data = await aiPost("/api/ai/ask", { question }, 100000);
+  } finally {
+    stop();
+    setAiBusy(false);
+  }
+  if (!data.ok) {
+    out.textContent = data.error || "The assistant did not answer. Try again.";
+    return;
+  }
+  // The model plans first, then answers. Show both: the reasoning is what
+  // makes the answer checkable instead of something to simply trust.
+  out.textContent = "";
     if (data.thinking) {
       const think = document.createElement("div");
       think.className = "hint";
@@ -7940,9 +7997,6 @@ async function askAi(question) {
     // With the voice on, an answer is also heard — a spoken back-and-forth
     // rather than a screen you have to look at.
     if (voiceOn) speak(data.answer, { interrupt: true });
-  } catch (err) {
-    out.textContent = "Error: " + err.message;
-  }
 }
 
 document.getElementById("aiSpeak").addEventListener("click", () => {
@@ -8084,20 +8138,20 @@ document.getElementById("aiAsk").addEventListener("click", () => {
 
 document.querySelectorAll("[data-agent]").forEach((btn) => {
   btn.addEventListener("click", async () => {
-    if (!settingsUnlocked) return;
+    if (!settingsUnlocked || aiBusy) return;
     const out = document.getElementById("aiAnswer");
-    out.textContent = "Running agent…";
+    setAiBusy(true);
+    const stop = startThinking("Running agent…");
+    let data;
     try {
-      const res = await fetch("/api/ai/agent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ agent: btn.dataset.agent }),
-      });
-      const data = await res.json();
-      out.textContent = data.ok ? `${data.title}\n\n${data.answer}` : "Error: " + data.error;
-    } catch (err) {
-      out.textContent = "Error: " + err.message;
+      data = await aiPost("/api/ai/agent", { agent: btn.dataset.agent }, 100000);
+    } finally {
+      stop();
+      setAiBusy(false);
     }
+    out.textContent = data.ok
+      ? `${data.title}\n\n${data.answer}`
+      : data.error || "The assistant did not answer. Try again.";
   });
 });
 

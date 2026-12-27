@@ -2698,11 +2698,18 @@ app.post("/api/ai/clear", (_req, res) => {
   res.json({ ok: true, ...aiMod.status() });
 });
 
+/** One line per AI failure in the host logs, so a stuck or busy assistant is visible. */
+function logAiError(route, err) {
+  const kind = err.rateLimited ? "rate limited" : err.providerStatus || err.status || "error";
+  console.error(`[ai] ${route} failed (${kind}): ${String(err.message || "").slice(0, 300)}`);
+}
+
 app.post("/api/ai/test", async (_req, res) => {
   try {
     const result = await aiMod.testConnection();
     res.json({ ok: true, ...result });
   } catch (err) {
+    logAiError("test", err);
     res.status(err.status || 500).json({ ok: false, error: err.message });
   }
 });
@@ -2715,6 +2722,7 @@ app.post("/api/ai/ask", async (req, res) => {
     const result = await aiMod.ask(question, condense(snap));
     res.json({ ok: true, ...result });
   } catch (err) {
+    logAiError("ask", err);
     res.status(err.status || 500).json({ ok: false, error: err.message });
   }
 });
@@ -2726,6 +2734,7 @@ app.post("/api/ai/agent", async (req, res) => {
     const result = await aiMod.runAgent(name, condense(snap));
     res.json({ ok: true, ...result });
   } catch (err) {
+    logAiError("agent", err);
     res.status(err.status || 500).json({ ok: false, error: err.message });
   }
 });

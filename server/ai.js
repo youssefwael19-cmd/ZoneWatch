@@ -157,11 +157,29 @@ function retrieve(question, limit = 4) {
 
 /* ----------------------------- the model ---------------------------- */
 
+// The free AI plan (Groq) allows only a small number of tokens per minute, and
+// one question with its notes can spend most of that on its own. Long
+// Retry-After sleeps and a chain of retries used to leave the panel stuck on
+// "Thinking" for minutes. Every question now has a hard deadline, and a rate
+// limit fails fast with a message the owner can act on.
+const CALL_TIMEOUT_MS = 25000;
+const ASK_BUDGET_MS = 80000;
+const RATE_LIMIT_MAX_WAIT_MS = 5000;
+const RATE_LIMIT_RETRIES = 1;
+const BUSY_MESSAGE = "The free AI plan is busy right now. Try again in a minute.";
+const SLOW_MESSAGE = "The assistant ran out of time. Try again, or ask a shorter question.";
+
+function timeUp(message = SLOW_MESSAGE) {
+  const err = new Error(message);
+  err.status = 504;
+  return err;
+}
+
 /**
  * One provider round-trip. Returns the assistant message verbatim, including
  * any tool calls, because the caller decides whether to run them.
  */
-async function chatOnce(messages, { temperature = 0.2, maxTokens = 700, tools = null } = {}) {
+async function chatOnce(messages, { temperature = 0.2, maxTokens = 700, tools = null, deadline = 0 } = {}) {
   const key = settings.apiKey();
   if (!key) {
     const err = new Error(
@@ -170,6 +188,9 @@ async function chatOnce(messages, { temperature = 0.2, maxTokens = 700, tools = 
     err.status = 503;
     throw err;
   }
+
+  const left = deadline ? deadline - Date.now() : CALL_TIMEOUT_MS;
+  if (left <= 500) throw timeUp();
 
   const payload = {
     model: settings.model(),
@@ -182,31 +203,61 @@ async function chatOnce(messages, { temperature = 0.2, maxTokens = 700, tools = 
     payload.tool_choice = "auto";
   }
 
-  const res = await fetch(`${settings.baseUrl()}/chat/completions`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${key}`,
-    },
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(45000),
-  });
-
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    const err = new Error(`AI provider responded ${res.status}: ${body.slice(0, 200)}`);
-    err.status = 502;
-    if (res.status === 429) {
-      // Free tiers limit tokens per minute, and one question can spend most of
-      // that on its own. Honour Retry-After instead of failing the question.
-      const after = Number(res.headers.get("retry-after"));
-      err.rateLimited = true;
-      err.retryAfterMs = Number.isFinite(after) && after > 0 ? Math.min(after * 1000, 65000) : 8000;
-    }
+  let res;
+  try {
+    res = await fetch(`${settings.baseUrl()}/chat/completions`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${key}`,
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(Math.min(CALL_TIMEOUT_MS, left)),
+    });
+  } catch (cause) {
+    const timedOut = cause && (cause.name === "TimeoutError" || cause.name === "AbortError");
+    const err = new Error(
+      timedOut
+        ? "The AI provider did not answer in time. Try again in a minute."
+        : `Could not reach the AI provider: ${(cause && cause.message) || "network error"}`
+    );
+    err.status = 504;
+    err.providerStatus = "network";
+    err.detail = (cause && cause.message) || "";
     throw err;
   }
 
-  const data = await res.json();
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    if (res.status === 429) {
+      // Groq's free plan says how long to wait before the next request. A long
+      // wait is a busy plan, not something to sit through on a frozen panel.
+      const after = Number(res.headers.get("retry-after"));
+      const err = new Error(BUSY_MESSAGE);
+      err.status = 429;
+      err.rateLimited = true;
+      err.providerStatus = 429;
+      err.retryAfterMs = Number.isFinite(after) && after > 0 ? after * 1000 : 8000;
+      err.detail = body.slice(0, 200);
+      throw err;
+    }
+    const err = new Error(`AI provider responded ${res.status}: ${body.slice(0, 200)}`);
+    err.status = 502;
+    err.providerStatus = res.status;
+    err.detail = body.slice(0, 200);
+    throw err;
+  }
+
+  let data;
+  try {
+    data = await res.json();
+  } catch (cause) {
+    const err = new Error("The AI provider sent an unreadable answer. Try again.");
+    err.status = 502;
+    err.providerStatus = "bad-json";
+    err.detail = (cause && cause.message) || "";
+    throw err;
+  }
   const message =
     (data && data.choices && data.choices[0] && data.choices[0].message) || {};
   return {
@@ -226,6 +277,7 @@ const TOOL_CALL_FAILURE = /tool_use_failed|tool call|tool_choice/i;
 
 async function chat(messages, opts = {}) {
   let lastErr;
+  let rateLimitWaits = 0;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       return await chatOnce(messages, opts);
@@ -233,10 +285,17 @@ async function chat(messages, opts = {}) {
       lastErr = err;
       if (err.status === 503) throw err;
       if (err.rateLimited) {
-        await new Promise((resolve) => setTimeout(resolve, err.retryAfterMs || 8000));
+        // Wait a little at most once, and only while the question has time.
+        const left = opts.deadline ? opts.deadline - Date.now() : CALL_TIMEOUT_MS;
+        const wait = Math.min(err.retryAfterMs || 8000, RATE_LIMIT_MAX_WAIT_MS);
+        if (rateLimitWaits >= RATE_LIMIT_RETRIES || wait > left - 1500) throw err;
+        rateLimitWaits++;
+        await new Promise((resolve) => setTimeout(resolve, wait));
         continue;
       }
       if (!TOOL_CALL_FAILURE.test(String(err.message || ""))) throw err;
+      const left = opts.deadline ? opts.deadline - Date.now() : CALL_TIMEOUT_MS;
+      if (attempt >= 2 || left < 3000) throw err;
       await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
     }
   }
@@ -256,7 +315,7 @@ async function complete(messages, opts = {}) {
  * back to the model rather than throwing the whole answer away.
  */
 
-const MAX_TOOL_ROUNDS = 4;
+const MAX_TOOL_ROUNDS = 2;
 
 /**
  * Appended on the last allowed round. The tool definitions stay in the request
@@ -796,19 +855,22 @@ async function executeTool(name, args, live) {
  * URLs do), retry once as plain text rather than failing the question. A tool
  * that throws comes back as an error the model can read and work around.
  */
-async function answerWithTools({ messages, live, temperature = 0.3, maxTokens = 1200 }) {
+async function answerWithTools({ messages, live, temperature = 0.3, maxTokens = 900, deadline = 0 }) {
   const msgs = [...messages];
   const used = [];
 
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
+    if (deadline && deadline - Date.now() < 1500) throw timeUp();
     const lastRound = round === MAX_TOOL_ROUNDS;
     const turn = lastRound ? [...msgs, FINAL_ROUND_NOTE] : msgs;
     let reply;
     try {
-      reply = await chat(turn, { temperature, maxTokens, tools: TOOLS });
+      reply = await chat(turn, { temperature, maxTokens, tools: TOOLS, deadline });
     } catch (err) {
-      if (round === 0 && err.status !== 503 && !err.rateLimited) {
-        reply = await chat([...msgs, FINAL_ROUND_NOTE], { temperature, maxTokens });
+      // Only a provider that rejects tool calls outright is worth a plain-text
+      // retry. A busy plan, a timeout or a missing key will not improve.
+      if (round === 0 && err.status !== 503 && err.status !== 429 && err.status !== 504 && !err.rateLimited) {
+        reply = await chat([...msgs, FINAL_ROUND_NOTE], { temperature, maxTokens, deadline });
       } else {
         throw err;
       }
@@ -927,7 +989,7 @@ function mergeChunks(a, b, limit) {
  * Stage one: think. The plan is returned to the caller so the reasoning is
  * visible and auditable rather than hidden inside a single opaque reply.
  */
-async function deliberate(question, stateSummary, context, history = []) {
+async function deliberate(question, stateSummary, context, history = [], deadline = 0) {
   const transcript = history.length
     ? history.map((m) => `${m.role === "user" ? "Owner" : "You"}: ${m.content}`).join("\n")
     : "(this is the first question)";
@@ -945,13 +1007,14 @@ async function deliberate(question, stateSummary, context, history = []) {
             `RETRIEVED NOTES:\n${context}`,
         },
       ],
-      { temperature: 0.1, maxTokens: 320 }
+      { temperature: 0.1, maxTokens: 200, deadline }
     );
     return plan;
   } catch (err) {
     // A missing key must still be reported as missing; any other planning
     // failure should degrade to a direct answer, not a blank screen.
     if (err.status === 503) throw err;
+    console.error(`[ai] planner skipped (${err.status || "error"}): ${String(err.message || "").slice(0, 200)}`);
     return "";
   }
 }
@@ -959,28 +1022,34 @@ async function deliberate(question, stateSummary, context, history = []) {
 /**
  * Free-form question: deliberate first, retrieve again using what the planning
  * pass worked out, then answer with the conversation as context.
+ *
+ * One deadline covers the whole question, so the panel always ends with an
+ * answer or a clear error inside ASK_BUDGET_MS.
  */
 async function ask(question, liveState) {
-  const stateSummary = liveState ? JSON.stringify(liveState).slice(0, 6000) : "{}";
+  const deadline = Date.now() + ASK_BUDGET_MS;
+  const stateSummary = liveState ? JSON.stringify(liveState).slice(0, 3500) : "{}";
   const history = recentConversation();
 
-  const firstPass = retrieve(question, 5);
-  const plan = await deliberate(question, stateSummary, formatContext(firstPass), history);
-  const chunks = mergeChunks(firstPass, retrieve(`${question} ${plan}`, 6), 6);
+  const firstPass = retrieve(question, 4);
+  const plan = await deliberate(question, stateSummary, formatContext(firstPass).slice(0, 3500), history, deadline);
+  const chunks = mergeChunks(firstPass, retrieve(`${question} ${plan}`, 5), 4);
+  const contextText = formatContext(chunks).slice(0, 3500);
 
   remember("user", question);
 
   const { answer, toolsUsed } = await answerWithTools({
     live: liveState,
     temperature: 0.3,
-    maxTokens: 1200,
+    maxTokens: 800,
+    deadline,
     messages: [
       { role: "system", content: SYSTEM },
       ...history,
       {
         role: "user",
         content:
-          `CONTEXT (project notes):\n${formatContext(chunks)}\n\n` +
+          `CONTEXT (project notes):\n${contextText}\n\n` +
           `LIVE STATE (current app data):\n${stateSummary}\n\n` +
           (plan ? `PLAN (your own earlier reasoning):\n${plan}\n\n` : "") +
           `QUESTION: ${question}\n\n` +
@@ -1026,22 +1095,24 @@ async function runAgent(name, liveState) {
     throw err;
   }
 
-  const chunks = retrieve(`${agent.title} signals zones risk results evidence`, 4);
-  const stateSummary = JSON.stringify(liveState || {}).slice(0, 4000);
-  const plan = await deliberate(agent.instruction, stateSummary, formatContext(chunks));
+  const deadline = Date.now() + ASK_BUDGET_MS;
+  const chunks = retrieve(`${agent.title} signals zones risk results evidence`, 3);
+  const stateSummary = JSON.stringify(liveState || {}).slice(0, 3000);
+  const plan = await deliberate(agent.instruction, stateSummary, formatContext(chunks).slice(0, 3000), [], deadline);
 
-  const target = mergeChunks(chunks, retrieve(`${agent.instruction} ${plan}`, 6), 6);
+  const target = mergeChunks(chunks, retrieve(`${agent.instruction} ${plan}`, 4), 3);
 
   const { answer, toolsUsed } = await answerWithTools({
     live: liveState,
     temperature: 0.3,
-    maxTokens: 900,
+    maxTokens: 700,
+    deadline,
     messages: [
       { role: "system", content: SYSTEM },
       {
         role: "user",
         content:
-          `CONTEXT (project notes and measured results):\n${formatContext(target)}\n\n` +
+          `CONTEXT (project notes and measured results):\n${formatContext(target).slice(0, 3000)}\n\n` +
           `LIVE STATE:\n${stateSummary}\n\n` +
           (plan ? `PLAN (your own earlier reasoning):\n${plan}\n\n` : "") +
           `TASK: ${agent.instruction}\n\n` +
