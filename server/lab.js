@@ -69,6 +69,7 @@ const LAB_REFRESH_MS = 5 * 60 * 1000;
 // they are retired rather than left standing as if they were evidence.
 const LAB_RULES_VERSION = "live-rules-v4";
 const { LIVE_RULE, liveRuleFor } = require("./liverule");
+const dailyRuleLab = require("./dailyRuleLab");
 const BLOCKS = 3;
 const MIN_TEST_TRADES = 100;
 const MIN_EXPECTANCY = 0.08; // R per trade, net of modelled costs
@@ -566,7 +567,7 @@ function writeLab(lab) {
  * the test name, rule, gate, parameters and random seed, so no result can be
  * shown for a test that was not declared before its data was looked at.
  */
-function preregisterTest({ symbol, test, timeframe, params = {}, seed, ruleId }) {
+function preregisterTest({ symbol, test, timeframe, params = {}, seed, ruleId, settings = null, rules = null, engine = null }) {
   const at = new Date().toISOString();
   const registration = {
     id: `${symbol}:${test}:${Date.now().toString(36)}:${Math.floor(Math.random() * 1e6)
@@ -577,7 +578,9 @@ function preregisterTest({ symbol, test, timeframe, params = {}, seed, ruleId })
     at,
     timeframe,
     ruleId: ruleId || liveRuleState(symbol).rule,
-    rules: liveRuleState(symbol),
+    rules: rules || liveRuleState(symbol),
+    ...(settings ? { settings: { ...settings } } : {}),
+    ...(engine ? { engine } : {}),
     gate: gateBar(),
     checks: { ...RESEARCH_CHECKS },
     params,
@@ -2640,6 +2643,96 @@ function drawdownThreshold() {
   };
 }
 
+const dailyResultCache = new Map();
+
+/**
+ * The corrected daily-rule verdict for a live daily market. It is measured on
+ * that rule's own daily series and engine, stored with its three checks, and
+ * cached until the live settings or daily data identity changes. The raw
+ * 15-minute `results` bucket stays untouched so no live risk or trading path
+ * moves with this lab-only fix.
+ */
+function dailyResultFor(symbol) {
+  const live = liveRuleFor(symbol);
+  if (!live || !live.daily) return null;
+  const info = dailyRuleLab.infoFor(symbol);
+  const key = `${symbol}|${info.signature}`;
+  if (dailyResultCache.has(key)) return dailyResultCache.get(key);
+  const raw = readLabRaw();
+  const stored = raw && raw.dailyResults && raw.dailyResults[symbol];
+  if (
+    stored &&
+    stored.signature === info.signature &&
+    stored.tests &&
+    !stored.tests.error &&
+    stored.timeframe === "1d"
+  ) {
+    dailyResultCache.set(key, stored);
+    return stored;
+  }
+  const riskPct = Number(settings.getExecConfig().riskPct ?? 0.5) || 0.5;
+  const result = dailyRuleLab.evaluate(symbol, {
+    riskPct,
+    preregister: (args) =>
+      preregisterTest({
+        ...args,
+        timeframe: "1d",
+        rules: {
+          rule: args.ruleId,
+          timeframe: "1d",
+          daily: true,
+          settings: { ...args.settings },
+        },
+      }),
+  });
+  result.signature = info.signature;
+  const doc = labForWrite(readLabRaw());
+  if (!doc.dailyResults || typeof doc.dailyResults !== "object") doc.dailyResults = {};
+  doc.dailyResults[symbol] = result;
+  doc.updatedAt = new Date().toISOString();
+  writeLab(doc);
+  dailyResultCache.set(key, result);
+  return result;
+}
+
+/** Old rows measured on the 15m zone plan under a daily rule id. */
+function legacyDailyRows(raw) {
+  const rows = [];
+  for (const [symbol, row] of Object.entries((raw && raw.results) || {})) {
+    const live = liveRuleFor(symbol);
+    if (!live || !live.daily || !row) continue;
+    const tf = row.timeframe || (row.evidence && row.evidence.timeframe) || null;
+    if (tf === "1d") continue;
+    rows.push({
+      symbol,
+      timeframe: tf,
+      ruleId:
+        row.ruleId ||
+        (row.rules && row.rules.daily && row.rules.daily.id) ||
+        row.rules && row.rules.rule ||
+        null,
+      expectedRuleId: live.daily.id,
+      trades: row.oos && row.oos.n != null ? row.oos.n : null,
+      at: row.at || null,
+      invalidReason: "old 15m zone-plan backtest under a daily rule — removed from the current lab verdict",
+    });
+  }
+  return rows;
+}
+
+function annotateRegistration(registration) {
+  if (!registration || typeof registration !== "object") return registration;
+  const live = liveRuleFor(registration.symbol);
+  if (live && live.daily && registration.timeframe !== "1d") {
+    return {
+      ...registration,
+      legacyInvalid: true,
+      invalidReason: "15m backtest under a daily rule id — replaced by the daily measurement",
+    };
+  }
+  return registration;
+}
+
 function summary() {
   const lab = readLab();
   const results = {};
@@ -2655,6 +2748,20 @@ function summary() {
     };
     if (pause.paused) paused.push({ symbol, ...pause });
   }
+  // The three live daily rules get their own daily measurements and checks.
+  for (const symbol of ["XAUUSD", "BTCUSD", "NASDAQ"]) {
+    const live = liveRuleFor(symbol);
+    if (!live || !live.daily) continue;
+    try {
+      const corrected = dailyResultFor(symbol);
+      if (!corrected) continue;
+      const pause = edgePauseOf(corrected, symbol);
+      results[symbol] = { ...corrected, edgePaused: pause.paused, edgePause: pause };
+    } catch (err) {
+      state.errors[symbol] = `daily lab: ${err.message}`;
+    }
+  }
+  const raw = readLabRaw() || {};
   return {
     updatedAt: lab.updatedAt,
     timeframe: timeframes.entry(),
@@ -2673,8 +2780,10 @@ function summary() {
     // A fresh verdict that clears the gate removes the row on its own.
     paused,
     // Tests declared before they ran, newest last, so the lab record keeps its
-    // own pre-registration trail.
-    testRegistrations: ((readLabRaw() || {}).testRegistrations || []).slice(-60),
+    // own pre-registration trail. Old 15m rows under daily rule ids stay as
+    // history but are labelled invalid so they cannot be read as daily tests.
+    testRegistrations: (raw.testRegistrations || []).slice(-60).map(annotateRegistration),
+    legacyInvalidRows: legacyDailyRows(raw),
     drawdownThreshold: drawdownThreshold(),
     // Markets with no verdict this build will use, each with the reason. An
     // empty list means every market is measured; `open:false` says a closure,
@@ -2698,6 +2807,8 @@ module.exports = {
   edgePause,
   edgePauseOf,
   drawdownThreshold,
+  dailyResultFor,
+  legacyDailyRows,
   worstDrawdownR,
   coinFlipCheck,
   sensitivityCheck,

@@ -6858,6 +6858,21 @@ async function loadLab() {
       host.innerHTML = '<div class="hint">No tests yet — the first runs within the hour, or press the button below.</div>';
       return;
     }
+    const checkMetaHtml = (c) => {
+      if (!c || !c.ruleId) return "";
+      const bits = [
+        `rule ${botEsc(String(c.ruleId))}`,
+        c.trades != null ? `${c.trades} trades` : "",
+        c.dataStart && c.dataEnd
+          ? `data ${String(c.dataStart).slice(0, 10)} → ${String(c.dataEnd).slice(0, 10)}`
+          : "",
+        c.ranAt ? `ran ${String(c.ranAt).slice(0, 10)}` : "",
+      ].filter(Boolean);
+      const settings = c.settings
+        ? ` · settings ${botEsc(JSON.stringify(c.settings))}`
+        : "";
+      return `<div class="hint" style="opacity:.85">${bits.join(" · ")}${settings}</div>`;
+    };
     const liveHtml = entries
       .sort((a, b) => String(a.symbol).localeCompare(String(b.symbol)))
       .map((x) => {
@@ -6867,6 +6882,7 @@ async function loadLab() {
         const gross = x.gross || {};
         const meta = [
           x.timeframe || data.timeframe,
+          x.ruleId ? `rule ${x.ruleId}` : "",
           x.covered
             ? `data ${String(x.covered.from).slice(0, 10)} → ${String(x.covered.to).slice(0, 10)}`
             : "",
@@ -6888,17 +6904,17 @@ async function loadLab() {
               ? ` and <strong>${coin.matchOrBeatTStat}/${coin.runs}</strong> match or beat t=${coin.realTStat}; ${coin.matchOrBeatBoth}/${coin.runs} match or beat both.`
               : ".") +
             (coin.error ? ` (${botEsc(coin.error)})` : "") +
-            "</div>";
+            "</div>" + checkMetaHtml(coin);
         }
         if (sens) {
           checksHtml +=
             `<div class="hint">Sensitivity (${sens.runs} runs, settings moved ±${sens.rangePct}% at random): worst net R <strong>${sens.worstNetR == null ? "—" : sens.worstNetR}R</strong>, ` +
             `worst t-stat <strong>${sens.worstTStat == null ? "—" : sens.worstTStat}</strong>, ` +
-            `<strong>${sens.aboveGate}/${sens.runs}</strong> runs above the +0.08R gate.</div>`;
+            `<strong>${sens.aboveGate}/${sens.runs}</strong> runs above the +0.08R gate.</div>` + checkMetaHtml(sens);
         }
         if (ks) {
           checksHtml +=
-            `<div class="hint">Kill switch: worst tested drawdown <strong>${ks.worstDrawdownR}R</strong> → stop threshold <strong>${Number(ks.thresholdPct).toFixed(2)}%</strong> of demo equity (1.5×, at ${ks.riskPct}% risk per trade).</div>`;
+            `<div class="hint">Kill switch: worst tested drawdown <strong>${ks.worstDrawdownR}R</strong> → stop threshold <strong>${Number(ks.thresholdPct).toFixed(2)}%</strong> of demo equity (1.5×, at ${ks.riskPct}% risk per trade).</div>` + checkMetaHtml(ks);
         }
         if (checks.error) {
           checksHtml += `<div class="hint" style="color:#f5b942">Extra checks error: ${botEsc(checks.error)}</div>`;
@@ -6998,7 +7014,21 @@ async function loadLab() {
           .join("") +
         "</div>"
       : "";
-    host.innerHTML = pausedHtml + liveHtml + pendingHtml + researchHtml + researchError + emptyResearch;
+    const legacyRows = (data.legacyInvalidRows || []).filter((r) => r && r.symbol);
+    const legacyHtml = legacyRows.length
+      ? '<div style="margin-bottom:14px;padding:10px 12px;border-radius:10px;background:rgba(216,60,62,.08);border:1px solid rgba(216,60,62,.25)">' +
+        '<strong style="font-size:13px;color:#ff9a9a">Old invalid rows labelled and removed from the verdict</strong>' +
+        '<div class="hint">These rows ran the 15m zone plan under a daily rule id. They are kept only as labelled history.</div>' +
+        legacyRows
+          .map(
+            (r) =>
+              `<div class="hint" style="margin-top:5px"><strong>${botEsc(String(r.symbol))}</strong> — old ${botEsc(String(r.timeframe || "?"))} row` +
+              `${r.ruleId ? ` (${botEsc(String(r.ruleId))})` : ""}${r.trades != null ? `, ${r.trades} trades` : ""} · ${botEsc(String(r.invalidReason || "invalid"))}</div>`
+          )
+          .join("") +
+        "</div>"
+      : "";
+    host.innerHTML = legacyHtml + pausedHtml + liveHtml + pendingHtml + researchHtml + researchError + emptyResearch;
   } catch {
     /* leave whatever is on screen */
   }
