@@ -10,7 +10,7 @@ const fs = require("fs");
 const path = require("path");
 const { writeJson, realTarget } = require("./atomicWrite");
 const marketscope = require("./marketscope");
-const { demoWindow } = require("./liverule");
+const { demoWindow, APPROVED_LOTS } = require("./liverule");
 
 const FILE = require("./stateDir").file("settings.json");
 
@@ -731,6 +731,10 @@ const EXEC_DEFAULTS = {
   stopOutPct: 100,
   symbolSuffix: "m",
   symbolOverrides: { NASDAQ: "USTEC" },
+  // Owner-approved fixed order size per market, in lots. NASDAQ uses 0.05 on
+  // TickerAll (the broker minimum) instead of the 0.5% risk calculation; its
+  // real risk is reported on the order and the position size card.
+  symbolLots: { ...APPROVED_LOTS },
   bridgeUrl: "",
   bridgeSecret: "",
   // A broker's own REST API, for accounts with no terminal to run: the app
@@ -826,6 +830,7 @@ function getExecConfig() {
     // must never switch the daily stop on.
     dailyStop: exec.dailyStop === true,
     symbolOverrides: { ...EXEC_DEFAULTS.symbolOverrides, ...(exec.symbolOverrides || {}) },
+    symbolLots: { ...EXEC_DEFAULTS.symbolLots, ...(exec.symbolLots || {}) },
     tv: { ...EXEC_DEFAULTS.tv, ...(exec.tv || {}) },
     ea: { ...EXEC_DEFAULTS.ea, ...(exec.ea || {}) },
     direct: { ...EXEC_DEFAULTS.direct, ...(exec.direct || {}) },

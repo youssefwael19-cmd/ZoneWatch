@@ -1,5 +1,5 @@
 /**
- * Live daily rules (XAUUSD Round 27 v2; BTCUSD Round 30 v1; NASDAQ Round 32 v1).
+ * Live daily rules (XAUUSD Round 27 v2; BTCUSD Round 30 v1; NASDAQ Round 36 v1).
  *
  * A daily rule reads completed daily bars only. The last daily bar that has
  * finished is the signal bar; the entry is the next daily open, which is the
@@ -93,8 +93,12 @@ function evaluate({ symbol, bars, rule, at = Date.now() }) {
     }
     if (close > hi && close > sma[i]) side = "BUY";
     else if (close < lo && close < sma[i]) side = "SELL";
-  } else if (rule.id === "nasdaq-daily-momentum-250-v1") {
-    const lookback = Number(rule.lookback) || 250;
+  } else if (
+    rule.id === "nasdaq-daily-momentum-300-v1" ||
+    rule.id === "nasdaq-daily-momentum-250-v1"
+  ) {
+    const fallback = rule.id === "nasdaq-daily-momentum-300-v1" ? 300 : 250;
+    const lookback = Number(rule.lookback) || fallback;
     if (i < lookback) return null;
     if (close > Number(done[i - lookback].c)) side = "BUY";
   }
@@ -114,13 +118,21 @@ function evaluate({ symbol, bars, rule, at = Date.now() }) {
 
 /**
  * True when the NASDAQ long-only momentum rule has flipped off at the last
- * completed daily bar: the close is no longer above the close 250 days before.
+ * completed daily bar: the close is no longer above the close 300 days before
+ * (or 250 days for a position still carrying the old rule).
  */
 function momentumFlipped({ bars, rule, at = Date.now() }) {
-  if (!rule || rule.id !== "nasdaq-daily-momentum-250-v1") return null;
+  if (!rule) return null;
+  if (
+    rule.id !== "nasdaq-daily-momentum-300-v1" &&
+    rule.id !== "nasdaq-daily-momentum-250-v1"
+  ) {
+    return null;
+  }
   const done = completedBars(bars, at);
   const i = done.length - 1;
-  const lookback = Number(rule.lookback) || 250;
+  const fallback = rule.id === "nasdaq-daily-momentum-300-v1" ? 300 : 250;
+  const lookback = Number(rule.lookback) || fallback;
   if (i < lookback) return null;
   const close = Number(done[i].c);
   const refClose = Number(done[i - lookback].c);
@@ -138,7 +150,7 @@ function momentumFlipped({ bars, rule, at = Date.now() }) {
 
 /**
  * Turn an evaluation into a live signal at the next daily open (the current
- * live quote). Stop = 2.0×ATR(14) from entry with the tested 4× spread floor.
+ * live quote). Stop = rule.stopAtr × ATR(14) from entry with the tested 4× spread floor.
  * Gold takes profit at 2R; BTCUSD trails; NASDAQ trails and exits on the
  * momentum flip.
  */

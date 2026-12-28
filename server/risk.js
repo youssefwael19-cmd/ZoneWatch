@@ -8,9 +8,10 @@
  * Nasdaq index CFDs: conventionally $1 per point per lot.
  */
 
-function roundLots(value) {
-  if (!Number.isFinite(value) || value <= 0) return 0;
-  if (value < 0.01) return 0.01; // broker minimum
+function roundLots(value, minLot = 0.01) {
+  const floor = Number(minLot) > 0 ? Number(minLot) : 0.01;
+  if (!Number.isFinite(value) || value <= 0) return floor;
+  if (value < floor) return floor; // broker minimum
   return Number(value.toFixed(2));
 }
 
@@ -22,7 +23,7 @@ function roundLots(value) {
  * @param {number} args.stop          stop price
  * @param {number} args.valuePerPointPerLot  money per 1.0 of price per lot
  */
-function sizePosition({ accountSize, riskPercent, entry, stop, valuePerPointPerLot }) {
+function sizePosition({ accountSize, riskPercent, entry, stop, valuePerPointPerLot, minLot = 0.01 }) {
   const balance = Number(accountSize);
   const riskPct = Number(riskPercent);
   const entryPrice = Number(entry);
@@ -38,7 +39,7 @@ function sizePosition({ accountSize, riskPercent, entry, stop, valuePerPointPerL
   const riskMoney = (balance * riskPct) / 100;
   const perLotRisk = distance * perPoint;
   const rawLots = riskMoney / perLotRisk;
-  const lots = roundLots(rawLots);
+  const lots = roundLots(rawLots, minLot);
 
   // The broker's 0.01 floor can put more on the line than the percentage asked
   // for: on a $200 account a gold stop that sizes to 0.0076 lots becomes 0.01,

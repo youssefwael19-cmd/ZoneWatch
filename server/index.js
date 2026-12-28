@@ -16,7 +16,7 @@ const cycleCache = require("./cycleCache");
 
 const market = require("./market");
 const marketscope = require("./marketscope");
-const { demoWindow, liveRuleFor, liveRulesSummary } = require("./liverule");
+const { demoWindow, liveRuleFor, liveRulesSummary, APPROVED_LOTS } = require("./liverule");
 const dailyRuleMod = require("./dailyrule");
 const newsPlaybook = require("./newsplaybook");
 const zonesStore = require("./zones");
@@ -1149,6 +1149,7 @@ async function buildSnapshot() {
         entry: signal.entry,
         stop: signal.stop,
         valuePerPointPerLot: inst.valuePerPointPerLot,
+        minLot: APPROVED_LOTS[inst.symbol] || 0.01,
       });
     }
 
@@ -1786,7 +1787,7 @@ async function buildSnapshot() {
     approvedSignals.push({ signal, gate: gateVerdict });
   }
 
-  // Live daily rules (XAUUSD Round 27 v2; BTCUSD Round 30 v1; NASDAQ Round 32
+  // Live daily rules (XAUUSD Round 27 v2; BTCUSD Round 30 v1; NASDAQ Round 36
   // v1). They are standalone rules: no zone and no confluence checklist. A
   // signal fires once per completed daily bar, enters at the next daily open
   // (the live quote), and is sized by the same 0.5% risk setting as every other
@@ -2579,6 +2580,11 @@ app.get("/api/health", (_req, res) =>
   })
 );
 app.get("/api/instruments", (_req, res) => res.json({ ok: true, ...fullInfo() }));
+
+/** Public live rules, including the approved NASDAQ 0.05-lot order size. */
+app.get("/api/rules", (_req, res) => {
+  res.json({ ok: true, ...liveRulesSummary() });
+});
 
 /**
  * What this run has asked of the state folder, per file. Read-only, unauthenticated

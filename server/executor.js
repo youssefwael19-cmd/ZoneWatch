@@ -441,8 +441,15 @@ function sizeFor(signal, equityNow) {
   if (!(stopDistance > 0) || !(perUnit > 0)) return null;
 
   const rawLots = riskAmount / (stopDistance * perUnit);
+  const approvedLots = Number((config.symbolLots || {})[signal.symbol]);
+  const fixedLots = config.mode === "direct" && approvedLots > 0 ? approvedLots : 0;
   let lots;
-  if (settings.getExecConfig().mode === "paper") {
+  if (fixedLots > 0) {
+    // Youssef approved this fixed size for the market (NASDAQ 0.05 lots on
+    // TickerAll). It can sit above the 0.5% budget, so the real risk is
+    // reported below rather than refused. Gold and BTC keep the risk sizing.
+    lots = fixedLots;
+  } else if (settings.getExecConfig().mode === "paper") {
     // Paper sizes fractionally, down to a ten-thousandth of a lot. A small
     // balance with a 0.01 floor risked ten times the cap on gold, so the lot
     // minimum — not the percentage — decided the risk of every trade. These
@@ -465,7 +472,7 @@ function sizeFor(signal, equityNow) {
   // A direct API fills in units, not lots, and a fraction of its minimum is
   // simply rejected. Refuse here instead of rounding up: rounding up would
   // quietly multiply the risk this limit exists to cap.
-  if (settings.getExecConfig().mode === "direct") {
+  if (settings.getExecConfig().mode === "direct" && !(fixedLots > 0)) {
     const perLot = brokers.unitsPerLot(signal.symbol, settings.getExecConfig());
     const minLots = perLot > 0 ? 1 / perLot : 0;
     if (minLots > 0 && lots < minLots) {
@@ -485,6 +492,7 @@ function sizeFor(signal, equityNow) {
 
   return {
     lots,
+    fixedLots: fixedLots > 0,
     riskAmount: Number(riskAmount.toFixed(2)),
     riskMoney,
     riskPctActual,

@@ -26,15 +26,18 @@
  *            the 100th daily bar. 143 trades, +0.474R net, t 3.50, 3/3 blocks;
  *            both halves passed under the BTC design.
  *
- *   NASDAQ — daily 250-day time-series momentum long only v1 (Round 32):
- *            BUY at the next daily open when the daily close is above the
- *            close 250 days ago; no shorts. Initial stop 2.0×ATR(14) with a
- *            4× spread floor. Trail the stop 3.0×ATR(14) behind the best close
- *            since entry, with the 4× spread floor. Close at the daily close
- *            when momentum flips (close no longer above the close 250 days
- *            before). No fixed target and no time exit. 366 trades, +0.284R
- *            net, t 2.95, 3/3 blocks; NQ=F cross-check 186 trades, +0.252R,
- *            t 2.08, 3/3. Both full samples passed Round 32.
+ *   NASDAQ — daily 300-day time-series momentum long only v1 (Round 36,
+ *            approved by Youssef on 28 December 2026): BUY at the next daily
+ *            open when the daily close is above the close 300 days ago; no
+ *            shorts. Initial stop 2.5×ATR(14) with a 4× spread floor. Trail
+ *            the stop 3.6×ATR(14) behind the best close since entry, with the
+ *            4× spread floor. Close at the daily close when momentum flips
+ *            (close no longer above the close 300 days before). No fixed
+ *            target and no time exit. 255 trades, +0.345R net, t 3.19, 3/3
+ *            blocks (+0.406 / +0.071 / +0.509), worst drawdown 7.439R;
+ *            coin flip 0/1000, sensitivity 100/100 above gate, 2010-2014
+ *            +1.133R on 17 trades. Replaced the 250-day rule (+0.284R,
+ *            t 2.95, drawdown 10.703R).
  *
  * These values are the single source of truth for the watcher and the executor.
  * Keep them equal to the tested variants.
@@ -47,6 +50,9 @@ const LIVE_RULE = {
   targetR: 1,
   holdHours: 168,
 };
+
+/** Owner-approved fixed order size per market, in lots. */
+const APPROVED_LOTS = Object.freeze({ NASDAQ: 0.05 });
 
 /** Daily rules that passed the research gate and are live now. */
 const DAILY_RULES = {
@@ -82,21 +88,23 @@ const DAILY_RULES = {
     test: { trades: 143, netR: 0.474, tStat: 3.5, blocks: "3/3", round: 30 },
   },
   NASDAQ: {
-    id: "nasdaq-daily-momentum-250-v1",
-    name: "Daily 250-day time-series momentum long only v1",
+    id: "nasdaq-daily-momentum-300-v1",
+    name: "Daily 300-day time-series momentum long only v1",
     timeframe: "1d",
-    lookback: 250,
+    lookback: 300,
     atrPeriod: 14,
-    stopAtr: 2.0,
-    trailAtr: 3.0,
+    stopAtr: 2.5,
+    trailAtr: 3.6,
     trailMinSpreads: 4,
     minStopSpreads: 4,
     targetR: null,
     maxHoldBars: 0,
     longOnly: true,
+    lots: APPROVED_LOTS.NASDAQ,
+    minLots: APPROVED_LOTS.NASDAQ,
     entry: "next daily open",
-    exit: "initial stop 2.0x ATR(14); trail 3.0x ATR(14) behind the best close with a 4x spread floor; close at the daily close when momentum flips (close no longer above the close 250 days before); no fixed target and no time exit",
-    test: { trades: 366, netR: 0.284, tStat: 2.95, blocks: "3/3", round: 32 },
+    exit: "initial stop 2.5x ATR(14); trail 3.6x ATR(14) behind the best close with a 4x spread floor; close at the daily close when momentum flips (close no longer above the close 300 days before); no fixed target and no time exit",
+    test: { trades: 255, netR: 0.345, tStat: 3.19, blocks: "3/3", round: 36, worstDrawdownR: 7.439 },
   },
 };
 
@@ -143,10 +151,12 @@ function liveRulesSummary() {
   return {
     riskPct: 0.5,
     demoOnly: true,
+    approvedLots: { ...APPROVED_LOTS },
+    sizing: { NASDAQ: { lots: APPROVED_LOTS.NASDAQ, minLots: APPROVED_LOTS.NASDAQ } },
     markets: {
       XAUUSD: { ...daily.XAUUSD },
       BTCUSD: { ...daily.BTCUSD },
-      NASDAQ: { ...daily.NASDAQ },
+      NASDAQ: { ...daily.NASDAQ, lots: APPROVED_LOTS.NASDAQ, minLots: APPROVED_LOTS.NASDAQ },
     },
     daily,
   };
@@ -158,7 +168,7 @@ function liveRulesSummary() {
  * NASDAQ moved to its daily momentum rule on 26 December 2026. Demo
  * auto-trading runs the live rule for the three app
  * markets: XAUUSD daily SMA(200) trend v2, BTCUSD daily 20-day breakout with
- * 2.0×ATR trailing exit, and NASDAQ daily 250-day momentum long only v1.
+ * 2.0×ATR trailing exit, and NASDAQ daily 300-day momentum long only v1.
  * Orders go to the Exness MT5 demo account through TickerAll (direct mode,
  * demo only). Live risk stays 0.5% per trade. Daily limits are not changed.
  */
@@ -166,7 +176,7 @@ const DEMO_WINDOW = {
   id: "demo-live-rules-2026-12-25",
   from: "2026-12-23T00:00:00.000Z",
   until: null,
-  label: "Demo trading on the live rules (gold SMA200 v2, Bitcoin breakout, Nasdaq 250-day momentum)",
+  label: "Demo trading on the live rules (gold SMA200 v2, Bitcoin breakout, Nasdaq 300-day momentum)",
   markets: ["XAUUSD", "NASDAQ", "BTCUSD"],
   riskPct: 0.5,
   minStopSpreads: 4,
@@ -196,6 +206,7 @@ function demoWindow(now = Date.now()) {
 module.exports = {
   LIVE_RULE,
   BASE_MARKET_RULE,
+  APPROVED_LOTS,
   DAILY_RULES,
   MARKET_RULES,
   liveRuleFor,

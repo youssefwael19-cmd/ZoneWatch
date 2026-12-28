@@ -3442,6 +3442,26 @@ function recalcSize() {
   const units = riskMoney / (distance * perUnit);
   const lots = units / lot;
 
+  if (symbol === "NASDAQ") {
+    // Exness minimum on TickerAll is 0.05 lots. Show the real stop risk at the
+    // size that will actually be sent, not the smaller 0.5% budget figure.
+    const minLot = 0.05;
+    const step = 0.01;
+    const sized = Math.max(minLot, Math.floor((lots + 1e-9) / step) * step);
+    const actualLots = Number(sized.toFixed(2));
+    const actualRisk = actualLots * distance * perUnit * lot;
+    const actualPct = (actualRisk / bal) * 100;
+    out.innerHTML =
+      `Risking <strong>${riskMoney.toFixed(2)}</strong> over a <strong>${distance.toFixed(2)}</strong> move ` +
+      `→ <strong>${actualLots.toFixed(2)} lots</strong><br>` +
+      `Real stop risk at ${actualLots.toFixed(2)} lots: <strong>${actualRisk.toFixed(2)} (${actualPct.toFixed(2)}% of balance)</strong>` +
+      (actualLots > lots + 1e-9
+        ? ` <span class="hint">— ${riskPct}% budgets ${lots.toFixed(4)} lots, below the broker minimum 0.05, so the order uses 0.05.</span>`
+        : "") +
+      `<br><span class="hint">NASDAQ uses the approved fixed 0.05-lot size on Exness. Check your broker's spec before ordering.</span>`;
+    return;
+  }
+
   out.innerHTML =
     `Risking <strong>${riskMoney.toFixed(2)}</strong> over a <strong>${distance.toFixed(2)}</strong> move ` +
     `→ <strong>${lots >= 1 ? lots.toFixed(2) + " lots" : units.toFixed(0) + " " + unit}</strong>` +
@@ -4505,7 +4525,10 @@ function paintOrderAttempts(rows) {
     const when = row.at ? String(row.at).replace("T", " ").slice(5, 16) : "—";
     const reason =
       row.result === "placed"
-        ? `placed${row.brokerOrderId ? ` #${esc(row.brokerOrderId)}` : ""}${row.lots != null ? ` · ${esc(row.lots)} lots` : ""}`
+        ? `placed${row.brokerOrderId ? ` #${esc(row.brokerOrderId)}` : ""}${row.lots != null ? ` · ${esc(row.lots)} lots` : ""}` +
+          (row.riskMoney != null
+            ? ` · risk $${Number(row.riskMoney).toFixed(2)}${row.percentOfEquity != null ? ` (${Number(row.percentOfEquity).toFixed(2)}%)` : ""}`
+            : "")
         : esc(row.reason || "skipped");
     const tone = row.result === "placed" ? "#7ff0cf" : "#f6d38d";
     html +=
