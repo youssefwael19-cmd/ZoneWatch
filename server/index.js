@@ -2278,15 +2278,15 @@ async function buildSnapshot() {
     for (const fail of trailed.errors) {
       console.error(`executor: could not move the ${fail.symbol} stop — ${fail.reason}`);
     }
-    // Live daily rules: trailing stops behind the best close, the rule time
-    // exits and the NASDAQ momentum-flip exit.
+    // Live daily rules: the gold break-even move, trailing stops behind the
+    // best close, the rule time exits and the NASDAQ momentum-flip exit.
     const dailyManaged = await executor.manageDailyRules(priceBySymbol, dailyBySymbol);
     for (const step of dailyManaged.moved) {
       const action = step.closed
         ? step.closed === "time-exit"
           ? "time exit"
           : step.closed
-        : `stop -> ${step.stop}`;
+        : `stop -> ${step.stop}${step.breakEven ? " (break-even)" : ""}`;
       console.log(
         `daily rule: ${step.symbol} ${step.side} ${action}${step.rule ? ` (${step.rule})` : ""}`
       );

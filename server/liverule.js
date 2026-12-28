@@ -9,13 +9,17 @@
  * data (Youssef approved both on 25 December 2026). NASDAQ moved to its daily
  * momentum rule on 26 December 2026:
  *
- *   XAUUSD — daily SMA(200) trend v2 (Round 27): BUY at the next daily open
- *            when the daily close is above SMA(200) and SMA(200) is above its
- *            value 20 daily bars ago; SELL is the mirror. Stop 2.0×ATR(14)
- *            with a 4× spread floor. Target 2R. Time exit at the close of the
- *            20th daily bar. 519 trades, +0.190R net, t 3.51, 3/3 blocks; both
- *            halves passed. The tested rule used the 4× spread floor and had
- *            no 07:00–21:00 UTC entry window, so those are the values kept.
+ *   XAUUSD — daily SMA(200) trend v2 (Round 27) with the tested break-even
+ *            stop (Round 31, approved by Youssef on 28 December 2026): BUY at
+ *            the next daily open when the daily close is above SMA(200) and
+ *            SMA(200) is above its value 20 daily bars ago; SELL is the mirror.
+ *            Stop 2.0×ATR(14) with a 4× spread floor. Target 2R. Time exit at
+ *            the close of the 20th daily bar. After a daily close at +1R or
+ *            more, move the stop to break-even (entry plus 0.22 spread + 2 ×
+ *            0.055 slippage for BUY; the mirror for SELL). 482 trades, +0.226R
+ *            net, t 3.57, 3/3 blocks (+0.281 / +0.113 / +0.268), win rate
+ *            41.9%, 215 trades moved to break-even. Replaced the old gold rule
+ *            exit (+0.190R, t 3.51).
  *
  *   BTCUSD — daily 20-day closing breakout with 2.0×ATR trailing exit v1
  *            (Round 30, BTC test design): BUY at the next daily open when the
@@ -67,9 +71,12 @@ const DAILY_RULES = {
     minStopSpreads: 4,
     targetR: 2,
     maxHoldBars: 20,
+    breakEvenAtR: 1,
+    breakEvenSpread: 0.22,
+    breakEvenSlippage: 0.055,
     entry: "next daily open",
-    exit: "stop 2.0x ATR(14); target 2R; close at the close of the 20th daily bar",
-    test: { trades: 519, netR: 0.19, tStat: 3.51, blocks: "3/3", round: 27 },
+    exit: "stop 2.0x ATR(14); move stop to break-even after a daily close at +1R (entry + 0.22 spread + 2 x 0.055 slippage for BUY, mirror for SELL); target 2R; close at the close of the 20th daily bar",
+    test: { trades: 482, netR: 0.226, tStat: 3.57, blocks: "3/3", round: 31, winRate: 41.9, movedToBreakEven: 215 },
   },
   BTCUSD: {
     id: "daily-breakout-trail-v1",

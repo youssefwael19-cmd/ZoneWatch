@@ -2101,13 +2101,14 @@ function rebase(balance) {
  * Each position opened by a daily rule carries its rule parameters and the ATR
  * measured at its signal bar. The BTCUSD rule trails its stop 2.0×ATR behind the
  * best completed daily close since entry and has a safety time exit at the
- * close of the 100th daily bar. The XAUUSD rule keeps its fixed stop, 2R target
- * and time exit at the close of the 20th daily bar. The NASDAQ rule trails its
- * stop 3.0×ATR (with the 4× spread floor) behind the best completed close and
- * closes at the daily close when the 250-day momentum flips off. A paper
- * position is settled here; a direct position has its stop amended at the
- * broker and its exit closed at the broker, with the ledger settled by the
- * normal reconcile.
+ * close of the 100th daily bar. The XAUUSD rule starts with its 2.0×ATR stop,
+ * moves that stop to break-even after a completed daily bar closes at +1R or
+ * better, keeps its 2R target and time exit at the close of the 20th daily bar.
+ * The NASDAQ rule trails its stop 3.6×ATR (with the 4× spread floor) behind the
+ * best completed close and closes at the daily close when the 300-day momentum
+ * flips off. A paper position is settled here; a direct position has its stop
+ * amended at the broker and its exit closed at the broker, with the ledger
+ * settled by the normal reconcile.
  */
 async function manageDailyRules(priceBySymbol, dailyBySymbol) {
   const config = settings.getExecConfig();
@@ -2197,6 +2198,103 @@ async function manageDailyRules(priceBySymbol, dailyBySymbol) {
         }
       }
       continue;
+    }
+
+    // XAUUSD break-even stop: once any completed daily bar closes at +1R or
+    // better, move the stop to entry plus the cost buffer (spread + 2×slippage)
+    // for BUY, or the mirror for SELL. It applies from the next bar and never
+    // loosens a stop that is already tighter. If that bar also touched the
+    // target, the target counts first, so it does not trigger this move.
+    const breakEvenAtR = Number(rule.breakEvenAtR) || 0;
+    if (breakEvenAtR > 0) {
+      const entry = Number(pos.entry);
+      const risk = Math.abs(entry - Number(pos.initialStop ?? pos.stop));
+      const buy = pos.side === "BUY";
+      if (entry > 0 && risk > 0) {
+        const target = Number(pos.target);
+        const trigger = afterEntry.find((b) => {
+          const close = Number(b.c);
+          if (!Number.isFinite(close)) return false;
+          const reached = buy
+            ? close >= entry + risk * breakEvenAtR
+            : close <= entry - risk * breakEvenAtR;
+          if (!reached) return false;
+          if (Number.isFinite(target) && target > 0) {
+            if (buy && Number(b.h) >= target) return false;
+            if (!buy && Number(b.l) <= target) return false;
+          }
+          return true;
+        });
+        if (trigger) {
+          const spread =
+            Number.isFinite(Number(rule.breakEvenSpread)) && Number(rule.breakEvenSpread) >= 0
+              ? Number(rule.breakEvenSpread)
+              : pos.symbol === "XAUUSD"
+                ? 0.22
+                : 0;
+          const slippage =
+            Number.isFinite(Number(rule.breakEvenSlippage)) && Number(rule.breakEvenSlippage) >= 0
+              ? Number(rule.breakEvenSlippage)
+              : pos.symbol === "XAUUSD"
+                ? 0.055
+                : 0;
+          const buffer = spread + 2 * slippage;
+          const beStop = Number((buy ? entry + buffer : entry - buffer).toFixed(6));
+          const currentStop = Number(pos.stop);
+          const improves = buy ? beStop > currentStop + 1e-9 : beStop < currentStop - 1e-9;
+          if (improves) {
+            const at = new Date().toISOString();
+            const logEntry = {
+              at,
+              stop: beStop,
+              rule: rule.id,
+              breakEven: true,
+              breakEvenAtR,
+              triggerBarAt: trigger.t != null ? new Date(Number(trigger.t)).toISOString() : null,
+              triggerClose: Number(trigger.c),
+            };
+            if (config.mode === "paper") {
+              pos.stop = beStop;
+              pos.trailError = null;
+              pos.breakEven = logEntry;
+              pos.trail = [...(pos.trail || []), { ...logEntry, via: "paper" }];
+              moved.push({
+                symbol: pos.symbol,
+                side: pos.side,
+                stop: pos.stop,
+                rule: rule.id,
+                breakEven: true,
+              });
+              dirty = true;
+            } else {
+              const sent =
+                config.mode === "bridge"
+                  ? await modifyAtBridge(pos, beStop)
+                  : await modifyAtBroker(pos, beStop);
+              if (!sent.ok) {
+                pos.trailError = sent.reason;
+                errors.push({ symbol: pos.symbol, stop: beStop, reason: sent.reason });
+                dirty = true;
+                continue;
+              }
+              pos.stop = Number(sent.stop);
+              pos.trailError = null;
+              logEntry.stop = pos.stop;
+              pos.breakEven = logEntry;
+              pos.trail = [...(pos.trail || []), { ...logEntry, via: config.mode }];
+              moved.push({
+                symbol: pos.symbol,
+                side: pos.side,
+                stop: pos.stop,
+                rule: rule.id,
+                breakEven: true,
+              });
+              dirty = true;
+            }
+            continue;
+          }
+        }
+      }
     }
 
     // Trailing stop: behind the best close since entry. Default 2.0x ATR(14 at

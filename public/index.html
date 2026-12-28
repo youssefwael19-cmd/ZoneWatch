@@ -3878,6 +3878,14 @@ function renderMarketDetail(symbol) {
   }
   const rule = (watch.rules && watch.rules.markets && watch.rules.markets[symbol]) || {};
   const ruleName = rule.name || "No live rule for this market";
+  const beR = Number(rule.breakEvenAtR) || 0;
+  const beBuffer =
+    beR > 0
+      ? (Number(rule.breakEvenSpread) || 0) + 2 * (Number(rule.breakEvenSlippage) || 0)
+      : 0;
+  const ruleNote = beR > 0
+    ? `After a daily close at +${beR}R or better, the stop moves to break-even (entry ${beBuffer.toFixed(2)} ${symbol === "XAUUSD" ? "above for BUY / below for SELL" : "in the trade's favour"}) and stays there.`
+    : "";
   const openOrders = (window.__zwMoney && window.__zwMoney.exnessOrders && window.__zwMoney.exnessOrders.openOrders) || [];
   const open = openOrders.filter((o) => o && o.symbol === symbol);
   const posHtml = open.length
@@ -3903,6 +3911,7 @@ function renderMarketDetail(symbol) {
     <div class="md-card">
       <div class="md-label">Live rule</div>
       <div class="md-value">${mcardEsc(ruleName)}</div>
+      ${ruleNote ? `<div class="hint" style="margin-top:4px">${mcardEsc(ruleNote)}</div>` : ""}
     </div>
     <div class="md-card">
       <div class="md-label">Open position</div>
