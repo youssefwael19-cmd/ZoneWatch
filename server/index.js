@@ -2914,6 +2914,7 @@ app.get("/api/money", (_req, res) => {
     ok: true,
     account: accountTotals,
     exnessOrders,
+    drawdownGuard: account.drawdownGuard || null,
     orderAttempts: orderAttemptsMod.list(),
     shadow: totals(shadow),
     // Which book is which, so the two balances are never read as one account.

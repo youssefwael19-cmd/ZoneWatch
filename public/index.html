@@ -4470,6 +4470,7 @@ async function loadMoney() {
           ? `<div class="hint" style="margin-top:6px">No Exness order yet: fills need a signal that clears the lab and brain gates.</div>`
           : "");
     paintOrderAttempts(d.orderAttempts);
+    if (d.drawdownGuard) paintDrawdownGuard(d.drawdownGuard);
     window._zwMoneyAt = Date.now();
     window.__zwMoney = d;
     renderHomeMarkets();
@@ -4493,15 +4494,15 @@ function paintOrderAttempts(rows) {
       '<div class="hint">No direct order attempt recorded yet. Each placed or skipped Exness direct order will show here, and stays through restarts and deploys.</div>';
     return;
   }
-  html += `<div class="hint" style="margin-bottom:4px">${list.length} kept · newest first</div>`;
-  html += '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr>' +
+  html += `<div class="hint" style="margin-bottom:4px">${list.length} kept · newest first · times UTC</div>`;
+  html += '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table style="width:100%;border-collapse:collapse;font-size:12px;white-space:normal"><thead><tr>' +
     `<th style="text-align:left;padding:4px 6px;white-space:nowrap">Time</th>` +
     `<th style="text-align:left;padding:4px 6px;white-space:nowrap">Market</th>` +
     `<th style="text-align:left;padding:4px 6px;white-space:nowrap">Side</th>` +
     `<th style="text-align:left;padding:4px 6px">Reason</th>` +
     '</tr></thead><tbody>';
   for (const row of list.slice(0, 10)) {
-    const when = row.at ? String(row.at).replace("T", " ").slice(5, 16) + " UTC" : "—";
+    const when = row.at ? String(row.at).replace("T", " ").slice(5, 16) : "—";
     const reason =
       row.result === "placed"
         ? `placed${row.brokerOrderId ? ` #${esc(row.brokerOrderId)}` : ""}${row.lots != null ? ` · ${esc(row.lots)} lots` : ""}`
@@ -4511,7 +4512,7 @@ function paintOrderAttempts(rows) {
       `<tr><td style="${cell};white-space:nowrap">${esc(when)}</td>` +
       `<td style="${cell};white-space:nowrap"><strong>${esc(row.symbol || "—")}</strong></td>` +
       `<td style="${cell};white-space:nowrap">${esc(row.side || "—")}</td>` +
-      `<td style="${cell};word-break:break-word;color:${tone}">${reason}</td></tr>`;
+      `<td style="${cell};white-space:normal;overflow-wrap:break-word;color:${tone}">${reason}</td></tr>`;
   }
   html += '</tbody></table></div>';
   if (list.length > 10) {
