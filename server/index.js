@@ -34,6 +34,7 @@ const timeframes = require("./timeframes");
 const sessionsMod = require("./sessions");
 const marketCalendar = require("./marketCalendar");
 const marketClosedRetry = require("./marketClosedRetry");
+const orderAttemptsMod = require("./orderAttempts");
 const newsevents = require("./newsevents");
 const tracker = require("./signaltracker");
 const recapMod = require("./recap");
@@ -2913,6 +2914,7 @@ app.get("/api/money", (_req, res) => {
     ok: true,
     account: accountTotals,
     exnessOrders,
+    orderAttempts: orderAttemptsMod.list(),
     shadow: totals(shadow),
     // Which book is which, so the two balances are never read as one account.
     books: ledgerMod.reconcile({
@@ -2933,6 +2935,7 @@ app.get("/api/exec", (_req, res) => {
     tvHint: settings.getTvHint(),
     directHint: settings.getDirectHint(),
     brokerHint: settings.getBrokerHint(),
+    orderAttempts: orderAttemptsMod.list(),
     config: publicExecConfig(settings.getExecConfig()),
   });
 });

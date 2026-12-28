@@ -6,7 +6,7 @@
  * as if they were live would be worse than an honest error.
  */
 
-const CACHE = "zone-watch-shell-v14";
+const CACHE = "zone-watch-shell-v15";
 const SHELL = [
   "/",
   "/privacy",

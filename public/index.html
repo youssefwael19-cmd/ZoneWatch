@@ -2059,6 +2059,8 @@
           <span id="taStatus" class="hint" style="align-self:center;margin-top:0">password not saved — the app cannot reconnect by itself</span>
         </div>
       </div>
+      <div id="orderAttemptsBox" style="margin-top:12px"></div>
+      <div id="ddGuardBox" style="margin-top:12px"></div>
 
       <div class="fields" style="margin-top:12px">
         <div><label>TradingView alerts</label><label style="display:flex;gap:8px;align-items:center;height:34px">
@@ -4467,6 +4469,7 @@ async function loadMoney() {
         : !a.closedCount && !a.openCount
           ? `<div class="hint" style="margin-top:6px">No Exness order yet: fills need a signal that clears the lab and brain gates.</div>`
           : "");
+    paintOrderAttempts(d.orderAttempts);
     window._zwMoneyAt = Date.now();
     window.__zwMoney = d;
     renderHomeMarkets();
@@ -4474,6 +4477,81 @@ async function loadMoney() {
   } catch (err) {
     box.textContent = "Could not load the Exness demo money: " + (err && err.message ? err.message : String(err));
   }
+}
+
+function paintOrderAttempts(rows) {
+  const host = document.getElementById("orderAttemptsBox");
+  if (!host) return;
+  const list = Array.isArray(rows) ? rows : [];
+  const esc = (v) =>
+    String(v == null ? "" : v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const cell = 'padding:4px 6px;border-top:1px solid rgba(255,255,255,.06);vertical-align:top';
+  let html = '<div class="sub">Last order attempts</div>';
+  if (!list.length) {
+    host.innerHTML =
+      html +
+      '<div class="hint">No direct order attempt recorded yet. Each placed or skipped Exness direct order will show here, and stays through restarts and deploys.</div>';
+    return;
+  }
+  html += `<div class="hint" style="margin-bottom:4px">${list.length} kept · newest first</div>`;
+  html += '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr>' +
+    `<th style="text-align:left;padding:4px 6px;white-space:nowrap">Time</th>` +
+    `<th style="text-align:left;padding:4px 6px;white-space:nowrap">Market</th>` +
+    `<th style="text-align:left;padding:4px 6px;white-space:nowrap">Side</th>` +
+    `<th style="text-align:left;padding:4px 6px">Reason</th>` +
+    '</tr></thead><tbody>';
+  for (const row of list.slice(0, 10)) {
+    const when = row.at ? String(row.at).replace("T", " ").slice(5, 16) + " UTC" : "—";
+    const reason =
+      row.result === "placed"
+        ? `placed${row.brokerOrderId ? ` #${esc(row.brokerOrderId)}` : ""}${row.lots != null ? ` · ${esc(row.lots)} lots` : ""}`
+        : esc(row.reason || "skipped");
+    const tone = row.result === "placed" ? "#7ff0cf" : "#f6d38d";
+    html +=
+      `<tr><td style="${cell};white-space:nowrap">${esc(when)}</td>` +
+      `<td style="${cell};white-space:nowrap"><strong>${esc(row.symbol || "—")}</strong></td>` +
+      `<td style="${cell};white-space:nowrap">${esc(row.side || "—")}</td>` +
+      `<td style="${cell};word-break:break-word;color:${tone}">${reason}</td></tr>`;
+  }
+  html += '</tbody></table></div>';
+  if (list.length > 10) {
+    html += `<div class="hint" style="margin-top:4px">Showing the newest 10 of ${list.length}. The full list is in /api/money under orderAttempts.</div>`;
+  }
+  host.innerHTML = html;
+}
+
+function paintDrawdownGuard(g) {
+  const host = document.getElementById("ddGuardBox");
+  if (!host) return;
+  const fmt = (n) =>
+    n == null || !Number.isFinite(Number(n))
+      ? "—"
+      : `${Number(n) < 0 ? "−" : ""}$${Math.abs(Number(n)).toFixed(2)}`;
+  let html = '<div class="sub">Tested-drawdown kill switch</div>';
+  if (!g || !g.active) {
+    const why =
+      g && g.demo === false
+        ? "This guard applies to the Exness demo account only."
+        : "No stored lab drawdown threshold yet. Each market's lab round writes its worst tested drawdown here.";
+    host.innerHTML = html + `<div class="hint">${why}</div>`;
+    return;
+  }
+  const past = Number(g.distanceMoney) <= 0 || g.breached;
+  html +=
+    `<div class="hint">Threshold: <strong>${g.thresholdMultiple}× ${g.worstDrawdownR}R = ${Number(g.thresholdPct).toFixed(2)}% of equity</strong>` +
+    ` (${fmt(g.thresholdMoney)} at peak ${fmt(g.peakEquity)})` +
+    `${g.controllingSymbol ? ` · tightest rule: ${botEsc(g.controllingSymbol)}` : ""}</div>`;
+  html +=
+    `<div class="hint" style="color:${past ? "#ff9a9a" : "#7ff0cf"}">` +
+    (past
+      ? `Current distance: past the threshold by ${fmt(Math.abs(Number(g.distanceMoney) || 0))} (${Math.abs(Number(g.distancePct) || 0).toFixed(2)}% of equity). `
+      : `Current distance: <strong>${fmt(g.distanceMoney)} (${Number(g.distancePct).toFixed(2)}% of equity)</strong> left before the stop. `) +
+    `Equity ${fmt(g.equity)} is ${Number(g.drawdownPct).toFixed(2)}% below peak ${fmt(g.peakEquity)}.</div>`;
+  if (g.stopped) {
+    html +=
+      '<div class="hint" style="color:#ff9a9a;font-weight:600;margin-top:4px">STOPPED — the demo account will not open new trades until Youssef presses Clear stop (Auto → Status → Actions).</div>';
+  }
+  host.innerHTML = html;
 }
 
 async function loadExec() {
@@ -4611,6 +4689,9 @@ async function loadExec() {
            </div>`
         : `<div class="hint">No broker account read yet. Fill in the bridge URL and secret (or the broker API account and token), then press “Read account”.</div>`;
     }
+
+    paintOrderAttempts(d.orderAttempts);
+    paintDrawdownGuard(d.drawdownGuard);
 
     const open = d.open || [];
     document.getElementById("exOpen").innerHTML = open.length
@@ -6762,11 +6843,39 @@ async function loadLab() {
           x.tStat != null ? `t=${x.tStat}` : "",
           x.positiveFolds != null ? `${x.positiveFolds}/3 blocks positive` : "",
         ].filter(Boolean).join(" · ");
+        const checks = x.tests || {};
+        const coin = checks.coinFlip;
+        const sens = checks.sensitivity;
+        const ks = checks.killSwitch;
+        let checksHtml = "";
+        if (coin) {
+          checksHtml +=
+            `<div class="hint">Coin flip (${coin.runs} random runs): <strong>${coin.matchOrBeatNetR}/${coin.runs}</strong> match or beat the real net R (${coin.realNetR}R)` +
+            (coin.matchOrBeatTStat != null
+              ? ` and <strong>${coin.matchOrBeatTStat}/${coin.runs}</strong> match or beat t=${coin.realTStat}; ${coin.matchOrBeatBoth}/${coin.runs} match or beat both.`
+              : ".") +
+            (coin.error ? ` (${botEsc(coin.error)})` : "") +
+            "</div>";
+        }
+        if (sens) {
+          checksHtml +=
+            `<div class="hint">Sensitivity (${sens.runs} runs, settings moved ±${sens.rangePct}% at random): worst net R <strong>${sens.worstNetR == null ? "—" : sens.worstNetR}R</strong>, ` +
+            `worst t-stat <strong>${sens.worstTStat == null ? "—" : sens.worstTStat}</strong>, ` +
+            `<strong>${sens.aboveGate}/${sens.runs}</strong> runs above the +0.08R gate.</div>`;
+        }
+        if (ks) {
+          checksHtml +=
+            `<div class="hint">Kill switch: worst tested drawdown <strong>${ks.worstDrawdownR}R</strong> → stop threshold <strong>${Number(ks.thresholdPct).toFixed(2)}%</strong> of demo equity (1.5×, at ${ks.riskPct}% risk per trade).</div>`;
+        }
+        if (checks.error) {
+          checksHtml += `<div class="hint" style="color:#f5b942">Extra checks error: ${botEsc(checks.error)}</div>`;
+        }
         return (
           `<div style="margin-top:10px;font-size:13px">` +
           `<strong>${x.symbol}</strong> — <span style="color:${colour};font-weight:600">${label}</span>` +
           `<div class="hint">${meta}</div>` +
           `<div class="hint">${plainPausedText(x.verdict)}</div>` +
+          checksHtml +
           (x.edgePaused
             ? `<div class="hint" style="color:#f5b942">No new signals in this market. The old test found no edge. A fresh test that passes reopens it by itself.</div>`
             : "") +
@@ -9095,6 +9204,8 @@ async function loadOrderflow(market) {
   const directFields = $id("dirProvider").closest(".fields");
   const directHint = directFields.nextElementSibling;
   const taRearmBlock = $id("taRearmBlock");
+  const orderAttemptsBox = $id("orderAttemptsBox");
+  const ddGuardBox = $id("ddGuardBox");
   const tvFields = $id("tvOn").closest(".fields");
   const tvHint = tvFields.nextElementSibling;
   const actionRow = $id("exSave").parentElement;
@@ -9132,6 +9243,8 @@ async function loadOrderflow(market) {
   const autoDirect = panel("Direct broker", [
     fieldsBox([dirDivs.dirProvider, dirDivs.dirEnv, dirDivs.dirAccount, dirDivs.dirToken]),
     taRearmBlock,
+    orderAttemptsBox,
+    ddGuardBox,
   ]);
   const autoCTrader = panel("cTrader sign-in", [
     fieldsBox([dirDivs.dirClientId, dirDivs.dirClientSecret, dirDivs.dirRefresh]),

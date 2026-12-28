@@ -109,6 +109,16 @@ const ORB_RANGES = ["2y", "1y", "6mo", "3mo", "60d"];
 const ORB_YAHOO_RANGES = ["60d", "3mo"];
 const ORB_TTL_MS = 12 * 60 * 60 * 1000;
 
+// Youssef's three extra checks, run for every future live-rule round on the
+// three app markets. They are research only and never change a rule or a gate.
+const RESEARCH_CHECKS = {
+  version: "lab-checks-v1",
+  coinFlipRuns: 1000,
+  sensitivityRuns: 100,
+  sensitivityStepPct: 20,
+  drawdownMultiple: 1.5,
+};
+
 const state = {
   running: false,
   lastRunAt: 0,
@@ -337,6 +347,7 @@ function evidenceFor(symbol, plan, entryRange = plan.labRange) {
     timeframe: plan.timeframe,
     rules: liveRuleState(symbol),
     gate: gateBar(),
+    checks: { ...RESEARCH_CHECKS },
     cost: currentCost(symbol),
     entry: seriesIdentity(ticker, plan.timeframe, entryRange),
     daily: seriesIdentity(ticker, "1d", DAILY_RANGE),
@@ -399,6 +410,7 @@ function sameEvidence(stored, expected) {
     if (stored.rules[key] !== expected.rules[key]) return false;
   }
   if (!sameFlat(stored.gate, expected.gate, Object.keys(expected.gate))) return false;
+  if (!sameFlat(stored.checks, expected.checks, Object.keys(expected.checks))) return false;
   if (!sameFlat(stored.cost, expected.cost, COST_KEYS)) return false;
   return (
     sameSeries(stored.entry, expected.entry, "entry") &&
@@ -547,6 +559,64 @@ function writeLab(lab) {
   } catch (err) {
     state.error = err.message;
   }
+}
+
+/**
+ * Register a test before it runs. The registration is written to lab.json with
+ * the test name, rule, gate, parameters and random seed, so no result can be
+ * shown for a test that was not declared before its data was looked at.
+ */
+function preregisterTest({ symbol, test, timeframe, params = {}, seed, ruleId }) {
+  const at = new Date().toISOString();
+  const registration = {
+    id: `${symbol}:${test}:${Date.now().toString(36)}:${Math.floor(Math.random() * 1e6)
+      .toString(36)
+      .padStart(4, "0")}`,
+    symbol,
+    test,
+    at,
+    timeframe,
+    ruleId: ruleId || liveRuleState(symbol).rule,
+    rules: liveRuleState(symbol),
+    gate: gateBar(),
+    checks: { ...RESEARCH_CHECKS },
+    params,
+    seed,
+  };
+  const raw = labForWrite(readLabRaw());
+  const kept = Array.isArray(raw.testRegistrations) ? raw.testRegistrations.slice(-599) : [];
+  raw.testRegistrations = [...kept, registration];
+  raw.updatedAt = at;
+  writeLab(raw);
+  return registration;
+}
+
+function newTestSeed() {
+  return Math.floor(Math.random() * 0xffffffff) >>> 0;
+}
+
+function mulberry32(seed) {
+  let a = Number(seed) >>> 0;
+  return function next() {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Worst peak-to-trough drawdown of cumulative closed-trade R. */
+function worstDrawdownR(trades) {
+  let cum = 0;
+  let peak = 0;
+  let worst = 0;
+  for (const trade of trades || []) {
+    cum += Number(trade && trade.r) || 0;
+    if (cum > peak) peak = cum;
+    const dd = peak - cum;
+    if (dd > worst) worst = dd;
+  }
+  return Number(worst.toFixed(3));
 }
 
 /* ---------------------------- maths ---------------------------- */
@@ -1243,6 +1313,12 @@ function simulateBlock({ symbol, bars, from, to, plan, decimals, trading, exec, 
     const expired = result.outcome === "open";
     const spreadR = Number((Number(result.costs && result.costs.spread) / risk).toFixed(4));
     const commissionR = Number(result.costs && result.costs.commissionR) || 0;
+    const rrMultiple =
+      risk > 0 && Number.isFinite(Number(targetForTrade))
+        ? Math.abs(Number(targetForTrade) - Number(entryForTrade)) / risk
+        : Number(plan.targetR) > 0
+          ? Number(plan.targetR)
+          : 2;
     trades.push({
       entryIndex: fillIndex,
       outcome: expired ? "expired" : result.outcome,
@@ -1258,6 +1334,19 @@ function simulateBlock({ symbol, bars, from, to, plan, decimals, trading, exec, 
       spreadR,
       commissionR,
       totalCostR: Number((spreadR + commissionR).toFixed(4)),
+      // Kept in memory for the coin-flip and sensitivity checks. The stored
+      // verdict only keeps the small fields selected in includeTrades.
+      signalIndex: i,
+      signalEntry: Number(signal.entry),
+      signalStop: Number(signal.stop),
+      signalPrice: Number(signal.price),
+      zoneLow: Number(signal.zone && signal.zone.low),
+      zoneHigh: Number(signal.zone && signal.zone.high),
+      fillEntry: Number(entryForTrade),
+      fillStop: Number(stopForTrade),
+      fillTarget: Number(targetForTrade),
+      rrMultiple: Number(rrMultiple.toFixed(4)),
+      confluenceScore: signal.confluence && signal.confluence.score != null ? signal.confluence.score : null,
     });
 
     const held = Math.max(1, Number(result.bars) || 1);
@@ -1269,6 +1358,302 @@ function simulateBlock({ symbol, bars, from, to, plan, decimals, trading, exec, 
   }
 
   return trades;
+}
+
+/* ---------------------- research checks (Youssef) ---------------------- */
+
+function testResolveOpts(plan) {
+  return {
+    maxHoldBars: plan.maxHoldBars,
+    ...(plan.partialAtR ? { partialAtR: plan.partialAtR } : {}),
+    ...(plan.breakeven === false ? { breakeven: false } : {}),
+    ...(plan.breakevenAtR ? { breakevenAtR: plan.breakevenAtR } : {}),
+  };
+}
+
+/**
+ * Coin-flip check: replace every real entry with a random side at the same
+ * entry time, keeping the same stop distance, the same target multiple and the
+ * same cost model. BUY and SELL outcomes are resolved once per real entry, so
+ * 1,000 random runs are cheap and reproducible from the registered seed.
+ */
+function coinFlipCheck({ symbol, bars, trades, plan, costModel, realOos, realTStat, seed, registrationId }) {
+  const opts = testResolveOpts(plan);
+  const outcomes = [];
+  for (const trade of trades || []) {
+    const idx = Number(trade.entryIndex);
+    const bar = bars[idx];
+    const entry = Number(bar && bar.c);
+    const risk = Number(trade.risk);
+    if (!(entry > 0) || !(risk > 0)) continue;
+    const rr = Number(trade.rrMultiple) > 0 ? Number(trade.rrMultiple) : 2;
+    const runSide = (side) => {
+      const stop = side === "BUY" ? entry - risk : entry + risk;
+      const target = side === "BUY" ? entry + risk * rr : entry - risk * rr;
+      const result = strategies.resolve(
+        bars,
+        idx,
+        { side, entry, stop, target },
+        bars.length,
+        costModel,
+        opts
+      );
+      return result.outcome === "open" ? 0 : Number(result.r) || 0;
+    };
+    outcomes.push({ buy: runSide("BUY"), sell: runSide("SELL") });
+  }
+  const realNetR = realOos && Number.isFinite(Number(realOos.expectancy)) ? Number(realOos.expectancy) : null;
+  const realT = realTStat == null || !Number.isFinite(Number(realTStat)) ? null : Number(realTStat);
+  if (!outcomes.length) {
+    return {
+      registrationId,
+      runs: 0,
+      tradesPerRun: 0,
+      seed,
+      realNetR,
+      realTStat: realT,
+      matchOrBeatNetR: 0,
+      matchOrBeatTStat: realT == null ? null : 0,
+      matchOrBeatBoth: realT == null ? null : 0,
+      randomMeanNetR: null,
+      randomMeanTStat: null,
+      error: "no trades to resample",
+    };
+  }
+  const rng = mulberry32(seed);
+  let matchR = 0;
+  let matchT = 0;
+  let matchBoth = 0;
+  let sumNet = 0;
+  let sumT = 0;
+  let tCount = 0;
+  for (let run = 0; run < RESEARCH_CHECKS.coinFlipRuns; run++) {
+    const values = [];
+    let total = 0;
+    for (const o of outcomes) {
+      const r = rng() < 0.5 ? o.buy : o.sell;
+      values.push(r);
+      total += r;
+    }
+    const expectancy = total / values.length;
+    const ts = tStat(values);
+    const beatR = realNetR == null || expectancy >= realNetR - 1e-9;
+    const beatT = realT == null || (ts != null && ts >= realT);
+    if (beatR) matchR += 1;
+    if (realT != null && beatT) matchT += 1;
+    if (beatR && beatT) matchBoth += 1;
+    sumNet += expectancy;
+    if (ts != null) {
+      sumT += ts;
+      tCount += 1;
+    }
+  }
+  return {
+    registrationId,
+    runs: RESEARCH_CHECKS.coinFlipRuns,
+    tradesPerRun: outcomes.length,
+    seed,
+    realNetR,
+    realTStat: realT,
+    matchOrBeatNetR: matchR,
+    matchOrBeatTStat: realT == null ? null : matchT,
+    matchOrBeatBoth: realT == null ? null : matchBoth,
+    randomMeanNetR: Number((sumNet / RESEARCH_CHECKS.coinFlipRuns).toFixed(4)),
+    randomMeanTStat: tCount ? Number((sumT / tCount).toFixed(2)) : null,
+  };
+}
+
+/** Resolve one real entry again under a perturbed plan. */
+function resolvePerturbedTrade({ symbol, bars, trade, plan, exec, costModel }) {
+  const i = Number(trade.signalIndex);
+  const bar = bars[i];
+  if (!bar || !Number.isFinite(i)) return null;
+  if (Number(plan.minConfluence) > 0 && trade.confluenceScore != null) {
+    if (Number(trade.confluenceScore) < Number(plan.minConfluence)) return null;
+  }
+  const thin = costsMod.thinStop({
+    symbol,
+    entry: trade.signalEntry,
+    stop: trade.signalStop,
+    config: exec,
+    multiple: plan.minStopSpreads || costsMod.MIN_STOP_SPREAD_MULTIPLE,
+  });
+  if (thin.thin) return null;
+
+  const side = trade.side;
+  const resolveOpts = testResolveOpts(plan);
+  let entryForTrade;
+  let stopForTrade;
+  let targetForTrade;
+  let risk;
+  let fillIndex = -1;
+
+  if (plan.limitEntry) {
+    const depthWanted = Number(plan.limitDepth);
+    const depth = Number.isFinite(depthWanted) ? Math.min(1, Math.max(0, depthWanted)) : 0;
+    const zoneLow = Number(trade.zoneLow);
+    const zoneHigh = Number(trade.zoneHigh);
+    if (!(zoneLow > 0) || !(zoneHigh > 0)) return null;
+    const zoneSpan = zoneHigh - zoneLow;
+    const limitPrice = side === "BUY" ? zoneLow + zoneSpan * depth : zoneHigh - zoneSpan * depth;
+    const pullback =
+      side === "BUY" ? limitPrice < Number(trade.signalPrice) : limitPrice > Number(trade.signalPrice);
+    if (!(limitPrice > 0) || !pullback) return null;
+    let fillStop = Number(trade.signalStop);
+    if (plan.wideStopAtr) {
+      const atr = atrAt(bars, i, 14);
+      if (!(atr > 0)) return null;
+      fillStop = side === "BUY" ? zoneLow - atr * plan.wideStopAtr : zoneHigh + atr * plan.wideStopAtr;
+    }
+    const fillRisk = Math.abs(limitPrice - fillStop);
+    if (!(fillRisk > 0)) return null;
+    const targetR = Number(plan.targetR) > 0 ? Number(plan.targetR) : 2;
+    let fillTarget;
+    if (plan.targetAtr) {
+      const atr = atrAt(bars, i, 14);
+      if (!(atr > 0)) return null;
+      fillTarget =
+        side === "BUY" ? limitPrice + atr * plan.targetAtr : limitPrice - atr * plan.targetAtr;
+    } else {
+      fillTarget =
+        side === "BUY" ? limitPrice + fillRisk * targetR : limitPrice - fillRisk * targetR;
+    }
+    const horizon = Math.min(i + plan.maxHoldBars, bars.length - 1);
+    for (let j = i + 1; j <= horizon; j++) {
+      const bb = bars[j];
+      if (!bb) break;
+      const touched = side === "BUY" ? Number(bb.l) <= limitPrice : Number(bb.h) >= limitPrice;
+      if (touched) {
+        fillIndex = j;
+        break;
+      }
+    }
+    if (fillIndex < 0) return null;
+    entryForTrade = limitPrice;
+    stopForTrade = fillStop;
+    targetForTrade = fillTarget;
+    risk = fillRisk;
+    resolveOpts.limitEntry = true;
+    resolveOpts.entryBar = fillIndex;
+  } else {
+    entryForTrade = Number(trade.signalEntry);
+    stopForTrade = Number(trade.signalStop);
+    targetForTrade = Number(trade.signalTarget);
+    risk = Math.abs(entryForTrade - stopForTrade);
+    if (!(risk > 0)) return null;
+    if (plan.targetAtr) {
+      const atr = atrAt(bars, i, 14);
+      if (!(atr > 0)) return null;
+      targetForTrade =
+        side === "BUY" ? entryForTrade + atr * plan.targetAtr : entryForTrade - atr * plan.targetAtr;
+    } else {
+      const targetR = Number(plan.targetR) > 0 ? Number(plan.targetR) : 2;
+      targetForTrade =
+        side === "BUY" ? entryForTrade + risk * targetR : entryForTrade - risk * targetR;
+    }
+    fillIndex = i;
+  }
+
+  const result = strategies.resolve(
+    bars,
+    i,
+    { side, entry: entryForTrade, stop: stopForTrade, target: targetForTrade },
+    bars.length,
+    costModel,
+    resolveOpts
+  );
+  return result.outcome === "open" ? 0 : Number(result.r) || 0;
+}
+
+/** Perturb every numeric rule setting by up to 20% at random. */
+function perturbPlan(plan, rng) {
+  const out = { ...plan };
+  const moved = [];
+  const bump = (key) => {
+    const original = Number(out[key]);
+    if (!Number.isFinite(original)) return;
+    if (original === 0) return;
+    const factor = 1 - RESEARCH_CHECKS.sensitivityStepPct / 100 + rng() * (RESEARCH_CHECKS.sensitivityStepPct / 50);
+    let value = original * factor;
+    if (key === "maxHoldBars") value = Math.max(1, Math.round(value));
+    else if (key === "minConfluence") value = Math.max(0, Math.min(5, Math.round(value)));
+    else if (key === "limitDepth") value = Math.min(1, Math.max(0, value));
+    else value = Math.max(0.1, value);
+    value = Number(value.toFixed(4));
+    out[key] = value;
+    moved.push({ key, from: original, to: value });
+  };
+  bump("targetR");
+  const originalHold = Number(out.holdHours);
+  if (Number.isFinite(originalHold) && originalHold > 0) {
+    const factor =
+      1 - RESEARCH_CHECKS.sensitivityStepPct / 100 +
+      rng() * (RESEARCH_CHECKS.sensitivityStepPct / 50);
+    const holdHours = Number(Math.max(1, originalHold * factor).toFixed(2));
+    out.holdHours = holdHours;
+    out.maxHoldBars = Math.max(1, Math.round((holdHours * 60) / Number(plan.minutes || 15)));
+    moved.push({ key: "holdHours", from: originalHold, to: holdHours });
+  } else {
+    bump("maxHoldBars");
+  }
+  bump("minStopSpreads");
+  if (plan.limitEntry) bump("limitDepth");
+  bump("wideStopAtr");
+  bump("targetAtr");
+  bump("minConfluence");
+  bump("partialAtR");
+  bump("breakevenAtR");
+  return { plan: out, moved };
+}
+
+function sensitivityCheck({ symbol, bars, trades, plan, exec, costModel, seed, registrationId }) {
+  const rng = mulberry32(seed);
+  const nets = [];
+  const tstats = [];
+  let aboveGate = 0;
+  let aboveGateAndT = 0;
+  let noTrades = 0;
+  let movedKeys = [];
+  for (let run = 0; run < RESEARCH_CHECKS.sensitivityRuns; run++) {
+    const perturbed = perturbPlan(plan, rng);
+    if (!movedKeys.length) movedKeys = perturbed.moved.map((m) => m.key);
+    const values = [];
+    for (const trade of trades || []) {
+      const r = resolvePerturbedTrade({
+        symbol,
+        bars,
+        trade,
+        plan: perturbed.plan,
+        exec,
+        costModel,
+      });
+      if (r == null) continue;
+      values.push(r);
+    }
+    if (!values.length) {
+      noTrades += 1;
+      continue;
+    }
+    const total = values.reduce((a, b) => a + b, 0);
+    const expectancy = Number((total / values.length).toFixed(4));
+    const ts = tStat(values);
+    nets.push(expectancy);
+    if (ts != null) tstats.push(ts);
+    if (expectancy > MIN_EXPECTANCY) aboveGate += 1;
+    if (expectancy > MIN_EXPECTANCY && ts != null && ts >= MIN_TSTAT) aboveGateAndT += 1;
+  }
+  return {
+    registrationId,
+    runs: RESEARCH_CHECKS.sensitivityRuns,
+    rangePct: RESEARCH_CHECKS.sensitivityStepPct,
+    seed,
+    parameters: movedKeys,
+    worstNetR: nets.length ? Math.min(...nets) : null,
+    worstTStat: tstats.length ? Math.min(...tstats) : null,
+    aboveGate,
+    aboveGateAndTStat: aboveGateAndT,
+    runsWithNoTrades: noTrades,
+  };
 }
 
 /* ------------------------- one market -------------------------- */
@@ -1578,10 +1963,92 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
     timeframe: plan.timeframe,
     rules,
     gate: gateBar(),
+    checks: { ...RESEARCH_CHECKS },
     cost,
     entry: { ...entry.info, actualKnown: true },
     daily: dailyInfo,
   };
+
+  // Youssef's three extra checks, for live-rule rounds on the app markets.
+  // Preregistered in lab.json before each one runs; research only, never read
+  // by the gates that decide tradable().
+  let tests = null;
+  if (opts.liveRule === true && marketscope.isAppMarket(symbol)) {
+    try {
+      const ruleId = (liveRuleFor(symbol).daily && liveRuleFor(symbol).daily.id) || LIVE_RULE.id;
+      const coinSeed = newTestSeed();
+      const coinReg = preregisterTest({
+        symbol,
+        test: "coin-flip",
+        timeframe: plan.timeframe,
+        ruleId,
+        seed: coinSeed,
+        params: {
+          runs: RESEARCH_CHECKS.coinFlipRuns,
+          randomEntries: "direction at the same entry times, same stop distance, same target multiple, same costs",
+        },
+      });
+      const coinFlip = coinFlipCheck({
+        symbol,
+        bars,
+        trades: all,
+        plan,
+        costModel,
+        realOos: oos,
+        realTStat: t,
+        seed: coinSeed,
+        registrationId: coinReg.id,
+      });
+
+      const sensSeed = newTestSeed();
+      const sensReg = preregisterTest({
+        symbol,
+        test: "sensitivity",
+        timeframe: plan.timeframe,
+        ruleId,
+        seed: sensSeed,
+        params: {
+          runs: RESEARCH_CHECKS.sensitivityRuns,
+          stepPct: RESEARCH_CHECKS.sensitivityStepPct,
+          targetGateR: MIN_EXPECTANCY,
+        },
+      });
+      const sensitivity = sensitivityCheck({
+        symbol,
+        bars,
+        trades: all,
+        plan,
+        exec,
+        costModel,
+        seed: sensSeed,
+        registrationId: sensReg.id,
+      });
+
+      const riskPct = Number(settings.getExecConfig().riskPct ?? 0.5) || 0.5;
+      const ksReg = preregisterTest({
+        symbol,
+        test: "kill-switch",
+        timeframe: plan.timeframe,
+        ruleId,
+        seed: newTestSeed(),
+        params: { multiple: RESEARCH_CHECKS.drawdownMultiple, riskPct },
+      });
+      const dd = worstDrawdownR(all);
+      const killSwitch = {
+        registrationId: ksReg.id,
+        registeredAt: ksReg.at,
+        at: new Date().toISOString(),
+        worstDrawdownR: dd,
+        riskPct,
+        thresholdMultiple: RESEARCH_CHECKS.drawdownMultiple,
+        worstDrawdownPct: Number((dd * riskPct).toFixed(3)),
+        thresholdPct: Number((dd * riskPct * RESEARCH_CHECKS.drawdownMultiple).toFixed(3)),
+      };
+      tests = { version: RESEARCH_CHECKS.version, coinFlip, sensitivity, killSwitch };
+    } catch (err) {
+      tests = { version: RESEARCH_CHECKS.version, error: err.message };
+    }
+  }
 
   return {
     symbol,
@@ -1666,6 +2133,7 @@ async function evaluateMarket(symbol, candleSymbol, timeframe = timeframes.entry
       known: cost.spreadKnown,
     },
     verdict,
+    tests,
   };
 }
 
@@ -1875,6 +2343,9 @@ function whyUnmeasured({ stored, kept, expected, rulesVersion, timeframe, now = 
   }
   if (!sameFlat(ev.gate, expected.gate, Object.keys(expected.gate))) {
     return "gate thresholds changed";
+  }
+  if (!sameFlat(ev.checks, expected.checks, Object.keys(expected.checks))) {
+    return "research checks changed";
   }
   if (!sameSeries(ev.daily, expected.daily, "daily")) return "daily series changed";
   return "evidence changed";
@@ -2135,6 +2606,40 @@ function edgePause(symbol) {
   return edgePauseOf(readLab().results[symbol], symbol);
 }
 
+/**
+ * The goal test per market feeds one demo-account guard. The tightest threshold
+ * among the live markets is used, so every rule's 1.5x worst tested drawdown is
+ * respected before the account opens another trade.
+ */
+function drawdownThreshold() {
+  const lab = readLab();
+  const markets = [];
+  for (const symbol of ["XAUUSD", "NASDAQ", "BTCUSD"]) {
+    const ks = lab.results[symbol] && lab.results[symbol].tests && lab.results[symbol].tests.killSwitch;
+    if (!ks || !Number.isFinite(Number(ks.thresholdPct)) || !(Number(ks.thresholdPct) > 0)) continue;
+    markets.push({
+      symbol,
+      worstDrawdownR: Number(ks.worstDrawdownR),
+      riskPct: Number(ks.riskPct),
+      thresholdMultiple: Number(ks.thresholdMultiple) || RESEARCH_CHECKS.drawdownMultiple,
+      worstDrawdownPct: Number(ks.worstDrawdownPct),
+      thresholdPct: Number(ks.thresholdPct),
+      at: ks.at || null,
+    });
+  }
+  if (!markets.length) return null;
+  markets.sort((a, b) => a.thresholdPct - b.thresholdPct);
+  const tight = markets[0];
+  return {
+    thresholdPct: tight.thresholdPct,
+    controllingSymbol: tight.symbol,
+    worstDrawdownR: tight.worstDrawdownR,
+    riskPct: tight.riskPct,
+    thresholdMultiple: tight.thresholdMultiple,
+    markets,
+  };
+}
+
 function summary() {
   const lab = readLab();
   const results = {};
@@ -2167,6 +2672,10 @@ function summary() {
     // Markets paused by the edge test: "no edge" with negative net expectancy.
     // A fresh verdict that clears the gate removes the row on its own.
     paused,
+    // Tests declared before they ran, newest last, so the lab record keeps its
+    // own pre-registration trail.
+    testRegistrations: ((readLabRaw() || {}).testRegistrations || []).slice(-60),
+    drawdownThreshold: drawdownThreshold(),
     // Markets with no verdict this build will use, each with the reason. An
     // empty list means every market is measured; `open:false` says a closure,
     // not a broken feed, is in play.
@@ -2188,6 +2697,10 @@ module.exports = {
   tradable,
   edgePause,
   edgePauseOf,
+  drawdownThreshold,
+  worstDrawdownR,
+  coinFlipCheck,
+  sensitivityCheck,
   summary,
   evaluateMarket,
   runOrbFor,

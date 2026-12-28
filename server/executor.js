@@ -39,6 +39,8 @@ const exposureMod = require("./exposure");
 const costsMod = require("./costs");
 const spreadstats = require("./spreadstats");
 const dailyRuleMod = require("./dailyrule");
+const orderAttempts = require("./orderAttempts");
+const labMod = require("./lab");
 const marketCalendar = require("./marketCalendar");
 const market = require("./market");
 const brokers = require("./brokers");
@@ -116,6 +118,10 @@ function fresh() {
     account: null,
     // Live spreads read from the broker: symbol -> { price, points, at }.
     spreads: {},
+    // Highest demo-account equity seen, for the tested-drawdown guard.
+    equityPeak: null,
+    // Set when the tested-drawdown guard stopped the demo account.
+    drawdownStop: null,
   };
 }
 
@@ -465,8 +471,12 @@ function sizeFor(signal, equityNow) {
     if (minLots > 0 && lots < minLots) {
       const riskAtMin = Number((stopDistance * perUnit * minLots).toFixed(2));
       const pct = Number(((riskAtMin / equityNow) * 100).toFixed(2));
+      const riskAtLots = Number((stopDistance * perUnit * lots).toFixed(2));
       return {
         refused: `broker minimum is ${minLots} lots (${riskAtMin} of risk, ${pct}% of equity), above the ${riskPct}% limit`,
+        lots,
+        riskMoney: riskAtLots,
+        riskPctActual: Number(((riskAtLots / equityNow) * 100).toFixed(2)),
       };
     }
   }
@@ -501,23 +511,150 @@ function brokerEquity(state) {
   return account.equity;
 }
 
+function expectedRiskPct(signal, config) {
+  const multiplier = Number(signal && signal.riskMultiplier);
+  const scale = multiplier > 0 && multiplier <= 1 ? multiplier : 1;
+  return Number(((Number(config.riskPct ?? 0.5)) * scale).toFixed(3));
+}
+
+/**
+ * The goal test is per market in the lab; the demo account is one equity pot,
+ * so the tightest rule threshold across the live markets is the safe one to
+ * enforce. No stored lab tests means no threshold yet (fail open on visibility,
+ * not on the existing order guards).
+ */
+function drawdownThreshold() {
+  try {
+    return labMod.drawdownThreshold();
+  } catch {
+    return null;
+  }
+}
+
+function drawdownGuardInfo(state, eq, config) {
+  const threshold = drawdownThreshold();
+  // TickerAll is demo-only; before the first account sync its demo flag is not
+  // known yet, so the provider name is enough to keep the guard on.
+  const demo = state.account
+    ? state.account.demo === true
+    : Boolean(config.direct && config.direct.provider === "tickerall");
+  if (config.mode !== "direct" || !threshold || !demo) {
+    return {
+      active: false,
+      demo,
+      threshold: threshold || null,
+      stopped: Boolean(state.drawdownStop),
+    };
+  }
+  const equityNow = Number.isFinite(Number(eq)) ? Number(eq) : 0;
+  const storedPeak = Number(state.equityPeak) > 0 ? Number(state.equityPeak) : null;
+  const peak = Math.max(storedPeak == null ? equityNow : storedPeak, equityNow);
+  const thresholdPct = Number(threshold.thresholdPct);
+  const drawdownMoney = Math.max(0, Number((peak - equityNow).toFixed(2)));
+  const drawdownPct = peak > 0 ? Number(((drawdownMoney / peak) * 100).toFixed(3)) : 0;
+  const thresholdMoney = Number(((peak * thresholdPct) / 100).toFixed(2));
+  const distanceMoney = Number((thresholdMoney - drawdownMoney).toFixed(2));
+  const distancePct = Number((thresholdPct - drawdownPct).toFixed(3));
+  return {
+    active: true,
+    demo,
+    thresholdPct,
+    thresholdMoney,
+    peakEquity: Number(peak.toFixed(2)),
+    equity: Number(equityNow.toFixed(2)),
+    drawdownMoney,
+    drawdownPct,
+    distanceMoney,
+    distancePct,
+    breached: drawdownPct >= thresholdPct,
+    stopped: Boolean(state.drawdownStop),
+    controllingSymbol: threshold.controllingSymbol || null,
+    worstDrawdownR: threshold.worstDrawdownR,
+    riskPct: threshold.riskPct,
+    thresholdMultiple: threshold.thresholdMultiple || 1.5,
+    markets: threshold.markets || [],
+    stoppedAt: state.drawdownStop ? state.drawdownStop.at : null,
+  };
+}
+
+/** Update the high-water mark and latch the stop when the threshold is hit. */
+function touchDrawdownGuard(state, eq, config) {
+  const beforePeak = state.equityPeak;
+  const beforeKilled = state.killedAt;
+  const beforeStop = state.drawdownStop;
+  const info = drawdownGuardInfo(state, eq, config);
+  if (!info.active) return { info, changed: false };
+  if (info.peakEquity > 0) state.equityPeak = info.peakEquity;
+  else if (Number.isFinite(Number(eq)) && Number(eq) > 0) state.equityPeak = Number(Number(eq).toFixed(2));
+  if (!state.killedAt && info.breached) {
+    const at = new Date().toISOString();
+    state.killedAt = at;
+    state.killReason =
+      `tested-drawdown guard: demo equity fell ${info.drawdownPct.toFixed(2)}% from peak, ` +
+      `at or past the ${info.thresholdPct.toFixed(2)}% threshold ` +
+      `(1.5 × ${info.worstDrawdownR}R worst tested drawdown, ${info.controllingSymbol || "lab"})`;
+    state.drawdownStop = {
+      at,
+      peakEquity: info.peakEquity,
+      equity: info.equity,
+      drawdownMoney: info.drawdownMoney,
+      drawdownPct: info.drawdownPct,
+      thresholdPct: info.thresholdPct,
+      thresholdMoney: info.thresholdMoney,
+      worstDrawdownR: info.worstDrawdownR,
+      controllingSymbol: info.controllingSymbol,
+      reason: state.killReason,
+    };
+    info.stopped = true;
+    info.stoppedAt = at;
+    info.breached = true;
+  }
+  const changed =
+    state.equityPeak !== beforePeak || state.killedAt !== beforeKilled || state.drawdownStop !== beforeStop;
+  return { info, changed };
+}
+
 /**
  * Place an order for a signal. Returns { ok, reason, order }.
- * Nothing is recorded unless the order genuinely succeeded.
+ * Nothing is recorded in the order book unless the order genuinely succeeded.
  */
-async function place(signal, priceBySymbol) {
+async function placeCore(signal, priceBySymbol) {
   const config = settings.getExecConfig();
   const state = readState();
   rollDay(state);
 
+  const requestedPct = expectedRiskPct(signal, config);
+  const startEquity = equity(state, priceBySymbol);
+  const baseMeta = {
+    lots: null,
+    riskMoney: Number(((startEquity * requestedPct) / 100).toFixed(2)),
+    riskPct: requestedPct,
+  };
+  const guardMove = touchDrawdownGuard(state, startEquity, config);
+  if (guardMove.changed) writeState(state);
+
   const block = refusal(signal, state, priceBySymbol);
-  if (block) return { ok: false, reason: block, mode: config.mode };
+  if (block) return { ok: false, reason: block, mode: config.mode, ...baseMeta };
 
   if (state.balance == null) state.balance = Number(config.accountBalance) || 1000;
   const equityNow = equity(state, priceBySymbol);
   const size = sizeFor(signal, equityNow);
-  if (!size) return { ok: false, reason: "could not size the position" };
-  if (size.refused) return { ok: false, reason: size.refused, mode: config.mode };
+  if (!size) return { ok: false, reason: "could not size the position", mode: config.mode, ...baseMeta };
+  if (size.refused) {
+    return {
+      ok: false,
+      reason: size.refused,
+      mode: config.mode,
+      lots: size.lots == null ? baseMeta.lots : size.lots,
+      riskMoney: size.riskMoney == null ? baseMeta.riskMoney : size.riskMoney,
+      riskPct: size.riskPctActual == null ? baseMeta.riskPct : size.riskPctActual,
+    };
+  }
+  const sized = {
+    lots: size.lots,
+    riskMoney: size.riskMoney,
+    riskPct: size.riskPctActual,
+  };
 
   const signalEntry = Number(signal.entry ?? signal.price);
 
@@ -532,7 +669,7 @@ async function place(signal, priceBySymbol) {
     config,
   });
   if (usdCap.blocked) {
-    return { ok: false, reason: usdCap.reason, mode: config.mode };
+    return { ok: false, reason: usdCap.reason, mode: config.mode, ...sized };
   }
 
   // Margin is reserved before the order exists. Only paper enforces it: with a
@@ -541,7 +678,7 @@ async function place(signal, priceBySymbol) {
   const marginInfo = marginFor(signal.symbol, size.lots, signalEntry, priceBySymbol, config);
   if (config.mode === "paper") {
     if (!marginInfo) {
-      return { ok: false, reason: "could not work out the margin for this order", mode: config.mode };
+      return { ok: false, reason: "could not work out the margin for this order", mode: config.mode, ...sized };
     }
     const held = marginUsed(state, priceBySymbol, config).used;
     const free = Number((equityNow - held).toFixed(2));
@@ -550,6 +687,7 @@ async function place(signal, priceBySymbol) {
         ok: false,
         mode: config.mode,
         reason: `not enough free margin at 1:${marginInfo.leverage}: needs $${marginInfo.margin.toFixed(2)} for $${marginInfo.notional.toFixed(2)} notional, free $${free.toFixed(2)}`,
+        ...sized,
       };
     }
   }
@@ -628,7 +766,7 @@ async function place(signal, priceBySymbol) {
     if (!sent.ok) {
       state.lastError = sent.reason;
       writeState(state);
-      return { ok: false, reason: sent.reason, mode: config.mode };
+      return { ok: false, reason: sent.reason, mode: config.mode, ...sized };
     }
     // MT5 returns an *order* ticket from order_send and a different *position*
     // ticket from positions_get. Amendments act on the position and
@@ -644,7 +782,7 @@ async function place(signal, priceBySymbol) {
     if (!sent.ok) {
       state.lastError = sent.reason;
       writeState(state);
-      return { ok: false, reason: sent.reason, mode: config.mode };
+      return { ok: false, reason: sent.reason, mode: config.mode, ...sized };
     }
     order.brokerOrderId = sent.id || null;
     // A stop amendment acts on the broker's trade, not on the order that opened
@@ -660,6 +798,49 @@ async function place(signal, priceBySymbol) {
   state.lastError = null;
   writeState(state);
   return { ok: true, order, mode: config.mode };
+}
+
+/**
+ * Every direct-order attempt is recorded, placed or skipped, with the exact
+ * reason. Other modes keep the old console-only behaviour.
+ */
+async function place(signal, priceBySymbol) {
+  const config = settings.getExecConfig();
+  if (config.mode !== "direct") return placeCore(signal, priceBySymbol);
+  let result;
+  try {
+    result = await placeCore(signal, priceBySymbol);
+  } catch (err) {
+    orderAttempts.record({
+      symbol: signal && signal.symbol,
+      side: signal && signal.side,
+      ruleId: signal && (signal.rule || (signal.dailyRule && signal.dailyRule.id)),
+      lots: null,
+      riskMoney: null,
+      percentOfEquity: null,
+      at: new Date().toISOString(),
+      result: "skipped",
+      reason: err.message || String(err),
+    });
+    throw err;
+  }
+  const order = result.ok ? result.order : null;
+  orderAttempts.record({
+    symbol: (signal && signal.symbol) || (order && order.symbol),
+    side: (signal && signal.side) || (order && order.side),
+    ruleId:
+      (signal && (signal.rule || (signal.dailyRule && signal.dailyRule.id))) ||
+      (order && (order.rule || (order.dailyRule && order.dailyRule.id))) ||
+      null,
+    lots: order ? order.lots : result.lots == null ? null : result.lots,
+    riskMoney: order ? order.riskMoney : result.riskMoney == null ? null : result.riskMoney,
+    percentOfEquity: order ? order.riskPct : result.riskPct == null ? null : result.riskPct,
+    at: new Date().toISOString(),
+    result: result.ok ? "placed" : "skipped",
+    brokerOrderId: result.ok ? order.brokerOrderId || order.id || null : null,
+    reason: result.ok ? null : result.reason || "skipped",
+  });
+  return result;
 }
 
 async function sendToBroker(order) {
@@ -1553,8 +1734,13 @@ function kill(reason = "switched off by hand") {
 
 function revive() {
   const state = readState();
+  const wasDrawdown = Boolean(state.drawdownStop);
   state.killedAt = null;
   state.killReason = null;
+  state.drawdownStop = null;
+  // Youssef said so: start measuring the tested-drawdown guard again from the
+  // current equity instead of immediately re-tripping on the old peak.
+  if (wasDrawdown) state.equityPeak = null;
   writeState(state);
   return status();
 }
@@ -1597,6 +1783,7 @@ function status(priceBySymbol) {
     maxHoldHours: Number(config.maxHoldHours) || 0,
     killSwitch: Boolean(state.killedAt),
     killReason: state.killReason,
+    drawdownGuard: drawdownGuardInfo(state, eq, config),
     balance:
       brokerBalance != null
         ? Number(brokerBalance.toFixed(2))
@@ -1718,6 +1905,10 @@ async function syncAccount() {
     if (!result.ok) return { ok: false, error: result.error, account: readState().account };
     const state = readState();
     state.account = { ...result.account, syncedAt: new Date().toISOString() };
+    const accountEquity = Number.isFinite(Number(result.account.equity))
+      ? Number(result.account.equity)
+      : equity(state);
+    touchDrawdownGuard(state, accountEquity, config);
     writeState(state);
     lastSyncAt = Date.now();
     return { ok: true, account: state.account };

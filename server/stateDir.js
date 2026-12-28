@@ -46,6 +46,7 @@ const FILES = [
   // changed. It is small and it must survive a restart, so it lives here.
   "rulesample.json",
   "executor.json",
+  "orderattempts.json",
   "shadow.json",
   // Silent forward logger for gold v1 (Round N); separate from the live journal.
   "shadow-v1.json",
