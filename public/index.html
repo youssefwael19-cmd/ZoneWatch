@@ -2668,7 +2668,7 @@
       <div class="hint">
         The strictest filter in the app. With this on, a zone touch or signal is only sent when the brain has shown some rule makes
         money in this market, in the kind of market it is right now — it will often mean silence, which is the intent. Everything
-        withheld appears under <strong>Held back</strong> in the Learning tab with its reason. Turn it off to get every setup again.
+        withheld appears under <strong>Held back</strong> in Journal → Desk → Held with its reason. Turn it off to get every setup again.
       </div>
       <label class="row" style="margin-top:14px;text-transform:none;letter-spacing:0;font-size:13px">
         <input type="checkbox" id="exploreBox" style="width:auto;margin-right:8px" checked />
@@ -4005,9 +4005,19 @@ function renderQuotes(quotes, nearest) {
   }).join("");
 }
 
-// Plain words for the pause state, in one place. The state itself is unchanged.
+// The three live markets run daily rules. A pause is shown only for a real
+// full-sample rule (100+ trades) outside those daily-rule markets, never for a
+// small test row.
+const APP_DAILY_MARKETS = new Set(["XAUUSD", "BTCUSD", "NASDAQ"]);
+function realEdgePause(x) {
+  if (!x || !x.edgePaused) return false;
+  const sym = String(x.symbol || "").toUpperCase();
+  if (APP_DAILY_MARKETS.has(sym)) return false;
+  const n = x.edgePause && x.edgePause.n != null ? Number(x.edgePause.n) : null;
+  return Number.isFinite(n) && n >= 100;
+}
 function plainPausedText(text) {
-  return String(text == null ? "" : text).replace(/paused by the edge test/ig, "demo trading on the live rules");
+  return String(text == null ? "" : text);
 }
 
 function renderLocks(summary) {
@@ -4405,13 +4415,17 @@ async function loadHero() {
     const pauseNotice = document.getElementById("watchPauseNotice");
     if (pauseNotice) {
       const demoOn = Boolean(money && money.account && money.account.demoWindow && money.account.demoWindow.active);
-      const paused = (lab && lab.paused) || [];
+      const paused = ((lab && lab.paused) || []).filter((p) => {
+        if (!p || p.paused === false) return false;
+        const sym = String(p.symbol || "").toUpperCase();
+        return !APP_DAILY_MARKETS.has(sym) && Number.isFinite(Number(p.n)) && Number(p.n) >= 100;
+      });
       if (demoOn) {
         const dw = money.account.demoWindow;
         pauseNotice.style.display = "";
         pauseNotice.innerHTML =
           '<strong style="font-size:13px;color:#7ff0cf">Demo trading is on · Exness demo via TickerAll · live rules · 0.5% risk per trade</strong>' +
-          `<div class="hint">XAUUSD: daily SMA(200) trend v2 (2R target, 20-bar exit). BTCUSD: daily 20-day breakout with 2.0× ATR trail (no fixed target). NASDAQ: daily 250-day momentum long only (3.0× ATR trail with 4× spread floor, momentum-flip exit, no fixed target). Daily limits are unchanged.</div>`;
+          `<div class="hint">XAUUSD: daily-ma-trend-v2 — daily SMA(200) trend with break-even stop after a daily close at +1R, 2R target, 20-bar exit. BTCUSD: daily-breakout-trail-v1 — daily 20-day breakout, 2.0× ATR trail, no fixed target, 100-bar safety exit. NASDAQ: nasdaq-daily-momentum-300-v1 long only, 0.05 lots — 2.5× ATR stop, 3.6× ATR trail with 4× spread floor, momentum-flip exit, no fixed target. Daily limits are unchanged.</div>`;
       } else if (paused.length) {
         pauseNotice.style.display = "";
         pauseNotice.innerHTML =
@@ -4442,7 +4456,7 @@ async function loadHero() {
             g.tStat != null ? `t ${g.tStat}` : "",
             g.oos && g.oos.n != null ? `${g.oos.n} trades` : "",
           ].filter(Boolean).join(" · ") || "live rule";
-        } else if (g.edgePaused) {
+        } else if (realEdgePause(g)) {
           if (badge) { badge.className = "badge b-approaching"; badge.textContent = "Live testing paused"; }
           if (detail) detail.textContent = g.edgePause && g.edgePause.expectancy != null
             ? `${g.edgePause.expectancy}R per trade net over ${g.edgePause.n} trades`
@@ -4582,7 +4596,7 @@ function paintDrawdownGuard(g) {
     `Equity ${fmt(g.equity)} is ${Number(g.drawdownPct).toFixed(2)}% below peak ${fmt(g.peakEquity)}.</div>`;
   if (g.stopped) {
     html +=
-      '<div class="hint" style="color:#ff9a9a;font-weight:600;margin-top:4px">STOPPED — the demo account will not open new trades until Youssef presses Clear stop (Auto → Status → Actions).</div>';
+      '<div class="hint" style="color:#ff9a9a;font-weight:600;margin-top:4px">STOPPED — the demo account will not open new trades until Youssef presses Clear stop (Trading → Auto → Status → Actions).</div>';
   }
   host.innerHTML = html;
 }
@@ -5028,8 +5042,8 @@ async function loadJournal() {
       parts.push(
         `<br><span class="hint">sample: ${
           s.established ? `since ${day(s.sampleStartAt)} · <strong>${s.tradesSince}</strong> closes` : "not started yet"
-        } · last rule change ${s.lastRuleChangeAt ? day(s.lastRuleChangeAt) : "none since the marker"}` +
-          ` · sealed hold-out ${day(ho.from)} to ${day(ho.to)} (${ho.state || "—"})</span>`
+        }         · last rule change ${s.lastRuleChangeAt ? day(s.lastRuleChangeAt) : "none since the marker"}` +
+          ` · sealed hold-out: ${ho.state || "—"}${ho.daysLeft != null ? ` (${ho.daysLeft} days left)` : ""}</span>`
       );
     }
     if (d.discovery) {
@@ -6876,8 +6890,9 @@ async function loadLab() {
     const liveHtml = entries
       .sort((a, b) => String(a.symbol).localeCompare(String(b.symbol)))
       .map((x) => {
-        const colour = x.tradable ? "#3ba55d" : x.edgePaused ? "#f5b942" : "#d83c3e";
-        const label = x.tradable ? "EDGE" : x.edgePaused ? "LIVE TESTING PAUSED" : "NO EDGE";
+        const pausedRow = realEdgePause(x);
+        const colour = x.tradable ? "#3ba55d" : pausedRow ? "#f5b942" : "#d83c3e";
+        const label = x.tradable ? "EDGE" : pausedRow ? "LIVE TESTING PAUSED" : "NO EDGE";
         const oos = x.oos || {};
         const gross = x.gross || {};
         const meta = [
@@ -6925,7 +6940,7 @@ async function loadLab() {
           `<div class="hint">${meta}</div>` +
           `<div class="hint">${plainPausedText(x.verdict)}</div>` +
           checksHtml +
-          (x.edgePaused
+          (pausedRow
             ? `<div class="hint" style="color:#f5b942">No new signals in this market. The old test found no edge. A fresh test that passes reopens it by itself.</div>`
             : "") +
           `</div>`
@@ -7000,7 +7015,11 @@ async function loadLab() {
     // The pause rule, said plainly: which markets are paused, and the figure
     // that paused them. Read from the fresh Lab verdict, so a passing test
     // removes a row without anyone editing a list.
-    const paused = data.paused || [];
+    const paused = (data.paused || []).filter((p) => {
+      if (!p) return false;
+      const sym = String(p.symbol || "").toUpperCase();
+      return !APP_DAILY_MARKETS.has(sym) && Number.isFinite(Number(p.n)) && Number(p.n) >= 100;
+    });
     const pausedHtml = paused.length
       ? '<div style="margin-bottom:14px;padding:10px 12px;border-radius:10px;background:rgba(245,185,66,.08);border:1px solid rgba(245,185,66,.25)">' +
         '<strong style="font-size:13px;color:#f5b942">Live testing paused</strong>' +
@@ -8552,8 +8571,9 @@ document.getElementById("gateLogin").addEventListener("click", async () => {
     // throws "Failed to fetch" here. Say what that actually means instead of
     // showing the browser's wording, which sounds like a bug in the app.
     const unreachable = /failed to fetch|networkerror|load failed|network request failed/i.test(err.message || "");
+    const liveHost = (typeof location !== "undefined" && location.host) ? location.host : "the live address";
     msg.textContent = unreachable
-      ? "Cannot reach the server. Check the address bar reads zonewatch.productecho.com — an old bookmark or home-screen icon can point at a dead address — and that you are online."
+      ? `Cannot reach the server. Check the address bar reads ${liveHost} — an old bookmark or home-screen icon can point at a dead address — and that you are online.`
       : "Failed: " + err.message;
   }
 });

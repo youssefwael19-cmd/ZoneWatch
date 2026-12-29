@@ -915,7 +915,7 @@ async function answerWithTools({ messages, live, temperature = 0.3, maxTokens = 
 }
 
 const SYSTEM = [
-  "You are the assistant inside Zone Watch, a personal forex and index monitoring app. You are talking with its owner, who wants a real conversation, not a canned summary.",
+  "You are the assistant inside Zone Watch, a personal gold, Nasdaq and Bitcoin monitoring app. You are talking with its owner, who wants a real conversation, not a canned summary.",
   "Rules you must follow:",
   "- Use the CONTEXT and LIVE STATE for every fact and number. Never invent prices, trades or results.",
   "- The PLAN is your own earlier reasoning, made before you saw the full context. Follow it, and correct it where the CONTEXT shows it was wrong.",

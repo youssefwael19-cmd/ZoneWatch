@@ -47,6 +47,11 @@ function overlaps(a, b) {
   return a.low <= b.high && b.low <= a.high;
 }
 
+function earliest(...values) {
+  const nums = values.map(Number).filter(Number.isFinite);
+  return nums.length ? Math.min(...nums) : null;
+}
+
 function mergeZones(zones) {
   const sorted = zones.slice().sort((x, y) => x.low - y.low);
   const merged = [];
@@ -57,6 +62,12 @@ function mergeZones(zones) {
       last.high = Math.max(last.high, zone.high);
       last.strength = Math.max(last.strength, zone.strength);
       last.touches = Math.min(last.touches, zone.touches);
+      // Keep the oldest formation mark so the setup identity stays stable as
+      // later overlapping zones merge into the same band.
+      const origin = earliest(last.originBar, zone.originBar);
+      const formed = earliest(last.formedAt, zone.formedAt);
+      if (origin != null) last.originBar = origin;
+      if (formed != null) last.formedAt = formed;
       continue;
     }
     merged.push({ ...zone });
@@ -156,6 +167,20 @@ function detectZones(bars, opts = {}) {
  * few dollars higher; shifting by the current difference keeps zones aligned
  * with the price you are actually watching.
  */
+/**
+ * Stable identity for an automatic setup: market + side + the base candle
+ * timestamp that formed it. The zone edges move with basis and new bars, but
+ * this key survives those changes, so the alert cooldown holds per setup
+ * rather than per zone price. A newly formed setup gets a new key.
+ */
+function setupKeyFor(symbol, zone = {}) {
+  const sym = String(symbol || "").toUpperCase();
+  const type = String(zone.type || "").toLowerCase() || "zone";
+  const origin = earliest(zone.originBar, zone.formedAt);
+  const anchor = origin != null ? origin : zone.strength != null ? `s${zone.strength}` : "active";
+  return `auto-setup-${sym}-${type}-${anchor}`;
+}
+
 function toAppZones(symbol, detected, { basisOffset = 0, alertFraction = 0.0015, decimals = 2 } = {}) {
   const shift = Number(basisOffset) || 0;
   return detected.map((z, index) => {
@@ -163,8 +188,10 @@ function toAppZones(symbol, detected, { basisOffset = 0, alertFraction = 0.0015,
     const high = Number((z.high + shift).toFixed(decimals));
     const width = Math.max(high - low, 0);
     const mid = (high + low) / 2;
+    const setupKey = setupKeyFor(symbol, z);
     return {
       id: `auto-${symbol}-${z.type}-${low}-${high}-${index}`,
+      setupKey,
       symbol,
       type: z.type,
       low,
@@ -181,4 +208,4 @@ function toAppZones(symbol, detected, { basisOffset = 0, alertFraction = 0.0015,
   });
 }
 
-module.exports = { detectZones, toAppZones, atrSeries };
+module.exports = { detectZones, toAppZones, setupKeyFor, atrSeries };

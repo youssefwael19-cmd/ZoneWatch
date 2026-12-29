@@ -2166,8 +2166,9 @@ async function manageDailyRules(priceBySymbol, dailyBySymbol) {
     }
 
     // NASDAQ long-only momentum: close at the daily close when the close is no
-    // longer above the close 250 days before. One exit request is enough while
-    // a direct broker close is waiting for reconcile.
+    // longer above the close 300 days before (or 250 days for a position still
+    // carrying the old rule). One exit request is enough while a direct broker
+    // close is waiting for reconcile.
     const flip = dailyRuleMod.momentumFlipped({ bars, rule, at: now });
     if (flip) {
       if (!pos.flipExitRequestedAt) {

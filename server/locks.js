@@ -33,6 +33,17 @@ const NAMES = {
 /** Gates that only exist once there is a setup to judge. */
 const PER_SETUP = ["Reaction confirmation", "Thin stop", "Learner mute"];
 
+/* The sample the lab's own edge gate requires before a verdict can pause. */
+const MIN_EDGE_PAUSE_TRADES = 100;
+
+/** Only a full-sample lab rule can pause a market; daily-rule markets never do. */
+function edgePauseHolds(facts = {}) {
+  if (facts.dailyRule) return false;
+  const p = facts.edgePause;
+  if (!p || p.paused !== true) return false;
+  return Number.isFinite(Number(p.n)) && Number(p.n) >= MIN_EDGE_PAUSE_TRADES;
+}
+
 /* The states a lock can be in, worst first. */
 const HELD = "held"; // stops every setup in this market
 const PARTIAL = "partial"; // stops some setups, named in the detail
@@ -79,7 +90,7 @@ function diagnoseMarket(facts = {}) {
   // as partial rather than open.
   if (facts.dailyRule) {
     put("lab", OPEN, "daily rule live — lab pause does not apply");
-  } else if (facts.edgePause && facts.edgePause.paused) {
+  } else if (edgePauseHolds(facts)) {
     // Paused by the market's own edge test: "no edge" with negative net
     // expectancy. Hard stop, with the figure that caused it. A fresh test
     // that clears the gate lifts it without anyone editing a list.
@@ -125,7 +136,9 @@ function diagnoseMarket(facts = {}) {
       : "no group member just alerted"
   );
 
-  if (facts.brainGateOn === false) {
+  if (facts.dailyRule) {
+    put("brain", OPEN, "daily rule live — not gated by the brain or exploration");
+  } else if (facts.brainGateOn === false) {
     put("brain", OPEN, "gate switched off");
   } else if (facts.brainChampion) {
     put(

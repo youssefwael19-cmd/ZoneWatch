@@ -103,7 +103,6 @@ const WORKSPACE = path.resolve(__dirname, "..");
 const WATCH_INTERVAL_MS = Math.max(10000, Number(process.env.WATCH_INTERVAL_MS || 10000));
 const AUTO_ZONE_TTL_MS = 5 * 60 * 1000;
 const SIGNAL_COOLDOWN_MS = 30 * 60 * 1000;
-const AUTO_ALERT_COOLDOWN_MS = 5 * 60 * 1000;
 const APPROACH_COOLDOWN_MS = 30 * 60 * 1000;
 
 app.use(cors());
@@ -347,7 +346,7 @@ app.use((req, res, next) => {
 });
 
 // Android Trusted Web Activity link: /.well-known/assetlinks.json lets the
-// Play Store app open zonewatch.productecho.com without a browser bar.
+// Play Store app open the live site without a browser bar.
 // It is served only when a real SHA-256 signing fingerprint is known, from
 // ANDROID_SHA256_CERT_FINGERPRINT (upload key), ANDROID_SHA256_CERT_FINGERPRINT_PLAY
 // (Play App Signing key, added after the first upload) or a committed
@@ -496,7 +495,9 @@ const lastSignalSentAt = new Map();
 const dailyRuleSeen = new Map();
 // Daily bars whose order was refused MARKET_CLOSED: one retry at the next open.
 const dailyClosedRetries = new Map();
-const lastAutoAlertAt = new Map();
+// Automatic zone alerts by stable setup identity (market + side + forming
+// candle), not by the moving zone price. Persisted in state.json.
+const autoSetupAlerted = new Map();
 const sessionStates = new Map();
 const announcedSessions = new Map();
 const marketOpenState = { value: undefined };
@@ -571,6 +572,7 @@ function restoreState() {
     }
   }
   for (const [k, v] of Object.entries(s.lastAlertBySymbol || {})) lastAlertAt.set(k, v);
+  for (const [k, v] of Object.entries(s.autoSetupAlerted || {})) autoSetupAlerted.set(k, Number(v) || 0);
   for (const z of s.hotZones || []) hotZones.add(z);
   for (const z of s.brokenZones || []) brokenZones.add(z);
   if (s.guardSentDay) guardSentDay = s.guardSentDay;
@@ -597,6 +599,7 @@ function persistState() {
     dailyRuleSeen: Object.fromEntries([...dailyRuleSeen.entries()].slice(-200)),
     dailyClosedRetries: Object.fromEntries([...dailyClosedRetries.entries()].slice(-20)),
     lastAlertBySymbol: Object.fromEntries(lastAlertAt),
+    autoSetupAlerted: Object.fromEntries([...autoSetupAlerted.entries()].slice(-400)),
     hotZones: [...hotZones].slice(-400),
     brokenZones: [...brokenZones].slice(-400),
     guardSentDay,
@@ -803,18 +806,25 @@ async function buildSnapshot() {
       const message = zonesStore.shouldFire(previous, zone, evaluation);
       if (message) {
         const isAuto = zone.source === "auto";
-        const lastAuto = lastAutoAlertAt.get(zone.symbol) || 0;
-        // Automatic zones now warn on approach too, not only when price is
-        // already inside, so there is time to react before the move happens.
+        const setupKey = isAuto
+          ? zone.setupKey || autozones.setupKeyFor(zone.symbol, zone)
+          : null;
+        // Automatic zones warn on approach too, not only when price is already
+        // inside. One setup alerts once: the cooldown is keyed by the setup's
+        // stable identity, so moving zone edges cannot fire it again. A real
+        // new setup gets a new key and alerts normally. The key is cleared
+        // below when the setup is invalidated (price closes through it).
         const autoAllowed =
           !isAuto ||
-          (["approaching", "inside"].includes(evaluation.state) &&
-            Date.now() - lastAuto >= AUTO_ALERT_COOLDOWN_MS);
+          (setupKey &&
+            ["approaching", "inside"].includes(evaluation.state) &&
+            !autoSetupAlerted.has(setupKey));
 
         if (autoAllowed) {
           fired.push({
             id: `${zone.id}-${Date.now()}`,
             zoneId: zone.id,
+            setupKey,
             symbol: zone.symbol,
             label: zone.label,
             type: zone.type,
@@ -827,7 +837,7 @@ async function buildSnapshot() {
             message,
             at: new Date().toISOString(),
           });
-          if (isAuto) lastAutoAlertAt.set(zone.symbol, Date.now());
+          if (isAuto && setupKey) autoSetupAlerted.set(setupKey, Date.now());
         }
       }
       lastStates.set(zone.id, evaluation.state);
@@ -837,6 +847,19 @@ async function buildSnapshot() {
   });
 
   for (const alert of fired) zonesStore.appendAlert(alert);
+
+  // Drop the one-alert memo for auto setups that are no longer active (their
+  // zone was broken or no longer detected). A real new setup has a new identity
+  // and alerts normally; the same still-active setup keeps its memo.
+  for (const [symbol, zones] of Object.entries(autoBySymbol)) {
+    const active = new Set(
+      (zones || []).map((z) => z.setupKey || autozones.setupKeyFor(symbol, z))
+    );
+    const prefix = `auto-setup-${symbol.toUpperCase()}-`;
+    for (const key of [...autoSetupAlerted.keys()]) {
+      if (key.startsWith(prefix) && !active.has(key)) autoSetupAlerted.delete(key);
+    }
+  }
 
   // Zone invalidation: a level price has closed through after being live
   const newlyBroken = [];
@@ -850,6 +873,12 @@ async function buildSnapshot() {
     const buffer = Math.abs(Number(zone.price) || 0) * 0.0005;
     const closedThrough =
       zone.type === "supply" ? lastBar.c > zone.high + buffer : lastBar.c < zone.low - buffer;
+
+    // Invalidated setup: clear its one-alert memo so a real new setup can fire.
+    if (closedThrough && zone.source === "auto") {
+      const setupKey = zone.setupKey || autozones.setupKeyFor(zone.symbol, zone);
+      autoSetupAlerted.delete(setupKey);
+    }
 
     if (closedThrough && hotZones.has(zone.id) && !brokenZones.has(zone.id)) {
       brokenZones.add(zone.id);
@@ -1020,7 +1049,10 @@ async function buildSnapshot() {
   // Alert-only gates. Trading keeps its own rules; these only stop a Discord
   // alert for a market that is closed, on holiday, or paused by the lab
   // "no edge" verdict.
-  const labPausedForAlerts = (symbol) => Boolean((edgePauses.get(symbol) || {}).paused);
+  const labPausedForAlerts = (symbol) => {
+    if (liveRuleFor(symbol).daily) return false;
+    return Boolean((edgePauses.get(symbol) || {}).paused);
+  };
   const alertMarketClosed = (symbol, at = new Date()) => {
     const st = marketCalendar.status(symbol, at);
     return st.open ? null : st.reason;
@@ -2435,14 +2467,16 @@ async function buildSnapshot() {
       labTradable: labRow ? labRow.tradable === true : null,
       labVerdict: labRow ? labRow.verdict : "not tested yet",
       dailyRule,
-      edgePause: edgePauses.get(inst.symbol) || null,
+      // A daily-rule market is never paused by the old zone-lab test or the
+      // exploration lane; its own live rule trades it.
+      edgePause: dailyRule ? null : edgePauses.get(inst.symbol) || null,
       unproven: unprovenMarkets.has(inst.symbol),
       // Neither a lab "no edge" nor a missing champion is silence while the
       // exploration budget is open: the card and the digest both need to say
       // the market can still take one small evidence trade. A paused lane is
       // the exception, and it travels with its reason.
       exploreAvailable: exploreAllowed(inst.symbol),
-      exploreBrake: brakeFor(inst.symbol),
+      exploreBrake: dailyRule ? null : brakeFor(inst.symbol),
       correlatedWith: partner || null,
       brainGateOn,
       brainCondition: brainRow ? brainRow.condition : null,
@@ -3377,7 +3411,7 @@ app.post("/api/tv/webhook", async (req, res) => {
   if (!config.tv || !config.tv.enabled) {
     return res.status(403).json({
       ok: false,
-      error: "TradingView alerts are switched off — enable them in Risk → Auto-trading",
+      error: "TradingView alerts are switched off — enable them in Trading → Auto → TV",
     });
   }
   if (!tvMod.verify(req, config)) {

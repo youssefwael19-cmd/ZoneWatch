@@ -2740,6 +2740,11 @@ function summary() {
   for (const [symbol, r] of Object.entries(lab.results)) {
     // Removed FX markets are no longer shown in any app view.
     if (!marketscope.isAppMarket(symbol)) continue;
+    // A live daily-rule market uses its own daily measurement below. Never
+    // expose the old 15m row (for example a 2-trade test) as its verdict or
+    // let that old row pause it.
+    const liveRule = liveRuleFor(symbol);
+    if (liveRule && liveRule.daily) continue;
     const pause = edgePauseOf(r, symbol);
     results[symbol] = {
       ...r,
@@ -2761,6 +2766,10 @@ function summary() {
       state.errors[symbol] = `daily lab: ${err.message}`;
     }
   }
+  const visiblePaused = paused.filter((p) => {
+    const live = liveRuleFor(p.symbol);
+    return !(live && live.daily) && Number.isFinite(Number(p.n)) && Number(p.n) >= MIN_TEST_TRADES;
+  });
   const raw = readLabRaw() || {};
   return {
     updatedAt: lab.updatedAt,
@@ -2778,7 +2787,7 @@ function summary() {
     ),
     // Markets paused by the edge test: "no edge" with negative net expectancy.
     // A fresh verdict that clears the gate removes the row on its own.
-    paused,
+    paused: visiblePaused,
     // Tests declared before they ran, newest last, so the lab record keeps its
     // own pre-registration trail. Old 15m rows under daily rule ids stay as
     // history but are labelled invalid so they cannot be read as daily tests.
