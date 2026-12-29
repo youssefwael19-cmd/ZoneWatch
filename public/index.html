@@ -4642,6 +4642,7 @@ function paintDrawdownGuard(g) {
       ? "—"
       : `${Number(n) < 0 ? "−" : ""}$${Math.abs(Number(n)).toFixed(2)}`;
   let html = '<div class="sub">Tested-drawdown kill switch</div>';
+  html += '<div class="hint">Counts closed trade losses only. Floating losses on open trades do not count.</div>';
   if (!g || !g.active) {
     const why =
       g && g.demo === false
@@ -4658,9 +4659,9 @@ function paintDrawdownGuard(g) {
   html +=
     `<div class="hint" style="color:${past ? "#ff9a9a" : "#7ff0cf"}">` +
     (past
-      ? `Current distance: past the threshold by ${fmt(Math.abs(Number(g.distanceMoney) || 0))} (${Math.abs(Number(g.distancePct) || 0).toFixed(2)}% of equity). `
-      : `Current distance: <strong>${fmt(g.distanceMoney)} (${Number(g.distancePct).toFixed(2)}% of equity)</strong> left before the stop. `) +
-    `Equity ${fmt(g.equity)} is ${Number(g.drawdownPct).toFixed(2)}% below peak ${fmt(g.peakEquity)}.</div>`;
+      ? `Current distance: past the threshold by ${fmt(Math.abs(Number(g.distanceMoney) || 0))} (${Math.abs(Number(g.distancePct) || 0).toFixed(2)}% of balance). `
+      : `Current distance: <strong>${fmt(g.distanceMoney)} (${Number(g.distancePct).toFixed(2)}% of balance)</strong> left before the stop. `) +
+    `Closed-trade balance ${fmt(g.equity)} is ${Number(g.drawdownPct).toFixed(2)}% below peak ${fmt(g.peakEquity)}.</div>`;
   if (g.stopped) {
     html +=
       '<div class="hint" style="color:#ff9a9a;font-weight:600;margin-top:4px">STOPPED — the demo account will not open new trades until Youssef presses Clear stop (Trading → Auto → Status → Actions).</div>';

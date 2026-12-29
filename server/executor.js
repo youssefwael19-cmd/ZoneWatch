@@ -118,7 +118,7 @@ function fresh() {
     account: null,
     // Live spreads read from the broker: symbol -> { price, points, at }.
     spreads: {},
-    // Highest demo-account equity seen, for the tested-drawdown guard.
+    // Highest demo-account realised balance seen, for the tested-drawdown guard.
     equityPeak: null,
     // Set when the tested-drawdown guard stopped the demo account.
     drawdownStop: null,
@@ -153,6 +153,21 @@ function equity(state, priceBySymbol) {
     floating += pnlOf(pos, price) - (pos.cost || 0);
   }
   return Number((start + (Number(state.dayRealizedTotal) || 0) + floating).toFixed(2));
+}
+
+/**
+ * Closed-trade balance for the tested-drawdown guard: realised money only.
+ * The broker's balance when we have a demo reading, else the app's own ledger
+ * balance. Floating P&L on open positions is left out on purpose, so a paper
+ * loss that has not closed can never latch the kill switch.
+ */
+function realisedBalance(state, config) {
+  if (config && (config.mode === "direct" || config.mode === "bridge")) {
+    const broker = state.account && state.account.balance;
+    if (broker != null && Number.isFinite(Number(broker))) return Number(Number(broker).toFixed(2));
+  }
+  const start = Number(state.balance ?? (config && config.accountBalance));
+  return Number.isFinite(start) ? Number(start.toFixed(2)) : 0;
 }
 
 function priceOf(priceBySymbol, symbol) {
@@ -539,7 +554,7 @@ function drawdownThreshold() {
   }
 }
 
-function drawdownGuardInfo(state, eq, config) {
+function drawdownGuardInfo(state, config) {
   const threshold = drawdownThreshold();
   // TickerAll is demo-only; before the first account sync its demo flag is not
   // known yet, so the provider name is enough to keep the guard on.
@@ -554,7 +569,8 @@ function drawdownGuardInfo(state, eq, config) {
       stopped: Boolean(state.drawdownStop),
     };
   }
-  const equityNow = Number.isFinite(Number(eq)) ? Number(eq) : 0;
+  // Closed trades only: floating P&L on open positions is not part of this.
+  const equityNow = realisedBalance(state, config);
   const storedPeak = Number(state.equityPeak) > 0 ? Number(state.equityPeak) : null;
   const peak = Math.max(storedPeak == null ? equityNow : storedPeak, equityNow);
   const thresholdPct = Number(threshold.thresholdPct);
@@ -586,19 +602,19 @@ function drawdownGuardInfo(state, eq, config) {
 }
 
 /** Update the high-water mark and latch the stop when the threshold is hit. */
-function touchDrawdownGuard(state, eq, config) {
+function touchDrawdownGuard(state, config) {
   const beforePeak = state.equityPeak;
   const beforeKilled = state.killedAt;
   const beforeStop = state.drawdownStop;
-  const info = drawdownGuardInfo(state, eq, config);
+  const info = drawdownGuardInfo(state, config);
   if (!info.active) return { info, changed: false };
   if (info.peakEquity > 0) state.equityPeak = info.peakEquity;
-  else if (Number.isFinite(Number(eq)) && Number(eq) > 0) state.equityPeak = Number(Number(eq).toFixed(2));
+  else if (Number.isFinite(Number(info.equity)) && Number(info.equity) > 0) state.equityPeak = Number(info.equity);
   if (!state.killedAt && info.breached) {
     const at = new Date().toISOString();
     state.killedAt = at;
     state.killReason =
-      `tested-drawdown guard: demo equity fell ${info.drawdownPct.toFixed(2)}% from peak, ` +
+      `tested-drawdown guard: closed-trade balance fell ${info.drawdownPct.toFixed(2)}% from peak, ` +
       `at or past the ${info.thresholdPct.toFixed(2)}% threshold ` +
       `(1.5 × ${info.worstDrawdownR}R worst tested drawdown, ${info.controllingSymbol || "lab"})`;
     state.drawdownStop = {
@@ -638,7 +654,7 @@ async function placeCore(signal, priceBySymbol) {
     riskMoney: Number(((startEquity * requestedPct) / 100).toFixed(2)),
     riskPct: requestedPct,
   };
-  const guardMove = touchDrawdownGuard(state, startEquity, config);
+  const guardMove = touchDrawdownGuard(state, config);
   if (guardMove.changed) writeState(state);
 
   const block = refusal(signal, state, priceBySymbol);
@@ -1791,7 +1807,7 @@ function status(priceBySymbol) {
     maxHoldHours: Number(config.maxHoldHours) || 0,
     killSwitch: Boolean(state.killedAt),
     killReason: state.killReason,
-    drawdownGuard: drawdownGuardInfo(state, eq, config),
+    drawdownGuard: drawdownGuardInfo(state, config),
     balance:
       brokerBalance != null
         ? Number(brokerBalance.toFixed(2))
@@ -1913,10 +1929,7 @@ async function syncAccount() {
     if (!result.ok) return { ok: false, error: result.error, account: readState().account };
     const state = readState();
     state.account = { ...result.account, syncedAt: new Date().toISOString() };
-    const accountEquity = Number.isFinite(Number(result.account.equity))
-      ? Number(result.account.equity)
-      : equity(state);
-    touchDrawdownGuard(state, accountEquity, config);
+    touchDrawdownGuard(state, config);
     writeState(state);
     lastSyncAt = Date.now();
     return { ok: true, account: state.account };
