@@ -20,6 +20,7 @@ const { demoWindow, liveRuleFor, liveRulesSummary, APPROVED_LOTS } = require("./
 const dailyRuleMod = require("./dailyrule");
 const newsPlaybook = require("./newsplaybook");
 const zonesStore = require("./zones");
+const drawingsMod = require("./drawings");
 const news = require("./news");
 const macroMod = require("./macro");
 const settings = require("./settings");
@@ -312,6 +313,7 @@ const AUTH_ONLY_METHODS = {
   // Screenshot import spends the AI key and writes manual rows: owner only.
   "/api/manual-trades/parse": ["POST"],
   "/api/manual-trades": ["POST"],
+  "/api/drawings": ["POST"],
   "/api/ai/ask": ["POST"],
   "/api/ai/agent": ["POST"],
 };
@@ -325,6 +327,9 @@ function needsPassword(req) {
     req.method !== "GET" &&
     req.method !== "HEAD"
   ) {
+    return true;
+  }
+  if (req.path.startsWith("/api/drawings/") && req.method !== "GET" && req.method !== "HEAD") {
     return true;
   }
   return AUTH_ONLY_PREFIXES.some((p) => req.path === p || req.path.startsWith(p + "/"));
@@ -4372,6 +4377,142 @@ app.get("/api/alerts", (_req, res) => {
 app.delete("/api/alerts", (_req, res) => {
   zonesStore.saveAlerts([]);
   res.json({ ok: true });
+});
+
+/* ---- Watch chart: candles, zones, trade markers and the owner's drawings ---- */
+const CHART_TFS = { "5m": "5d", "15m": "5d", "1h": "1mo", "1d": "3mo" };
+
+app.get("/api/chart", async (req, res) => {
+  try {
+    const symbol = String(req.query.symbol || "").toUpperCase();
+    const inst = market.instrumentList().find((x) => x.symbol === symbol);
+    if (!inst) {
+      return res.status(400).json({
+        ok: false,
+        error: `Unknown market "${req.query.symbol || ""}". Known: ${market.instrumentList().map((i) => i.symbol).join(", ")}`,
+      });
+    }
+    const askedTf = String(req.query.tf || "15m");
+    const tf = CHART_TFS[askedTf] ? askedTf : "15m";
+    const range = CHART_TFS[tf];
+    let allBars = [];
+    let candleError = null;
+    try {
+      allBars = await candlesMod.getCandles(inst.candleSymbol, tf, range);
+    } catch (err) {
+      candleError = err.message;
+    }
+    // The last 90 bars: enough to read on a phone without crowding it.
+    const candles = (allBars || []).slice(-90).map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }));
+
+    // Zones: the same evaluated zones the Watch tab lists, nearest first.
+    let zones = [];
+    try {
+      const snap = await getSnapshot();
+      zones = (snap.zones || []).filter((z) => z.symbol === symbol && z.active !== false);
+    } catch {}
+    if (!zones.length) zones = zonesStore.loadZones().filter((z) => z.symbol === symbol && z.active !== false);
+    zones = zones
+      .slice()
+      .sort((a, b) => Math.abs(Number(a.distance) || 0) - Math.abs(Number(b.distance) || 0))
+      .slice(0, 12)
+      .map((z) => ({
+        id: z.id,
+        symbol: z.symbol,
+        type: z.type,
+        low: z.low,
+        high: z.high,
+        state: z.state || null,
+        label: z.label || "",
+        source: z.source || "manual",
+      }));
+
+    // Trade markers: journal entries and Exness orders, each with entry/stop/target.
+    const markers = [];
+    const px = (v) => (v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v)) ? Number(v) : null);
+    try {
+      for (const e of journal.readJournal().entries || []) {
+        if (String(e.symbol || "").toUpperCase() !== symbol) continue;
+        const entry = px(e.entry), stop = px(e.stop), target = px(e.target);
+        if (entry == null || stop == null || target == null) continue;
+        markers.push({
+          id: e.id || null,
+          source: "journal",
+          at: e.at || e.closedAt || null,
+          side: e.side || null,
+          status: e.status || null,
+          outcome: e.outcome || null,
+          entry,
+          stop,
+          target,
+        });
+      }
+    } catch {}
+    try {
+      const direct = executor.directBook();
+      for (const o of [...(direct.open || []), ...(direct.closed || [])]) {
+        if (!tradeSections.isExnessOrder(o)) continue;
+        if (String(o.symbol || "").toUpperCase() !== symbol) continue;
+        const entry = px(o.entry), stop = px(o.stop), target = px(o.target);
+        if (entry == null || stop == null || target == null) continue;
+        markers.push({
+          id: o.id || null,
+          source: "exness",
+          at: o.signalAt || o.openedAt || o.closedAt || null,
+          side: o.side || null,
+          status: o.closedAt ? "closed" : "open",
+          outcome: o.outcome || null,
+          entry,
+          stop,
+          target,
+        });
+      }
+    } catch {}
+    const timeOf = (m) => {
+      const t = Date.parse(m.at || "");
+      return Number.isFinite(t) ? t : 0;
+    };
+    const journalMarkers = markers.filter((m) => m.source === "journal").sort((a, b) => timeOf(a) - timeOf(b)).slice(-15);
+    const exnessMarkers = markers.filter((m) => m.source === "exness").sort((a, b) => timeOf(a) - timeOf(b)).slice(-15);
+    const tradeMarkers = [...journalMarkers, ...exnessMarkers].sort((a, b) => timeOf(a) - timeOf(b));
+
+    res.json({
+      ok: true,
+      symbol,
+      label: inst.label,
+      timeframe: tf,
+      range,
+      candles,
+      candleError,
+      zones,
+      markers: tradeMarkers,
+      drawings: drawingsMod.list(symbol),
+      feed: candlesMod.feedInfo(inst.candleSymbol, tf),
+      checkedAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.get("/api/drawings", (req, res) => {
+  const symbol = req.query && req.query.symbol ? String(req.query.symbol).toUpperCase() : null;
+  res.json({ ok: true, drawings: drawingsMod.list(symbol) });
+});
+
+app.post("/api/drawings", (req, res) => {
+  try {
+    const drawing = drawingsMod.add(req.body || {});
+    res.json({ ok: true, drawing });
+  } catch (err) {
+    res.status(err.status || 500).json({ ok: false, error: err.message });
+  }
+});
+
+app.delete("/api/drawings/:id", (req, res) => {
+  const result = drawingsMod.remove({ id: req.params.id });
+  if (!result.ok) return res.status(404).json({ ok: false, error: result.error });
+  res.json(result);
 });
 
 app.get("/api/zones", (_req, res) => {

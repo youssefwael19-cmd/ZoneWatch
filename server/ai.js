@@ -40,6 +40,7 @@ const learningMod = require("./learning");
 const tracker = require("./signaltracker");
 const market = require("./market");
 const zonesStore = require("./zones");
+const drawingsMod = require("./drawings");
 const executor = require("./executor");
 const discordMod = require("./discord");
 const newsMod = require("./news");
@@ -656,6 +657,45 @@ const TOOLS = [
   {
     type: "function",
     function: {
+      name: "add_drawing",
+      description:
+        "Save a drawing on the Watch chart for one market: a price level, a trendline or a zone. Only call this when the owner asks you to add or draw something.",
+      parameters: {
+        type: "object",
+        properties: {
+          symbol: { type: "string", description: "XAUUSD, NASDAQ or BTCUSD" },
+          type: { type: "string", enum: ["level", "trendline", "zone"] },
+          label: { type: "string", description: "short name for the drawing" },
+          price: { type: "number", description: "level only: the price" },
+          price1: { type: "number", description: "trendline only: start price" },
+          price2: { type: "number", description: "trendline only: end price" },
+          low: { type: "number", description: "zone only: lower price" },
+          high: { type: "number", description: "zone only: upper price" },
+        },
+        required: ["symbol", "type"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "remove_drawing",
+      description:
+        "Delete one of the owner's saved chart drawings by id, or by symbol with a label or type. Only call this when the owner asks you to remove a drawing.",
+      parameters: {
+        type: "object",
+        properties: {
+          id: { type: "string" },
+          symbol: { type: "string" },
+          type: { type: "string", enum: ["level", "trendline", "zone"] },
+          label: { type: "string" },
+        },
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
       name: "alerts_today",
       description: "Alerts sent and held back today, plus the most recent zone alerts.",
       parameters: { type: "object", properties: {} },
@@ -906,6 +946,21 @@ const TOOL_IMPLS = {
         label: z.label,
       }));
     return { count: rows.length, totalZones: source.length, zones: rows };
+  },
+
+  add_drawing(args = {}) {
+    try {
+      const drawing = drawingsMod.add({ ...args, source: "assistant" });
+      return { ok: true, drawing };
+    } catch (err) {
+      return { error: err.message };
+    }
+  },
+
+  remove_drawing(args = {}) {
+    const result = drawingsMod.remove(args);
+    if (!result.ok) return { error: result.error, remaining: result.remaining };
+    return { ok: true, removed: result.removed, remaining: result.remaining };
   },
 
   alerts_today() {

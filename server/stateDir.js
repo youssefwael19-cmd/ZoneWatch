@@ -52,6 +52,8 @@ const FILES = [
   "shadow-v1.json",
   // Manual trades imported from MT5 screenshots; separate from the bot journal.
   "manual-trades.json",
+  // The owner's own chart drawings: levels, trendlines and zones per market.
+  "drawings.json",
   "digest.json",
   "dailyrecap.json",
   "paperreview.json",
