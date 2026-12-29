@@ -263,6 +263,8 @@ function retrieve(question, limit = 4) {
 // "Thinking" for minutes. Every question now has a hard deadline, and a rate
 // limit fails fast with a message the owner can act on.
 const CALL_TIMEOUT_MS = 25000;
+// Thinking models need more time to finish their private reasoning before the answer.
+const THINKING_CALL_TIMEOUT_MS = 30000;
 const ASK_BUDGET_MS = 80000;
 const RATE_LIMIT_MAX_WAIT_MS = 5000;
 const RATE_LIMIT_RETRIES = 1;
@@ -316,7 +318,8 @@ async function chatOnce(messages, { temperature = 0.2, maxTokens = 700, tools = 
     throw err;
   }
 
-  const left = deadline ? deadline - Date.now() : CALL_TIMEOUT_MS;
+  const callTimeout = p.thinking ? THINKING_CALL_TIMEOUT_MS : CALL_TIMEOUT_MS;
+  const left = deadline ? deadline - Date.now() : callTimeout;
   if (left <= 500) throw timeUp();
 
   const payload = {
@@ -339,7 +342,7 @@ async function chatOnce(messages, { temperature = 0.2, maxTokens = 700, tools = 
         Authorization: `Bearer ${key}`,
       },
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(Math.min(CALL_TIMEOUT_MS, left)),
+      signal: AbortSignal.timeout(Math.min(callTimeout, left)),
     });
   } catch (cause) {
     const timedOut = cause && (cause.name === "TimeoutError" || cause.name === "AbortError");
@@ -360,13 +363,24 @@ async function chatOnce(messages, { temperature = 0.2, maxTokens = 700, tools = 
     const body = await res.text().catch(() => "");
     if (res.status === 429) {
       const after = Number(res.headers.get("retry-after"));
-      const err = new Error(
-        p.id === "groq"
-          ? BUSY_MESSAGE
-          : `The free daily limit for ${p.label} is reached. Try again after 00:00 UTC, or choose Auto.`
-      );
+      const remainingRaw = res.headers.get("x-ratelimit-remaining");
+      const remaining = remainingRaw == null || remainingRaw === "" ? null : Number(remainingRaw);
+      const lower = String(body || "").toLowerCase();
+      const dailyLimit =
+        /daily|per day|quota|limit[^\n]*day|day[^\n]*limit|tokens[^\n]*(exceeded|limit)|free[^\n]*limit/.test(lower) ||
+        (Number.isFinite(remaining) && remaining <= 0);
+      let message;
+      if (dailyLimit) {
+        message = `The free daily limit for ${p.label} is reached. Try again after 00:00 UTC, or choose Auto.`;
+      } else if (p.id === "groq") {
+        message = BUSY_MESSAGE;
+      } else {
+        message = `${p.label} is busy right now. Try again in a minute, or choose Auto.`;
+      }
+      const err = new Error(message);
       err.status = 429;
       err.rateLimited = true;
+      err.dailyLimit = dailyLimit;
       err.providerStatus = 429;
       err.providerId = p.id;
       err.providerLabel = p.label;
@@ -431,8 +445,8 @@ async function chatWithProvider(provider, messages, opts = {}, auto = false) {
       }
       if (err.status === 503) throw err;
       if (err.rateLimited) {
-        // The new providers' 429 is a daily limit; waiting five seconds cannot help.
-        if (err.providerId !== "groq") throw err;
+        // A daily limit cannot improve by waiting; a busy provider can.
+        if (err.dailyLimit) throw err;
         // Wait a little at most once, and only while the question has time.
         const left = opts.deadline ? opts.deadline - Date.now() : CALL_TIMEOUT_MS;
         const wait = Math.min(err.retryAfterMs || 8000, RATE_LIMIT_MAX_WAIT_MS);
@@ -484,10 +498,14 @@ async function chat(messages, opts = {}) {
   }
 
   const anyLimited = failures.some((err) => err && (err.rateLimited || err.status === 429));
+  const anyDaily = failures.some((err) => err && err.dailyLimit);
+  const allLimited = failures.length > 0 && failures.every((err) => err && (err.rateLimited || err.status === 429));
   const err = new Error(
-    anyLimited
+    anyDaily
       ? "All AI providers failed or reached their daily free limit. Try again after 00:00 UTC (midnight), or tomorrow."
-      : "All AI providers failed to answer. Check the provider keys and try again."
+      : allLimited
+        ? "All AI providers are busy right now. Try again in a minute."
+        : "All AI providers failed to answer. Check the provider keys and try again."
   );
   err.status = anyLimited ? 429 : 502;
   err.providerStatus = "all-failed";
@@ -1234,7 +1252,11 @@ async function ask(question, liveState) {
   const history = recentConversation();
 
   const firstPass = retrieve(question, 4);
-  const plan = await deliberate(question, stateSummary, formatContext(firstPass).slice(0, 3500), history, deadline);
+  const initial = settings.primary();
+  // One call keeps a slow thinking provider under the request deadline.
+  const plan = initial.thinking
+    ? ""
+    : await deliberate(question, stateSummary, formatContext(firstPass).slice(0, 3500), history, deadline);
   const chunks = mergeChunks(firstPass, retrieve(`${question} ${plan}`, 5), 4);
   const contextText = formatContext(chunks).slice(0, 3500);
 
@@ -1304,7 +1326,10 @@ async function runAgent(name, liveState) {
   const deadline = Date.now() + ASK_BUDGET_MS;
   const chunks = retrieve(`${agent.title} signals zones risk results evidence`, 3);
   const stateSummary = JSON.stringify(liveState || {}).slice(0, 3000);
-  const plan = await deliberate(agent.instruction, stateSummary, formatContext(chunks).slice(0, 3000), [], deadline);
+  const initial = settings.primary();
+  const plan = initial.thinking
+    ? ""
+    : await deliberate(agent.instruction, stateSummary, formatContext(chunks).slice(0, 3000), [], deadline);
 
   const target = mergeChunks(chunks, retrieve(`${agent.instruction} ${plan}`, 4), 3);
 
