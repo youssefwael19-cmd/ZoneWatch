@@ -9090,12 +9090,19 @@ function wcSvg(d) {
   const tFirst = Number(candles[0].t), tLast = Number(candles[n - 1].t);
   // Only trade markers that fall inside the bars on screen; an old marker
   // clamped to the left edge would pile up and add nothing.
-  const markers = (d.markers || [])
+  let markers = (d.markers || [])
     .filter((m) => {
       const t = Date.parse(m.at || "");
       return !Number.isFinite(t) || (t >= tFirst - 3600000 && t <= tLast + 3600000);
     })
     .slice(-12);
+  if (!markers.length && (d.markers || []).length) {
+    // Nothing inside this window: keep the latest journal entry and the latest
+    // Exness order pinned to the first bar so both sources stay on the chart.
+    const all = d.markers || [];
+    const lastOf = (source) => all.slice().reverse().find((m) => m.source === source);
+    markers = [lastOf("journal"), lastOf("exness")].filter(Boolean);
+  }
   const prices = [];
   let cLo = Infinity, cHi = -Infinity;
   candles.forEach((c) => {

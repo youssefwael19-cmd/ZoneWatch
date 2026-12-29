@@ -4402,8 +4402,8 @@ app.get("/api/chart", async (req, res) => {
     } catch (err) {
       candleError = err.message;
     }
-    // The last 90 bars: enough to read on a phone without crowding it.
-    const candles = (allBars || []).slice(-90).map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }));
+    // The last 120 bars: enough for a phone screen and for the latest trades.
+    const candles = (allBars || []).slice(-120).map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }));
 
     // Zones: the same evaluated zones the Watch tab lists, nearest first.
     let zones = [];
