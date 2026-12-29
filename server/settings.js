@@ -293,13 +293,19 @@ function setEnabledMarkets(patch) {
  * Assistant credentials. Stored server-side only; the UI and API only ever see
  * a masked hint, never the key itself.
  */
+const AI_PROVIDER_CHOICES = new Set(["auto", "groq", "inferway", "malibu"]);
+
 function getAiConfig() {
   const stored = read();
   const c = stored.ai && typeof stored.ai === "object" ? stored.ai : {};
+  const provider = String(c.provider || "auto").trim().toLowerCase();
   return {
     apiKey: typeof c.apiKey === "string" ? c.apiKey : "",
     baseUrl: typeof c.baseUrl === "string" ? c.baseUrl : "",
     model: typeof c.model === "string" ? c.model : "",
+    inferwayKey: typeof c.inferwayKey === "string" ? c.inferwayKey : "",
+    malibuKey: typeof c.malibuKey === "string" ? c.malibuKey : "",
+    provider: AI_PROVIDER_CHOICES.has(provider) ? provider : "auto",
   };
 }
 
@@ -308,19 +314,40 @@ function setAiConfig(patch) {
   const current = getAiConfig();
   const next = { ...current };
   if (patch && typeof patch === "object") {
-    if (typeof patch.apiKey === "string" && patch.apiKey.trim()) next.apiKey = patch.apiKey.trim();
+    if (typeof patch.apiKey === "string" && patch.apiKey.trim()) next.apiKey = patch.apiKey.trim().slice(0, 400);
     if (patch.baseUrl != null) next.baseUrl = String(patch.baseUrl).trim();
     if (patch.model != null) next.model = String(patch.model).trim();
+    if (typeof patch.inferwayKey === "string" && patch.inferwayKey.trim()) {
+      next.inferwayKey = patch.inferwayKey.trim().slice(0, 400);
+    }
+    if (typeof patch.malibuKey === "string" && patch.malibuKey.trim()) {
+      next.malibuKey = patch.malibuKey.trim().slice(0, 400);
+    }
+    if (patch.provider != null) {
+      const provider = String(patch.provider).trim().toLowerCase();
+      if (AI_PROVIDER_CHOICES.has(provider)) next.provider = provider;
+    }
   }
   stored.ai = next;
   write(stored);
   return next;
 }
 
-function clearAiConfig() {
+function clearAiConfig(which) {
   const stored = read();
   if (stored.ai) {
-    stored.ai = { apiKey: "", baseUrl: stored.ai.baseUrl || "", model: stored.ai.model || "" };
+    const current = getAiConfig();
+    const target = String(which || "").trim().toLowerCase();
+    const next = { ...current };
+    if (target === "inferway") next.inferwayKey = "";
+    else if (target === "malibu") next.malibuKey = "";
+    else if (target === "groq") next.apiKey = "";
+    else {
+      next.apiKey = "";
+      next.inferwayKey = "";
+      next.malibuKey = "";
+    }
+    stored.ai = next;
     write(stored);
   }
   return getAiConfig();

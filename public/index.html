@@ -2443,15 +2443,18 @@
       <h2>Assistant (LLM + retrieval)</h2>
       <div class="hint" id="aiStatus">Checking…</div>
       <div class="fields" style="margin-top:12px">
-        <div><label>Provider base URL</label><input id="aiBase" placeholder="https://api.groq.com/openai/v1" /></div>
-        <div><label>Model</label><input id="aiModel" placeholder="openai/gpt-oss-120b" /></div>
-        <div style="grid-column:1/-1"><label>API key</label><input id="aiKey" type="password" autocomplete="off" placeholder="paste your key — stored on the server, never shown again" /></div>
+        <div style="grid-column:1/-1"><label>AI provider</label><select id="aiProvider"><option value="auto">Auto — Groq, then Inferway, then Malibu</option><option value="groq">Groq</option><option value="inferway">Inferway</option><option value="malibu">Malibu</option></select></div>
+        <div><label>Groq base URL</label><input id="aiBase" placeholder="https://api.groq.com/openai/v1" /></div>
+        <div><label>Groq model</label><input id="aiModel" placeholder="openai/gpt-oss-120b" /></div>
+        <div style="grid-column:1/-1"><label>Groq API key</label><input id="aiKey" type="password" autocomplete="off" placeholder="paste your key — stored on the server, never shown again" /></div>
+        <div style="grid-column:1/-1"><label>Inferway API key</label><input id="aiInferwayKey" type="password" autocomplete="off" placeholder="optional — qwen/qwen4-35b-a3b-uncensored; stored on the server" /></div>
+        <div style="grid-column:1/-1"><label>Malibu API key</label><input id="aiMalibuKey" type="password" autocomplete="off" placeholder="optional — glm-5.3-flash-uncensored; stored on the server" /></div>
         <div style="grid-column:1/-1"><label>Internet search key (Exa)</label><input id="webSearchKey" type="password" autocomplete="off" placeholder="optional — lets the assistant search the web, stored on the server" /></div>
       </div>
       <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px">
         <button class="act" id="aiSave">Save key</button>
         <button class="btn ghost" id="aiTest">Test connection</button>
-        <button class="btn ghost" id="aiClear">Remove key</button>
+        <button class="btn ghost" id="aiClear">Remove keys</button>
         <button class="btn ghost" id="aiRaceGold">Run gold-candle AI race</button>
         <span class="hint" id="aiMsg"></span>
         <button class="btn ghost" id="webSearchSave">Save search key</button>
@@ -2460,11 +2463,10 @@
         <span class="hint" id="webSearchMsg"></span>
       </div>
       <div class="hint">
-        Free option: create a key at <strong>console.groq.com</strong> → API Keys. Leave the fields as they are for Groq
-        (base URL <code>https://api.groq.com/openai/v1</code>, model <code>openai/gpt-oss-120b</code>) and paste the key above.
-        Google Gemini also works with base URL <code>https://generativelanguage.googleapis.com/v1beta/openai/</code>.
-        The key is stored on the server and never shown again. The gold-candle AI race uses this same key from the server
-        environment when none is saved above. <span id="aiRaceMsg" class="hint"></span>
+        Groq stays first in Auto. Inferway and Malibu are optional backups: an empty key turns that provider off.
+        Inferway uses <code>https://api.inferway.ai/v1</code> with <code>qwen/qwen4-35b-a3b-uncensored</code>; Malibu uses
+        <code>https://api.malibu.tech/v1</code> with <code>glm-5.3-flash-uncensored</code>. Keys are stored on the server and never shown again.
+        The gold-candle AI race uses the Groq key from the server environment when none is saved above. <span id="aiRaceMsg" class="hint"></span>
       </div>
     </div>
 
@@ -8016,10 +8018,25 @@ document.getElementById("clearKey").addEventListener("click", async () => {
 /* ---------- assistant ---------- */
 
 function paintAiConfig(s) {
+  const provider = document.getElementById("aiProvider");
   const base = document.getElementById("aiBase");
   const model = document.getElementById("aiModel");
+  if (provider && document.activeElement !== provider) provider.value = s.provider || "auto";
   if (base && document.activeElement !== base) base.value = s.baseUrl || "";
   if (model && document.activeElement !== model) model.value = s.model || "";
+}
+
+function aiStatusText(s) {
+  const picked = s.providerLabel || (s.provider === "auto" ? "Auto" : s.provider) || "Auto";
+  if (!s.enabled) return `No usable key for ${picked}. Paste a key below and press Save.`;
+  const active = s.activeProviderLabel || picked;
+  const label = picked === "Auto" && active !== picked ? `Auto → ${active}` : picked;
+  return `Ready · ${label} · ${s.model} · key ${s.keyHint} (${s.source}) · ${s.knowledgeChunks} knowledge chunks · ${(s.tools || []).length} tools`;
+}
+
+function paintAiStatus(s) {
+  const el = document.getElementById("aiStatus");
+  if (el) el.textContent = aiStatusText(s);
 }
 
 async function loadAiStatus() {
@@ -8028,9 +8045,7 @@ async function loadAiStatus() {
   try {
     const s = await api("/api/ai/status");
     paintAiConfig(s);
-    el.textContent = s.enabled
-      ? `Ready · ${s.model} · key ${s.keyHint} (${s.source}) · ${s.knowledgeChunks} knowledge chunks · ${(s.tools || []).length} tools`
-      : "No key yet. Paste a free key below and press Save.";
+    paintAiStatus(s);
   } catch (err) {
     el.textContent = "Status unavailable: " + err.message;
   }
@@ -8039,27 +8054,33 @@ async function loadAiStatus() {
 document.getElementById("aiSave").addEventListener("click", async () => {
   const msg = document.getElementById("aiMsg");
   const key = document.getElementById("aiKey").value.trim();
+  const inferwayKey = document.getElementById("aiInferwayKey").value.trim();
+  const malibuKey = document.getElementById("aiMalibuKey").value.trim();
   const baseUrl = document.getElementById("aiBase").value.trim();
   const model = document.getElementById("aiModel").value.trim();
-  if (!key) {
-    msg.textContent = "Paste a key first.";
-    return;
-  }
+  const provider = document.getElementById("aiProvider").value;
   msg.textContent = "Saving…";
   try {
+    const payload = { provider, baseUrl, model };
+    if (key) payload.apiKey = key;
+    if (inferwayKey) payload.inferwayKey = inferwayKey;
+    if (malibuKey) payload.malibuKey = malibuKey;
     const res = await fetch("/api/ai/config", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ apiKey: key, baseUrl, model }),
+      body: JSON.stringify(payload),
     });
     const data = await res.json();
     if (data.ok) {
       document.getElementById("aiKey").value = "";
+      document.getElementById("aiInferwayKey").value = "";
+      document.getElementById("aiMalibuKey").value = "";
       zwToast("Saved");
-      msg.textContent = `Saved. Key ${data.keyHint} stored on the server. Now press Test connection.`;
+      msg.textContent = data.enabled
+        ? `Saved. Provider ${data.providerLabel || data.provider}; key ${data.keyHint} stored on the server.`
+        : `Saved. No usable key for ${data.providerLabel || data.provider} yet.`;
       paintAiConfig(data);
-      const el = document.getElementById("aiStatus");
-      if (el) el.textContent = `Ready · ${data.model} · key ${data.keyHint} (${data.source}) · ${data.knowledgeChunks} knowledge chunks · ${(data.tools || []).length} tools`;
+      paintAiStatus(data);
     } else {
       msg.textContent = data.error || "Could not save.";
     }
@@ -8075,7 +8096,7 @@ document.getElementById("aiTest").addEventListener("click", async () => {
     const res = await fetch("/api/ai/test", { method: "POST" });
     const data = await res.json();
     msg.textContent = data.ok
-      ? `Works. ${data.model} replied “${String(data.reply).slice(0, 40)}”.`
+      ? `Works. ${data.providerLabel || data.provider || "AI"} (${data.model}) replied “${String(data.reply).slice(0, 40)}”.`
       : "Failed: " + data.error;
   } catch (err) {
     msg.textContent = "Failed: " + err.message;
@@ -8087,8 +8108,8 @@ document.getElementById("aiClear").addEventListener("click", async () => {
   try {
     const res = await fetch("/api/ai/clear", { method: "POST" });
     const data = await res.json();
-    msg.textContent = data.ok ? "Key removed." : data.error;
-    loadAiStatus();
+    msg.textContent = data.ok ? "Keys removed." : data.error;
+    paintAiStatus(data);
   } catch (err) {
     msg.textContent = "Failed: " + err.message;
   }
@@ -8214,6 +8235,13 @@ async function askAi(question) {
   // The model plans first, then answers. Show both: the reasoning is what
   // makes the answer checkable instead of something to simply trust.
   out.textContent = "";
+    if (data.providerLabel || data.provider) {
+      const by = document.createElement("div");
+      by.className = "hint";
+      by.style.cssText = "opacity:.8;margin-bottom:8px;font-weight:600";
+      by.textContent = `Answered by ${data.providerLabel || data.provider}${data.model ? ` (${data.model})` : ""}`;
+      out.appendChild(by);
+    }
     if (data.thinking) {
       const think = document.createElement("div");
       think.className = "hint";
@@ -8387,9 +8415,22 @@ document.querySelectorAll("[data-agent]").forEach((btn) => {
       stop();
       setAiBusy(false);
     }
-    out.textContent = data.ok
-      ? `${data.title}\n\n${data.answer}`
-      : data.error || "The assistant did not answer. Try again.";
+    if (!data.ok) {
+      out.textContent = data.error || "The assistant did not answer. Try again.";
+      return;
+    }
+    out.textContent = "";
+    if (data.providerLabel || data.provider) {
+      const by = document.createElement("div");
+      by.className = "hint";
+      by.style.cssText = "opacity:.8;margin-bottom:8px;font-weight:600";
+      by.textContent = `Answered by ${data.providerLabel || data.provider}${data.model ? ` (${data.model})` : ""}`;
+      out.appendChild(by);
+    }
+    const body = document.createElement("div");
+    body.style.whiteSpace = "pre-wrap";
+    body.textContent = `${data.title}\n\n${data.answer}`;
+    out.appendChild(body);
   });
 });
 
@@ -9578,7 +9619,7 @@ async function loadOrderflow(market) {
   const aiStatus = $id("aiStatus");
   const aiFields = $id("aiBase").closest(".fields");
   const aiDivs = {};
-  ["aiBase", "aiModel", "aiKey", "webSearchKey"].forEach((id) => {
+  ["aiProvider", "aiBase", "aiModel", "aiKey", "aiInferwayKey", "aiMalibuKey", "webSearchKey"].forEach((id) => {
     const field = direct(aiFields, $id(id));
     aiDivs[id] = field;
     field.remove();
@@ -9594,7 +9635,7 @@ async function loadOrderflow(market) {
   aiOldRow.remove();
   const aiPanel = panel("Assistant (LLM)", [
     aiStatus,
-    fieldsBox([aiDivs.aiBase, aiDivs.aiModel, aiDivs.aiKey]),
+    fieldsBox([aiDivs.aiProvider, aiDivs.aiBase, aiDivs.aiModel, aiDivs.aiKey, aiDivs.aiInferwayKey, aiDivs.aiMalibuKey]),
     llmRow,
     aiHint,
   ]);

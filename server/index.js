@@ -2804,6 +2804,9 @@ app.post("/api/ai/config", (req, res) => {
       apiKey: body.apiKey,
       baseUrl: body.baseUrl,
       model: body.model,
+      inferwayKey: body.inferwayKey,
+      malibuKey: body.malibuKey,
+      provider: body.provider,
     });
     res.json({ ok: true, ...aiMod.status() });
   } catch (err) {
@@ -2811,8 +2814,9 @@ app.post("/api/ai/config", (req, res) => {
   }
 });
 
-app.post("/api/ai/clear", (_req, res) => {
-  settings.clearAiConfig();
+app.post("/api/ai/clear", (req, res) => {
+  const body = req.body || {};
+  settings.clearAiConfig(body.provider);
   aiMod.resetConversation();
   res.json({ ok: true, ...aiMod.status() });
 });

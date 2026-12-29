@@ -47,35 +47,135 @@ const marketclock = require("./marketclock");
 const dailyRecap = require("./dailyrecap");
 const websearch = require("./websearch");
 
+const PROVIDER_DEFS = {
+  groq: {
+    id: "groq",
+    label: "Groq",
+    baseUrl: "https://api.groq.com/openai/v1",
+    model: "openai/gpt-oss-120b",
+    thinking: false,
+  },
+  inferway: {
+    id: "inferway",
+    label: "Inferway",
+    baseUrl: "https://api.inferway.ai/v1",
+    model: "qwen/qwen4-35b-a3b-uncensored",
+    thinking: true,
+  },
+  malibu: {
+    id: "malibu",
+    label: "Malibu",
+    baseUrl: "https://api.malibu.tech/v1",
+    model: "glm-5.3-flash-uncensored",
+    thinking: true,
+  },
+};
+const PROVIDER_ORDER = ["groq", "inferway", "malibu"];
+const PROVIDER_CHOICES = ["auto", ...PROVIDER_ORDER];
+// Thinking models spend output tokens before they write the answer.
+const MIN_THINKING_TOKENS = 4096;
+
+function providerLabel(id) {
+  const key = String(id || "auto").trim().toLowerCase();
+  if (key === "auto") return "Auto";
+  return (PROVIDER_DEFS[key] && PROVIDER_DEFS[key].label) || key;
+}
+
+function keyHint(key) {
+  return key ? "••••" + String(key).slice(-4) : "";
+}
+
 /**
  * Configuration resolves in this order: what you saved in the app, then env
- * vars. Defaults point at Groq's free plan, which needs no card.
+ * vars for Groq. Inferway and Malibu always use their exact base URL and model.
  */
 const settings = {
   saved() {
     try {
-      return store.getAiConfig();
+      const c = store.getAiConfig() || {};
+      const provider = String(c.provider || "auto").trim().toLowerCase();
+      return {
+        apiKey: typeof c.apiKey === "string" ? c.apiKey : "",
+        baseUrl: typeof c.baseUrl === "string" ? c.baseUrl : "",
+        model: typeof c.model === "string" ? c.model : "",
+        inferwayKey: typeof c.inferwayKey === "string" ? c.inferwayKey : "",
+        malibuKey: typeof c.malibuKey === "string" ? c.malibuKey : "",
+        provider: PROVIDER_CHOICES.includes(provider) ? provider : "auto",
+      };
     } catch {
-      return { apiKey: "", baseUrl: "", model: "" };
+      return {
+        apiKey: "",
+        baseUrl: "",
+        model: "",
+        inferwayKey: "",
+        malibuKey: "",
+        provider: "auto",
+      };
     }
   },
+  provider() {
+    return this.saved().provider || "auto";
+  },
+  groq() {
+    const saved = this.saved();
+    const apiKey = saved.apiKey || process.env.AI_API_KEY || "";
+    const baseUrl = (saved.baseUrl || process.env.AI_BASE_URL || PROVIDER_DEFS.groq.baseUrl).replace(/\/$/, "");
+    return {
+      ...PROVIDER_DEFS.groq,
+      apiKey,
+      baseUrl,
+      model: saved.model || process.env.AI_MODEL || PROVIDER_DEFS.groq.model,
+      source: saved.apiKey ? "app" : process.env.AI_API_KEY ? "environment" : "none",
+    };
+  },
+  inferway() {
+    const apiKey = String(this.saved().inferwayKey || "").trim();
+    return { ...PROVIDER_DEFS.inferway, apiKey, source: apiKey ? "app" : "none" };
+  },
+  malibu() {
+    const apiKey = String(this.saved().malibuKey || "").trim();
+    return { ...PROVIDER_DEFS.malibu, apiKey, source: apiKey ? "app" : "none" };
+  },
+  one(id) {
+    return this[id]();
+  },
+  chain(selected = this.provider()) {
+    const chosen = selected === "auto" ? PROVIDER_ORDER : [selected];
+    return chosen.filter((id) => PROVIDER_DEFS[id]).map((id) => this.one(id));
+  },
+  active(selected = this.provider()) {
+    return this.chain(selected).find((p) => p.apiKey) || null;
+  },
+  primary(selected = this.provider()) {
+    const chain = this.chain(selected);
+    return chain.find((p) => p.apiKey) || chain[0] || this.groq();
+  },
+  // Legacy getters stay Groq-only for the vision import and gold race.
   apiKey() {
-    return this.saved().apiKey || process.env.AI_API_KEY || "";
+    return this.groq().apiKey;
   },
   baseUrl() {
-    const saved = this.saved().baseUrl;
-    const fallback = process.env.AI_BASE_URL || "https://api.groq.com/openai/v1";
-    return (saved || fallback).replace(/\/$/, "");
+    return this.groq().baseUrl;
   },
   model() {
-    return this.saved().model || process.env.AI_MODEL || "openai/gpt-oss-120b";
+    return this.groq().model;
   },
   source() {
-    if (this.saved().apiKey) return "app";
-    if (process.env.AI_API_KEY) return "environment";
-    return "none";
+    return this.groq().source;
   },
 };
+
+function providerPublic(p) {
+  return {
+    id: p.id,
+    label: p.label,
+    model: p.model,
+    baseUrl: p.baseUrl,
+    configured: Boolean(p.apiKey),
+    source: p.source,
+    keyHint: keyHint(p.apiKey),
+  };
+}
 
 /* --------------------------- retrieval --------------------------- */
 
@@ -179,13 +279,40 @@ function timeUp(message = SLOW_MESSAGE) {
  * One provider round-trip. Returns the assistant message verbatim, including
  * any tool calls, because the caller decides whether to run them.
  */
-async function chatOnce(messages, { temperature = 0.2, maxTokens = 700, tools = null, deadline = 0 } = {}) {
-  const key = settings.apiKey();
+function textContent(message) {
+  const raw = message && message.content;
+  if (Array.isArray(raw)) {
+    return raw
+      .map((part) => (typeof part === "string" ? part : part && typeof part.text === "string" ? part.text : ""))
+      .join("");
+  }
+  return typeof raw === "string" ? raw : "";
+}
+
+/** Keep the final answer only: drop inline reasoning tags from content. */
+function stripReasoning(text) {
+  let out = String(text == null ? "" : text);
+  out = out.replace(/<(think|thinking|reasoning)>[\s\S]*?<\/\1>/gi, "");
+  // A stray closing tag means the text before it was reasoning.
+  out = out.replace(/^[\s\S]*?<\/(think|thinking|reasoning)>/gi, "");
+  out = out.replace(/<(think|thinking|reasoning)>[\s\S]*$/gi, "");
+  out = out.replace(/<\/?(think|thinking|reasoning)>/gi, "");
+  return out.trim();
+}
+
+/**
+ * One provider round-trip. Returns the assistant message verbatim, including
+ * any tool calls, because the caller decides whether to run them.
+ */
+async function chatOnce(messages, { temperature = 0.2, maxTokens = 700, tools = null, deadline = 0 } = {}, provider = null) {
+  const p = provider || settings.primary();
+  const key = p.apiKey;
   if (!key) {
-    const err = new Error(
-      "No AI key configured. Add AI_API_KEY (and optionally AI_BASE_URL, AI_MODEL) as app secrets."
-    );
+    const err = new Error(`No key is configured for ${p.label}. Add the key in Settings or choose Auto.`);
     err.status = 503;
+    err.providerId = p.id;
+    err.providerLabel = p.label;
+    err.noKey = true;
     throw err;
   }
 
@@ -193,10 +320,10 @@ async function chatOnce(messages, { temperature = 0.2, maxTokens = 700, tools = 
   if (left <= 500) throw timeUp();
 
   const payload = {
-    model: settings.model(),
+    model: p.model,
     messages,
     temperature,
-    max_tokens: maxTokens,
+    max_tokens: p.thinking ? Math.max(Number(maxTokens) || 0, MIN_THINKING_TOKENS) : maxTokens,
   };
   if (tools && tools.length) {
     payload.tools = tools;
@@ -205,7 +332,7 @@ async function chatOnce(messages, { temperature = 0.2, maxTokens = 700, tools = 
 
   let res;
   try {
-    res = await fetch(`${settings.baseUrl()}/chat/completions`, {
+    res = await fetch(`${p.baseUrl}/chat/completions`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -218,11 +345,13 @@ async function chatOnce(messages, { temperature = 0.2, maxTokens = 700, tools = 
     const timedOut = cause && (cause.name === "TimeoutError" || cause.name === "AbortError");
     const err = new Error(
       timedOut
-        ? "The AI provider did not answer in time. Try again in a minute."
-        : `Could not reach the AI provider: ${(cause && cause.message) || "network error"}`
+        ? `${p.label} did not answer in time. Try again in a minute.`
+        : `Could not reach ${p.label}: ${(cause && cause.message) || "network error"}`
     );
     err.status = 504;
     err.providerStatus = "network";
+    err.providerId = p.id;
+    err.providerLabel = p.label;
     err.detail = (cause && cause.message) || "";
     throw err;
   }
@@ -230,20 +359,26 @@ async function chatOnce(messages, { temperature = 0.2, maxTokens = 700, tools = 
   if (!res.ok) {
     const body = await res.text().catch(() => "");
     if (res.status === 429) {
-      // Groq's free plan says how long to wait before the next request. A long
-      // wait is a busy plan, not something to sit through on a frozen panel.
       const after = Number(res.headers.get("retry-after"));
-      const err = new Error(BUSY_MESSAGE);
+      const err = new Error(
+        p.id === "groq"
+          ? BUSY_MESSAGE
+          : `The free daily limit for ${p.label} is reached. Try again after 00:00 UTC, or choose Auto.`
+      );
       err.status = 429;
       err.rateLimited = true;
       err.providerStatus = 429;
+      err.providerId = p.id;
+      err.providerLabel = p.label;
       err.retryAfterMs = Number.isFinite(after) && after > 0 ? after * 1000 : 8000;
       err.detail = body.slice(0, 200);
       throw err;
     }
-    const err = new Error(`AI provider responded ${res.status}: ${body.slice(0, 200)}`);
+    const err = new Error(`AI provider ${p.label} responded ${res.status}: ${body.slice(0, 200)}`);
     err.status = 502;
     err.providerStatus = res.status;
+    err.providerId = p.id;
+    err.providerLabel = p.label;
     err.detail = body.slice(0, 200);
     throw err;
   }
@@ -255,14 +390,17 @@ async function chatOnce(messages, { temperature = 0.2, maxTokens = 700, tools = 
     const err = new Error("The AI provider sent an unreadable answer. Try again.");
     err.status = 502;
     err.providerStatus = "bad-json";
+    err.providerId = p.id;
+    err.providerLabel = p.label;
     err.detail = (cause && cause.message) || "";
     throw err;
   }
   const message =
     (data && data.choices && data.choices[0] && data.choices[0].message) || {};
   return {
-    content: String(message.content || "").trim(),
+    content: stripReasoning(textContent(message)),
     toolCalls: Array.isArray(message.tool_calls) ? message.tool_calls : [],
+    provider: { id: p.id, label: p.label, model: p.model, baseUrl: p.baseUrl },
   };
 }
 
@@ -275,16 +413,26 @@ async function chatOnce(messages, { temperature = 0.2, maxTokens = 700, tools = 
  */
 const TOOL_CALL_FAILURE = /tool_use_failed|tool call|tool_choice/i;
 
-async function chat(messages, opts = {}) {
+async function chatWithProvider(provider, messages, opts = {}, auto = false) {
   let lastErr;
   let rateLimitWaits = 0;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      return await chatOnce(messages, opts);
+      return await chatOnce(messages, opts, provider);
     } catch (err) {
       lastErr = err;
+      if (auto) {
+        // In Auto, 429 and ordinary failures fall through to the next provider.
+        if (err.rateLimited || !TOOL_CALL_FAILURE.test(String(err.message || ""))) throw err;
+        const left = opts.deadline ? opts.deadline - Date.now() : CALL_TIMEOUT_MS;
+        if (attempt >= 2 || left < 3000) throw err;
+        await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+        continue;
+      }
       if (err.status === 503) throw err;
       if (err.rateLimited) {
+        // The new providers' 429 is a daily limit; waiting five seconds cannot help.
+        if (err.providerId !== "groq") throw err;
         // Wait a little at most once, and only while the question has time.
         const left = opts.deadline ? opts.deadline - Date.now() : CALL_TIMEOUT_MS;
         const wait = Math.min(err.retryAfterMs || 8000, RATE_LIMIT_MAX_WAIT_MS);
@@ -300,6 +448,55 @@ async function chat(messages, opts = {}) {
     }
   }
   throw lastErr;
+}
+
+async function chat(messages, opts = {}) {
+  const selected = settings.provider();
+  const auto = selected === "auto";
+  const chain = settings.chain(selected);
+  const candidates = chain.filter((p) => p.apiKey);
+  if (!candidates.length) {
+    const first = chain[0] || settings.groq();
+    const err = new Error(
+      auto
+        ? "No AI provider has a key configured. Add a key in Settings."
+        : `No key is configured for ${first.label}. Add the key in Settings or choose Auto.`
+    );
+    err.status = 503;
+    err.providerId = first.id;
+    err.providerLabel = first.label;
+    err.noKey = true;
+    throw err;
+  }
+
+  const failures = [];
+  for (const p of candidates) {
+    if (opts.deadline && opts.deadline - Date.now() < 1500) {
+      failures.push(timeUp());
+      break;
+    }
+    try {
+      return await chatWithProvider(p, messages, opts, auto);
+    } catch (err) {
+      failures.push(err);
+      if (!auto) throw err;
+    }
+  }
+
+  const anyLimited = failures.some((err) => err && (err.rateLimited || err.status === 429));
+  const err = new Error(
+    anyLimited
+      ? "All AI providers failed or reached their daily free limit. Try again after 00:00 UTC (midnight), or tomorrow."
+      : "All AI providers failed to answer. Check the provider keys and try again."
+  );
+  err.status = anyLimited ? 429 : 502;
+  err.providerStatus = "all-failed";
+  err.failures = failures.map((f) => ({
+    provider: f && f.providerId,
+    status: f && (f.providerStatus || f.status),
+    rateLimited: Boolean(f && f.rateLimited),
+  }));
+  throw err;
 }
 
 /** Text-only reply, for the planner and the connection test. */
@@ -858,6 +1055,7 @@ async function executeTool(name, args, live) {
 async function answerWithTools({ messages, live, temperature = 0.3, maxTokens = 900, deadline = 0 }) {
   const msgs = [...messages];
   const used = [];
+  let answeredBy = null;
 
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
     if (deadline && deadline - Date.now() < 1500) throw timeUp();
@@ -875,9 +1073,10 @@ async function answerWithTools({ messages, live, temperature = 0.3, maxTokens = 
         throw err;
       }
     }
+    if (reply.provider) answeredBy = reply.provider;
 
     if (!reply.toolCalls.length) {
-      return { answer: reply.content, toolsUsed: used };
+      return { answer: reply.content, toolsUsed: used, provider: answeredBy || reply.provider };
     }
 
     if (lastRound) {
@@ -886,6 +1085,7 @@ async function answerWithTools({ messages, live, temperature = 0.3, maxTokens = 
           reply.content ||
           "I could not finish that within the lookup budget. Ask a narrower question and I will try again.",
         toolsUsed: used,
+        provider: answeredBy || reply.provider,
       };
     }
 
@@ -899,11 +1099,12 @@ async function answerWithTools({ messages, live, temperature = 0.3, maxTokens = 
         args = {};
       }
       const result = await executeTool(fn.name, args, live);
+      const resultText = JSON.stringify(result).slice(0, MAX_TOOL_RESULT_CHARS);
       used.push(fn.name);
       msgs.push({
         role: "tool",
         tool_call_id: call.id || fn.name,
-        content: JSON.stringify(result).slice(0, MAX_TOOL_RESULT_CHARS),
+        content: resultText,
       });
     }
   }
@@ -911,6 +1112,7 @@ async function answerWithTools({ messages, live, temperature = 0.3, maxTokens = 
   return {
     answer: "I could not finish that within the lookup budget. Ask a narrower question and I will try again.",
     toolsUsed: used,
+    provider: answeredBy,
   };
 }
 
@@ -1038,7 +1240,7 @@ async function ask(question, liveState) {
 
   remember("user", question);
 
-  const { answer, toolsUsed } = await answerWithTools({
+  const { answer, toolsUsed, provider } = await answerWithTools({
     live: liveState,
     temperature: 0.3,
     maxTokens: 800,
@@ -1059,11 +1261,15 @@ async function ask(question, liveState) {
   });
 
   remember("assistant", answer);
+  const answered = provider || settings.primary();
   return {
     answer,
     thinking: plan,
     sources: chunks.map((c) => c.source),
     tools: toolsUsed,
+    provider: answered.id,
+    providerLabel: answered.label,
+    model: answered.model,
   };
 }
 
@@ -1102,7 +1308,7 @@ async function runAgent(name, liveState) {
 
   const target = mergeChunks(chunks, retrieve(`${agent.instruction} ${plan}`, 4), 3);
 
-  const { answer, toolsUsed } = await answerWithTools({
+  const { answer, toolsUsed, provider } = await answerWithTools({
     live: liveState,
     temperature: 0.3,
     maxTokens: 700,
@@ -1121,35 +1327,64 @@ async function runAgent(name, liveState) {
     ],
   });
 
-  return { agent: name, title: agent.title, answer, thinking: plan, tools: toolsUsed };
+  const answered = provider || settings.primary();
+  return {
+    agent: name,
+    title: agent.title,
+    answer,
+    thinking: plan,
+    tools: toolsUsed,
+    provider: answered.id,
+    providerLabel: answered.label,
+    model: answered.model,
+  };
 }
 
 /** A tiny round-trip so the user can prove the key works before relying on it. */
 async function testConnection() {
-  const reply = await complete(
+  const reply = await chat(
     [
       { role: "system", content: "Reply with exactly: OK" },
       { role: "user", content: "Connection test." },
     ],
     { temperature: 0, maxTokens: 16 }
   );
-  return { reply, model: settings.model(), baseUrl: settings.baseUrl() };
+  const p = reply.provider || settings.primary();
+  return {
+    reply: reply.content,
+    provider: p.id,
+    providerLabel: p.label,
+    model: p.model,
+    baseUrl: p.baseUrl,
+  };
 }
 
 /** Server-only credentials for in-app jobs; never send this object to the browser. */
 function serverCredentials() {
-  return { apiKey: settings.apiKey(), baseUrl: settings.baseUrl(), source: settings.source() };
+  const p = settings.groq();
+  return { apiKey: p.apiKey, baseUrl: p.baseUrl, source: p.source };
 }
 
 function status() {
   if (!index) buildIndex();
-  const key = settings.apiKey();
+  const selected = settings.provider();
+  const active = settings.active(selected);
+  const primary = active || settings.primary(selected);
+  const all = PROVIDER_ORDER.map((id) => {
+    const p = settings.one(id);
+    return { ...providerPublic(p), active: Boolean(active && active.id === id), selected: selected === id };
+  });
   return {
-    enabled: Boolean(key),
-    model: settings.model(),
-    baseUrl: settings.baseUrl(),
-    source: settings.source(),
-    keyHint: key ? "••••" + key.slice(-4) : "",
+    enabled: Boolean(active),
+    provider: selected,
+    providerLabel: providerLabel(selected),
+    activeProvider: active ? active.id : "",
+    activeProviderLabel: active ? active.label : "",
+    model: primary.model,
+    baseUrl: primary.baseUrl,
+    source: active ? active.source : "none",
+    keyHint: keyHint(active ? active.apiKey : ""),
+    providers: all,
     knowledgeChunks: index ? index.chunks.length : 0,
     tools: TOOL_NAMES,
     webSearch: websearch.status(),
