@@ -9086,28 +9086,48 @@ function wcSvg(d) {
   }
   const zones = d.zones || [];
   const drawings = d.drawings || [];
-  const markers = (d.markers || []).slice(-12);
+  const n = candles.length;
+  const tFirst = Number(candles[0].t), tLast = Number(candles[n - 1].t);
+  // Only trade markers that fall inside the bars on screen; an old marker
+  // clamped to the left edge would pile up and add nothing.
+  const markers = (d.markers || [])
+    .filter((m) => {
+      const t = Date.parse(m.at || "");
+      return !Number.isFinite(t) || (t >= tFirst - 3600000 && t <= tLast + 3600000);
+    })
+    .slice(-12);
   const prices = [];
-  candles.forEach((c) => { if (Number.isFinite(Number(c.h))) prices.push(Number(c.h)); if (Number.isFinite(Number(c.l))) prices.push(Number(c.l)); });
-  zones.forEach((z) => prices.push(Number(z.low), Number(z.high)));
-  drawings.forEach((x) => {
-    if (x.type === "level") prices.push(Number(x.price));
-    else if (x.type === "trendline") prices.push(Number(x.price1), Number(x.price2));
-    else if (x.type === "zone") prices.push(Number(x.low), Number(x.high));
+  let cLo = Infinity, cHi = -Infinity;
+  candles.forEach((c) => {
+    if (Number.isFinite(Number(c.h))) { prices.push(Number(c.h)); cHi = Math.max(cHi, Number(c.h)); }
+    if (Number.isFinite(Number(c.l))) { prices.push(Number(c.l)); cLo = Math.min(cLo, Number(c.l)); }
   });
-  markers.forEach((m) => prices.push(Number(m.entry), Number(m.stop), Number(m.target)));
-  const clean = prices.filter((v) => Number.isFinite(v));
-  if (!clean.length) return `<div class="empty">No price data to draw.</div>`;
-  let min = Math.min(...clean), max = Math.max(...clean);
+  if (!Number.isFinite(cLo) || !Number.isFinite(cHi)) return `<div class="empty">No price data to draw.</div>`;
+  if (cHi === cLo) { cHi += 1; cLo -= 1; }
+  // The candle range sets the scale. Overlays far outside it (an old wide
+  // stop, a distant zone) are pinned to the chart edge instead of flattening
+  // every candle into a line.
+  const span = cHi - cLo;
+  const nearLo = cLo - span * 0.6, nearHi = cHi + span * 0.6;
+  const addPrice = (v) => {
+    const num = Number(v);
+    if (Number.isFinite(num) && num >= nearLo && num <= nearHi) prices.push(num);
+  };
+  zones.forEach((z) => { addPrice(z.low); addPrice(z.high); });
+  drawings.forEach((x) => {
+    if (x.type === "level") addPrice(x.price);
+    else if (x.type === "trendline") { addPrice(x.price1); addPrice(x.price2); }
+    else if (x.type === "zone") { addPrice(x.low); addPrice(x.high); }
+  });
+  markers.forEach((m) => { addPrice(m.entry); addPrice(m.stop); addPrice(m.target); });
+  let min = Math.min(...prices), max = Math.max(...prices);
   if (max === min) { max += 1; min -= 1; }
   const pad = (max - min) * 0.05;
   min -= pad; max += pad;
-  const y = (v) => padT + ((max - Number(v)) / (max - min)) * plotH;
+  const y = (v) => Math.max(padT, Math.min(padT + plotH, padT + ((max - Number(v)) / (max - min)) * plotH));
   const xL = padL, xR = padL + plotW;
-  const n = candles.length;
   const slot = plotW / n;
   const xAt = (i) => xL + (i + 0.5) * slot;
-  const tFirst = Number(candles[0].t), tLast = Number(candles[n - 1].t);
   const xTime = (iso) => {
     const t = Date.parse(iso || "");
     if (!Number.isFinite(t) || t <= tFirst) return xAt(0);
