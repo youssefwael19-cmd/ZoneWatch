@@ -263,8 +263,8 @@ function retrieve(question, limit = 4) {
 // "Thinking" for minutes. Every question now has a hard deadline, and a rate
 // limit fails fast with a message the owner can act on.
 const CALL_TIMEOUT_MS = 25000;
-// Thinking models need more time to finish their private reasoning before the answer.
-const THINKING_CALL_TIMEOUT_MS = 30000;
+// Keep a single call under the host's request timeout so the user gets a plain error.
+const THINKING_CALL_TIMEOUT_MS = 25000;
 const ASK_BUDGET_MS = 80000;
 const RATE_LIMIT_MAX_WAIT_MS = 5000;
 const RATE_LIMIT_RETRIES = 1;
@@ -1074,14 +1074,19 @@ async function answerWithTools({ messages, live, temperature = 0.3, maxTokens = 
   const msgs = [...messages];
   const used = [];
   let answeredBy = null;
+  // Thinking providers answer from the supplied context; skipping tool schemas
+  // keeps them fast and keeps one request inside the host timeout.
+  const allowTools = !settings.primary().thinking;
+  const toolSchemas = allowTools ? TOOLS : null;
+  const rounds = allowTools ? MAX_TOOL_ROUNDS : 0;
 
-  for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
+  for (let round = 0; round <= rounds; round++) {
     if (deadline && deadline - Date.now() < 1500) throw timeUp();
-    const lastRound = round === MAX_TOOL_ROUNDS;
+    const lastRound = allowTools && round === rounds;
     const turn = lastRound ? [...msgs, FINAL_ROUND_NOTE] : msgs;
     let reply;
     try {
-      reply = await chat(turn, { temperature, maxTokens, tools: TOOLS, deadline });
+      reply = await chat(turn, { temperature, maxTokens, tools: toolSchemas, deadline });
     } catch (err) {
       // Only a provider that rejects tool calls outright is worth a plain-text
       // retry. A busy plan, a timeout or a missing key will not improve.
@@ -1248,17 +1253,18 @@ async function deliberate(question, stateSummary, context, history = [], deadlin
  */
 async function ask(question, liveState) {
   const deadline = Date.now() + ASK_BUDGET_MS;
-  const stateSummary = liveState ? JSON.stringify(liveState).slice(0, 3500) : "{}";
+  const initial = settings.primary();
+  // One call and a smaller prompt keep a slow thinking provider inside the host timeout.
+  const promptLimit = initial.thinking ? 2000 : 3500;
+  const stateSummary = liveState ? JSON.stringify(liveState).slice(0, promptLimit) : "{}";
   const history = recentConversation();
 
   const firstPass = retrieve(question, 4);
-  const initial = settings.primary();
-  // One call keeps a slow thinking provider under the request deadline.
   const plan = initial.thinking
     ? ""
     : await deliberate(question, stateSummary, formatContext(firstPass).slice(0, 3500), history, deadline);
   const chunks = mergeChunks(firstPass, retrieve(`${question} ${plan}`, 5), 4);
-  const contextText = formatContext(chunks).slice(0, 3500);
+  const contextText = formatContext(chunks).slice(0, promptLimit);
 
   remember("user", question);
 
@@ -1277,7 +1283,9 @@ async function ask(question, liveState) {
           `LIVE STATE (current app data):\n${stateSummary}\n\n` +
           (plan ? `PLAN (your own earlier reasoning):\n${plan}\n\n` : "") +
           `QUESTION: ${question}\n\n` +
-          `Look anything else up with the tools instead of guessing.`,
+          (initial.thinking
+            ? "Answer from the CONTEXT and LIVE STATE above. Do not guess."
+            : "Look anything else up with the tools instead of guessing."),
       },
     ],
   });
@@ -1324,9 +1332,10 @@ async function runAgent(name, liveState) {
   }
 
   const deadline = Date.now() + ASK_BUDGET_MS;
-  const chunks = retrieve(`${agent.title} signals zones risk results evidence`, 3);
-  const stateSummary = JSON.stringify(liveState || {}).slice(0, 3000);
   const initial = settings.primary();
+  const promptLimit = initial.thinking ? 2000 : 3000;
+  const chunks = retrieve(`${agent.title} signals zones risk results evidence`, 3);
+  const stateSummary = JSON.stringify(liveState || {}).slice(0, promptLimit);
   const plan = initial.thinking
     ? ""
     : await deliberate(agent.instruction, stateSummary, formatContext(chunks).slice(0, 3000), [], deadline);
@@ -1343,11 +1352,13 @@ async function runAgent(name, liveState) {
       {
         role: "user",
         content:
-          `CONTEXT (project notes and measured results):\n${formatContext(target).slice(0, 3000)}\n\n` +
+          `CONTEXT (project notes and measured results):\n${formatContext(target).slice(0, promptLimit)}\n\n` +
           `LIVE STATE:\n${stateSummary}\n\n` +
           (plan ? `PLAN (your own earlier reasoning):\n${plan}\n\n` : "") +
           `TASK: ${agent.instruction}\n\n` +
-          `Look anything else up with the tools instead of guessing.`,
+          (initial.thinking
+            ? "Answer from the CONTEXT and LIVE STATE above. Do not guess."
+            : "Look anything else up with the tools instead of guessing."),
       },
     ],
   });
