@@ -27,7 +27,8 @@
  *   - 0.5% of equity risked per trade, sized from the real stop distance
  *   - a hard daily loss limit, after which it stops for the rest of the day
  *   - a maximum number of open positions
- *   - one position per market at a time
+ *   - one position per market at a time, checked against the app ledger and
+ *     the broker's own open positions
  *   - a kill switch that survives restarts
  */
 
@@ -270,6 +271,47 @@ function brokerSymbol(symbol) {
  * Why an order must not be sent. Returns a reason string, or null if it may.
  * Order matters: the cheapest and most absolute checks come first.
  */
+/** Does a broker position belong to the app market the new order is for? */
+function brokerSymbolMatches(trade, appSymbol) {
+  const norm = (v) => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const targets = [norm(appSymbol), norm(brokerSymbol(appSymbol))].filter(Boolean);
+  const names = [trade && trade.symbol, trade && trade.brokerSymbol].map(norm).filter(Boolean);
+  return names.some((name) => targets.some((target) => name === target || name.startsWith(target) || target.startsWith(name)));
+}
+
+/**
+ * Refuse a new order when the broker itself already holds a position on that
+ * symbol. state.open only counts the app's own orders, so a trade opened by
+ * hand in MT5 would slip past the "already holding" check. Reads the same
+ * openTrades source as reconcile(). If the positions cannot be read, the order
+ * keeps the current behaviour and the skip is logged.
+ */
+async function brokerPositionGuard(signal, config) {
+  if (config.mode !== "direct" && config.mode !== "bridge") return { blocked: false };
+  let live;
+  if (config.mode === "bridge") {
+    live = await bridgeOpenPositions(config);
+  } else {
+    const provider = brokers.get(config);
+    if (!provider) {
+      console.warn(`broker position check skipped for ${signal.symbol}: no direct broker configured`);
+      return { blocked: false, skipped: true };
+    }
+    live = await provider.openTrades(config);
+  }
+  if (!live || live.ok !== true) {
+    console.warn(
+      `broker position check skipped for ${signal.symbol}: ${(live && live.error) || "broker positions could not be read"}`
+    );
+    return { blocked: false, skipped: true };
+  }
+  const trades = Array.isArray(live.trades) ? live.trades : [];
+  const match = trades.find((trade) => brokerSymbolMatches(trade, signal.symbol));
+  if (!match) return { blocked: false };
+  const ticket = match.ticket != null ? ` (ticket ${match.ticket})` : "";
+  return { blocked: true, reason: `broker already has an open ${signal.symbol} position${ticket}` };
+}
+
 function refusal(signal, state, priceBySymbol) {
   const config = settings.getExecConfig();
 
@@ -659,6 +701,12 @@ async function placeCore(signal, priceBySymbol) {
 
   const block = refusal(signal, state, priceBySymbol);
   if (block) return { ok: false, reason: block, mode: config.mode, ...baseMeta };
+
+  // Ask the broker too: it can hold a position the app ledger does not know
+  // about (opened by hand in MT5). A refused order returns here and place()
+  // records the reason in the order attempts.
+  const brokerBlock = await brokerPositionGuard(signal, config);
+  if (brokerBlock.blocked) return { ok: false, reason: brokerBlock.reason, mode: config.mode, ...baseMeta };
 
   if (state.balance == null) state.balance = Number(config.accountBalance) || 1000;
   const equityNow = equity(state, priceBySymbol);
