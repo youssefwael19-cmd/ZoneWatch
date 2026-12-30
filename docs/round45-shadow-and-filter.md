@@ -123,13 +123,14 @@ At the tested rate of **455 trades over 16 years = about 28 trades a year**:
 - **Pass rule (same pre-registered gate):** at least **100 closed shadow trades**, **net above +0.08R per trade** after Exness Standard costs, **t-stat 2.0 or more**, and **2 of 3 chronological blocks positive**.
 - **Plain warning on what that means:** with the spread seen in the Round 44 sample (per-trade standard deviation about 1.30R), hitting t ≥ 2.0 at 100 trades needs a net edge of about **+0.26R per trade**. At the tested edge of +0.138R, t ≥ 2.0 needs about **356 trades, or roughly 12.7 years** at 28 trades a year. So 43 months is the earliest the 100-trade count can be met, not a promise that t will clear at that time. The shadow run should be read at 100 trades against the pass rule above and continued for longer if t is still below 2.0.
 
-### Deployment status
+### Deployment status (corrected)
 
-- **Pushed:** commit `ca9b53c` (`Add forward shadow run for the 4h gold trailing pullback rule`) to `main` on the GitHub remote at 04:16 UTC, 30 December 2026. The live host in the README is `zonewatch.productecho.com`, rebuilt from `main`.
-- **Live check result:** `https://zonewatch.productecho.com/api/health` returned **503** before the push and still returned **503** on `/api/health`, `/api/shadow-r45` and `/shadow-r45` after the push and a 3-minute wait (last check 04:27 UTC). The site is down at the host, so the new page could not be confirmed live.
-- **What is live:** the shadow code is on `main` at `ca9b53c` and ready to serve on the next working ProductEcho run. The ProductEcho app needs to be resumed or redeployed from `main` in its console before Youssef can open the page.
-- **Page once the host is up:** `https://zonewatch.productecho.com/shadow-r45`; JSON: `https://zonewatch.productecho.com/api/shadow-r45`.
-- **Fly fallback is not usable:** the Fly API token returns `trial has ended`, so the Fly app is not a working host.
+- **Live host:** `https://zonewatch.de.deplexo.com` on Deplexo. `zonewatch.productecho.com` is a dead host (503) and is not the live site.
+- **Code on main:** commits `ca9b53c` (shadow code) and `5cfebb8` (report) are on `origin/main`. `server/index.js` on main imports `./shadowr45` and registers `/api/shadow-r45` and `/shadow-r45`; `server/shadowr45.js` and `public/shadow-r45.html` are on main.
+- **Rebuild triggered:** Deplexo CLI, `deplexo --insecure-storage --json deploy --app 642a517a-6ab4-44c2-9966-1a14bb250bd9`. Deployment `de3649fb-97db-4f36-b4cd-a9d35bc9e261` was created 04:33:11 UTC and reached `success` at 04:34:38 UTC on 30 December 2026.
+- **Live checks after rebuild:** `GET /api/health` → 200, `ok: true`, build `5c9b8859e1`; `GET /api/shadow-r45` → 200 JSON; `GET /shadow-r45` → 200 HTML (the Shadow Run page). The build id stays `5c9b8859e1` because it is the sha1 of `public/index.html`, which this round did not change.
+- **Shadow start:** `startedAt` 2026-12-30T04:34:36.291Z. It is waiting for the first closed 4h gold bar after start (the 04:00–08:00 UTC bar closes at 08:00 UTC). No backfill; `barsSeen: 0`, `closed: 0` at the first check.
+- **Manual fallback:** in the Deplexo dashboard the action is **Rebuild** (or the CLI command above).
 
 ## Files
 
