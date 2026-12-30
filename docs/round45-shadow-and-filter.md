@@ -123,9 +123,13 @@ At the tested rate of **455 trades over 16 years = about 28 trades a year**:
 - **Pass rule (same pre-registered gate):** at least **100 closed shadow trades**, **net above +0.08R per trade** after Exness Standard costs, **t-stat 2.0 or more**, and **2 of 3 chronological blocks positive**.
 - **Plain warning on what that means:** with the spread seen in the Round 44 sample (per-trade standard deviation about 1.30R), hitting t ≥ 2.0 at 100 trades needs a net edge of about **+0.26R per trade**. At the tested edge of +0.138R, t ≥ 2.0 needs about **356 trades, or roughly 12.7 years** at 28 trades a year. So 43 months is the earliest the 100-trade count can be met, not a promise that t will clear at that time. The shadow run should be read at 100 trades against the pass rule above and continued for longer if t is still below 2.0.
 
-### Deployment
+### Deployment status
 
-The shadow code is deployed on the usual GitHub-to-ProductEcho path (commit and push to `main`). Live checks are recorded at the end of this report once the deploy is confirmed.
+- **Pushed:** commit `ca9b53c` (`Add forward shadow run for the 4h gold trailing pullback rule`) to `main` on the GitHub remote at 04:16 UTC, 30 December 2026. The live host in the README is `zonewatch.productecho.com`, rebuilt from `main`.
+- **Live check result:** `https://zonewatch.productecho.com/api/health` returned **503** before the push and still returned **503** on `/api/health`, `/api/shadow-r45` and `/shadow-r45` after the push and a 3-minute wait (last check 04:27 UTC). The site is down at the host, so the new page could not be confirmed live.
+- **What is live:** the shadow code is on `main` at `ca9b53c` and ready to serve on the next working ProductEcho run. The ProductEcho app needs to be resumed or redeployed from `main` in its console before Youssef can open the page.
+- **Page once the host is up:** `https://zonewatch.productecho.com/shadow-r45`; JSON: `https://zonewatch.productecho.com/api/shadow-r45`.
+- **Fly fallback is not usable:** the Fly API token returns `trial has ended`, so the Fly app is not a working host.
 
 ## Files
 
