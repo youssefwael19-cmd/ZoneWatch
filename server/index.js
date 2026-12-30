@@ -74,6 +74,7 @@ const executor = require("./executor");
 const tradeSections = require("./tradeSections");
 const shadowMod = require("./shadow");
 const shadowV1Mod = require("./shadowv1");
+const shadowR45Mod = require("./shadowr45");
 const manualTradesMod = require("./manualtrades");
 const tvMod = require("./tradingview");
 const costsMod = require("./costs");
@@ -422,6 +423,11 @@ app.get(["/", "/index.html"], (_req, res) => {
 app.get(["/privacy", "/privacy/"], (_req, res) => {
   sendNoCacheHtml(res);
   res.sendFile(path.join(PUBLIC_DIR, "privacy.html"));
+});
+// Public read-only page for the Round 45 4h gold shadow run. No secrets, no controls.
+app.get(["/shadow-r45", "/shadow-r45/"], (_req, res) => {
+  sendNoCacheHtml(res);
+  res.sendFile(path.join(PUBLIC_DIR, "shadow-r45.html"));
 });
 app.get("/sw.js", (_req, res, next) => {
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
@@ -988,6 +994,19 @@ async function buildSnapshot() {
     }
   } catch (err) {
     console.error("shadow-v1:", err.message);
+  }
+
+  // Forward shadow run for the Round 44/45 4h gold trailing pullback rule.
+  // Log only: reads closed live 4h bars and writes its own shadow-r45.json.
+  // A failure here must never affect the live watcher, signals, orders or Discord.
+  try {
+    const goldInst = instruments.find((i) => i.symbol === "XAUUSD");
+    if (goldInst) {
+      const shadow4h = await candlesMod.getCandles(goldInst.candleSymbol, "4h", "1y");
+      shadowR45Mod.cycle({ bars: shadow4h, now: Date.now() });
+    }
+  } catch (err) {
+    console.error("shadow-r45:", err.message);
   }
 
   // Initial balance breakout watch (New York open) — Nasdaq and gold
@@ -2682,6 +2701,17 @@ app.get("/api/signal-results", (_req, res) => {
 app.get("/api/shadow-v1", (_req, res) => {
   try {
     res.json({ ok: true, ...shadowV1Mod.status() });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// Read-only forward shadow run for the Round 44/45 4h gold trailing pullback
+// rule. Its own file is shadow-r45.json; it never mixes with signals or the
+// live journal, and nothing here can place an order or post to Discord.
+app.get("/api/shadow-r45", (_req, res) => {
+  try {
+    res.json({ ok: true, ...shadowR45Mod.status() });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }

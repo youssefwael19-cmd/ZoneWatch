@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Shadow Run · 4h Gold Pullback · Zone Watch</title>
+<meta name="theme-color" content="#071110" />
+<meta name="description" content="Read-only forward shadow test of the 4h gold strict pullback rule with a 2x ATR trailing exit. No orders, no Discord posts." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+<style>
+  :root{
+    --bg:#071110; --panel:#0d1a19; --panel2:#101f1d;
+    --border:rgba(190,222,214,.10); --border-strong:rgba(190,222,214,.24);
+    --text:#e9f1ee; --muted:#8ca39d; --accent:#5fc8c4;
+    --good:#7ddba3; --bad:#e68585; --warn:#e8b45c;
+    --display:"Space Grotesk","Manrope",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    --body:"Manrope",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html{background:var(--bg)}
+  body{
+    margin:0; color:var(--text); font-family:var(--body); font-size:14px; line-height:1.6;
+    background:
+      radial-gradient(1100px 620px at 50% -12%, rgba(95,200,196,.11), transparent 62%),
+      linear-gradient(180deg,#071110 0%, #081413 52%, #06100f 100%);
+    background-attachment:fixed;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1120px; margin:0 auto; padding:0 20px 56px}
+  header{display:flex; align-items:center; gap:10px; padding:18px 0 16px; margin-bottom:18px; border-bottom:1px solid var(--border)}
+  header img{width:32px; height:32px; border-radius:9px; display:block}
+  header .brand{font-family:var(--display); font-size:16px; font-weight:700; letter-spacing:-.02em}
+  header a{color:var(--muted); text-decoration:none; font-size:12px; font-weight:600; margin-left:auto; padding:7px 11px; border-radius:10px; border:1px solid var(--border); background:rgba(190,222,214,.05)}
+  header a:hover{color:var(--text); border-color:var(--border-strong)}
+  h1{font-family:var(--display); font-size:clamp(24px,3.6vw,32px); font-weight:600; letter-spacing:-.03em; margin:6px 0 6px; color:#f3faf7}
+  .sub{color:var(--muted); font-size:13px; margin:0 0 18px}
+  .badge{display:inline-block; padding:3px 9px; border-radius:999px; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; background:rgba(95,200,196,.12); color:var(--accent); border:1px solid rgba(95,200,196,.3); margin-right:6px}
+  .panel{background:linear-gradient(180deg, rgba(15,28,27,.82), rgba(9,18,18,.92)); border:1px solid var(--border); border-radius:var(--radius); padding:18px 20px; margin-bottom:14px; box-shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 22px 48px -30px rgba(0,0,0,.95)}
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:14px}
+  .stat{background:linear-gradient(180deg, rgba(15,28,27,.82), rgba(9,18,18,.92)); border:1px solid var(--border); border-radius:14px; padding:12px 14px}
+  .stat .label{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; font-weight:700}
+  .stat .value{font-family:var(--display); font-size:22px; font-weight:600; margin-top:3px; letter-spacing:-.02em}
+  .stat .note{font-size:11px; color:var(--muted); margin-top:2px}
+  .good{color:var(--good)} .bad{color:var(--bad)} .warn{color:var(--warn)}
+  .panel h2{font-family:var(--display); font-size:15px; font-weight:600; margin:0 0 8px}
+  .panel p{margin:0 0 8px; color:#c3d3ce}
+  .panel p:last-child{margin-bottom:0}
+  .rule-line{font-size:12.5px; color:#b9cbc5; margin:5px 0}
+  .rule-line strong{color:var(--text)}
+  .table-wrap{overflow-x:auto}
+  table{width:100%; border-collapse:collapse; font-size:12.5px}
+  th{text-align:left; color:var(--muted); font-weight:700; font-size:11px; text-transform:uppercase; letter-spacing:.04em; padding:8px 9px; border-bottom:1px solid var(--border-strong); white-space:nowrap}
+  td{padding:8px 9px; border-bottom:1px solid var(--border); vertical-align:top; white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  .num{font-variant-numeric:tabular-nums}
+  .wrapcell{white-space:normal; min-width:220px}
+  .trail{font-size:11.5px; color:var(--muted); line-height:1.45}
+  .pill{display:inline-block; padding:2px 7px; border-radius:6px; font-size:11px; font-weight:700}
+  .pill.buy{background:rgba(125,219,163,.12); color:var(--good); border:1px solid rgba(125,219,163,.3)}
+  .pill.sell{background:rgba(230,133,133,.12); color:var(--bad); border:1px solid rgba(230,133,133,.3)}
+  .empty{color:var(--muted); padding:14px 2px; font-size:13px}
+  footer{margin-top:22px; padding-top:14px; border-top:1px solid var(--border); color:var(--muted); font-size:11.5px; display:flex; gap:10px; flex-wrap:wrap; justify-content:space-between}
+  @media(max-width:680px){ .wrap{padding:0 12px 42px} .panel{padding:14px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="/logo-mark-on-dark.svg" alt="" width="32" height="32" />
+    <span class="brand">Zone Watch</span>
+    <a href="/">Open the app</a>
+  </header>
+
+  <h1>Shadow Run · 4h Gold Pullback</h1>
+  <p class="sub"><span class="badge">Shadow only</span> No live orders. No Discord posts. The rule is evaluated on closed 4h XAUUSD bars and stored on its own.</p>
+
+  <div id="error" class="panel" style="display:none; border-color: rgba(232,180,92,.4); color:#f3cd85;"></div>
+
+  <div class="grid">
+    <div class="stat"><div class="label">Running R (net)</div><div class="value num" id="runningR">—</div><div class="note">after Exness Standard costs</div></div>
+    <div class="stat"><div class="label">Closed trades</div><div class="value num" id="closed">—</div><div class="note" id="progress">needs 100</div></div>
+    <div class="stat"><div class="label">Average R</div><div class="value num" id="avgR">—</div><div class="note" id="tstat">—</div></div>
+    <div class="stat"><div class="label">Win rate</div><div class="value num" id="winrate">—</div><div class="note" id="wl">—</div></div>
+    <div class="stat"><div class="label">Open / pending</div><div class="value num" id="openCount">—</div><div class="note" id="lastBar">—</div></div>
+  </div>
+
+  <div class="panel">
+    <h2>Rule being shadowed</h2>
+    <p class="rule-line"><strong>Entry:</strong> 4h gold strict pullback — close on the SMA(200) trend side, prior bar closed on that side of EMA(20), bar touches EMA(20), close beyond EMA(20) and beyond the prior bar high (long) or low (short). Entry at the next bar open.</p>
+    <p class="rule-line"><strong>Exit:</strong> initial stop 2.0 × ATR(14) with a fixed 0.88 stop floor; no target; stop trails 2.0 × ATR(14) behind the best close since entry; time exit after 20 bars.</p>
+    <p class="rule-line"><strong>Costs:</strong> Exness Standard — spread 0.22, slippage 0.055, no commission. One open shadow trade at a time.</p>
+    <p class="rule-line"><strong>What counts as a pass:</strong> 100 or more closed shadow trades, net above +0.08R per trade, t-stat 2.0 or more, and 2 of 3 chronological blocks positive. At about 28 trades a year, 100 trades takes about 43 months (3.6 years) of forward bars. Before that, the running R is only a progress number, not a verdict.</p>
+  </div>
+
+  <div class="panel">
+    <h2>Open shadow trade</h2>
+    <div id="openBox" class="empty">Nothing open.</div>
+  </div>
+
+  <div class="panel">
+    <h2>Closed shadow trades</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Entry time (UTC)</th>
+            <th>Side</th>
+            <th>Entry</th>
+            <th>Initial stop</th>
+            <th>Exit time (UTC)</th>
+            <th>Exit reason</th>
+            <th>Exit</th>
+            <th>Net R</th>
+            <th>Running R</th>
+            <th>Trail updates</th>
+          </tr>
+        </thead>
+        <tbody id="closedRows">
+          <tr><td colspan="10" class="empty">No closed shadow trades yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Status</h2>
+    <p class="rule-line" id="statusLine">Loading…</p>
+    <p class="rule-line">JSON feed: <a href="/api/shadow-r45" style="color:var(--accent)">/api/shadow-r45</a></p>
+  </div>
+
+  <footer>
+    <span>Shadow logger only. It cannot place an order, touch the live journal or post to Discord.</span>
+    <span id="updatedAt"></span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  function fmtR(v) {
+    if (v == null || !Number.isFinite(Number(v))) return "—";
+    var n = Number(v);
+    return (n >= 0 ? "+" : "") + n.toFixed(3).replace(/0+$/, "").replace(/\.$/, ".0") + "R";
+  }
+  function fmtR2(v) {
+    if (v == null || !Number.isFinite(Number(v))) return "—";
+    var n = Number(v);
+    return (n >= 0 ? "+" : "") + n.toFixed(2) + "R";
+  }
+  function fmtPrice(v) {
+    if (v == null || !Number.isFinite(Number(v))) return "—";
+    return Number(v).toFixed(2);
+  }
+  function fmtTime(iso) {
+    if (!iso) return "—";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "—";
+    return d.toISOString().slice(0, 16).replace("T", " ");
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function trailText(trade) {
+    var trail = Array.isArray(trade.trail) ? trade.trail : [];
+    if (!trail.length) return "—";
+    return trail.map(function (t) {
+      return fmtTime(t.at) + " → " + fmtPrice(t.stop) + " (best " + fmtPrice(t.bestClose) + ")";
+    }).join("<br/>");
+  }
+
+  function render(data) {
+    var s = data.summary || {};
+    var running = document.getElementById("runningR");
+    running.textContent = fmtR2(s.runningR);
+    running.className = "value num " + (Number(s.runningR) > 0 ? "good" : Number(s.runningR) < 0 ? "bad" : "");
+    document.getElementById("closed").textContent = s.closed == null ? "—" : String(s.closed);
+    document.getElementById("progress").textContent = s.closed >= 100 ? "sample reached" : "needs " + Math.max(0, 100 - (s.closed || 0)) + " more to reach 100";
+    document.getElementById("avgR").textContent = fmtR(s.avgR);
+    document.getElementById("tstat").textContent = s.tStat == null ? "t-stat —" : "t-stat " + Number(s.tStat).toFixed(2) + " (pass needs 2.00)";
+    document.getElementById("winrate").textContent = s.winrate == null ? "—" : Number(s.winrate).toFixed(1) + "%";
+    document.getElementById("wl").textContent = (s.wins || 0) + " win / " + (s.losses || 0) + " loss";
+    document.getElementById("openCount").textContent = String((s.open || 0) + (s.pendingEntry || 0));
+    document.getElementById("lastBar").textContent = data.lastProcessedBarAt ? "last closed 4h bar: " + fmtTime(data.lastProcessedBarAt) : "waiting for first closed 4h bar";
+
+    var openBox = document.getElementById("openBox");
+    var open = Array.isArray(data.open) ? data.open : [];
+    if (!open.length) {
+      openBox.className = "empty";
+      openBox.innerHTML = "Nothing open.";
+    } else {
+      openBox.className = "";
+      openBox.innerHTML = open.map(function (t) {
+        var sideClass = t.side === "BUY" ? "buy" : "sell";
+        return '<div class="rule-line"><span class="pill ' + sideClass + '">' + esc(t.side) + "</span> " +
+          (t.status === "pending-entry"
+            ? "pending entry at next bar open — signal bar close " + fmtTime(t.signalBarCloseAt) + ", signal close " + fmtPrice(t.signalClose)
+            : "entered " + fmtTime(t.entryAt) + " at " + fmtPrice(t.entry) + " (" + (t.side === "BUY" ? "long" : "short") + "), initial stop " + fmtPrice(t.initialStop) + ", current stop " + fmtPrice(t.stop)) +
+          ", risk " + fmtPrice(t.risk) + ", ATR " + fmtPrice(t.atr) + ", bars held " + (t.barsHeld || 0) + "/20" +
+          (Array.isArray(t.trail) && t.trail.length ? '<div class="trail">Trail updates: ' + trailText(t) + "</div>" : "") +
+          "</div>";
+      }).join("");
+    }
+
+    var rows = Array.isArray(data.closed) ? data.closed : [];
+    var tbody = document.getElementById("closedRows");
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="10" class="empty">No closed shadow trades yet.</td></tr>';
+    } else {
+      tbody.innerHTML = rows.map(function (t) {
+        var sideClass = t.side === "BUY" ? "buy" : "sell";
+        var rClass = Number(t.netR) > 0 ? "good" : Number(t.netR) < 0 ? "bad" : "";
+        return "<tr>" +
+          "<td>" + esc(fmtTime(t.entryAt)) + "</td>" +
+          '<td><span class="pill ' + sideClass + '">' + esc(t.side) + "</span></td>" +
+          '<td class="num">' + fmtPrice(t.entry) + "</td>" +
+          '<td class="num">' + fmtPrice(t.initialStop) + "</td>" +
+          "<td>" + esc(fmtTime(t.exitAt)) + "</td>" +
+          "<td>" + esc(t.exitReason || "—") + "</td>" +
+          '<td class="num">' + fmtPrice(t.exit) + "</td>" +
+          '<td class="num ' + rClass + '">' + esc(fmtR(t.netR)) + "</td>" +
+          '<td class="num">' + esc(fmtR2(t.cumulativeR)) + "</td>" +
+          '<td class="wrapcell trail">' + trailText(t) + "</td>" +
+          "</tr>";
+      }).join("");
+    }
+
+    document.getElementById("statusLine").textContent =
+      "Started " + (data.startedAt ? fmtTime(data.startedAt) : "—") +
+      " UTC · bars seen " + (s.barsSeen || 0) +
+      " · last cycle " + (data.lastCycleAt ? fmtTime(data.lastCycleAt) : "—") +
+      " UTC · last closed 4h bar " + (data.lastProcessedBarAt ? fmtTime(data.lastProcessedBarAt) : "—") + " UTC";
+    document.getElementById("updatedAt").textContent = "Page updated " + new Date().toISOString().slice(11, 19) + " UTC";
+    document.getElementById("error").style.display = "none";
+  }
+
+  function load() {
+    fetch("/api/shadow-r45", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(render)
+      .catch(function (err) {
+        var box = document.getElementById("error");
+        box.style.display = "";
+        box.textContent = "Could not load the shadow feed: " + err.message;
+      });
+  }
+  load();
+  setInterval(load, 60000);
+})();
+</script>
+</body>
+</html>

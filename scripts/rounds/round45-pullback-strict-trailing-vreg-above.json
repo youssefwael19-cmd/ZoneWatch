@@ -1,0 +1,89 @@
+{
+  "type": "zonewatch-round45-preregistration",
+  "round": "Round 45 — 4h gold strict pullback with fixed trailing exit and ATR(14) above its prior 50-bar median",
+  "note": "Pre-registered before any test runs. Research only; no live rule, setting or trading path change. This is one more row: the Round 44 passing trailing strict 4h pullback rule with the ATR-above-median volatility filter added. The filter is an extra chosen after Rounds 43 and 44 showed the above-median regime carried the edge on both entries (strict pullback and Donchian 55), so it is treated as a possible fitted extra until it passes the full check set and is compared with the no-filter trailing row from Round 44 on the same data. Base rule fixed exactly as Round 44 rule 2: XAUUSD 4h resampled by UTC buckets; entry: close above SMA(200) for a long or below SMA(200) for a short, prior bar closed on the trend side of EMA(20), signal bar low at or below EMA(20) for a long (high at or above for a short), and signal bar closes beyond EMA(20) and beyond the prior bar high for a long (below EMA(20) and below the prior bar low for a short); entry at next bar open; initial stop 2.0 x ATR(14) at the signal bar from entry with 4 x spread floor fixed at 0.88 USD/oz (4 x 0.22); no fixed target; after each bar close from the entry bar onward the stop trails at 2.0 x ATR(14) at the signal bar (same 4 x spread floor) behind the highest close since entry for a long and behind the lowest close since entry for a short, applied from the next bar; time exit at the close of the 20th bar after entry; stop checked before the close on each bar; gap fills at the open; half spread plus adverse slippage on entry and non-gap stop exits, half spread on gap stop and time exits; one open trade at a time; no pyramiding. Added filter: at the signal bar, ATR(14) must be strictly above the median of ATR(14) over the 50 bars before it (excluding the signal bar); equal or missing median means no trade. Exness Standard costs: spread 0.22, slippage 0.055, commission 0, value 100 oz per lot. Data: XAUUSD 4h resampled by UTC buckets from research/gold-long/xauusd-15m.json, 2010-01-03 to 2025-12-31, 25,550 bars; sealed hold-out cut at 2026-12-10T00:00:00Z before any bar is read. Full check set: full-sample Standard gate (100 or more trades, net above +0.08R per trade, t-stat 2.0 or more, 2 of 3 chronological blocks positive); all nine neighbour settings EMA 10/20/30 x SMA 150/200/250 with the same filter and trailing exit positive on net; year by year 2010-2025 with 2023, 2024 and 2025 each required positive on net; exit comparison at base settings on Standard costs (2R target, 3R target, trailing stop); costs at 1.5x Standard (spread 0.33, slippage 0.0825) and 2x Standard (spread 0.44, slippage 0.11), commission 0, fixed 0.88 stop floor, same trades. Kill rule: REAL only if the full-sample Standard gate passes, all nine neighbours are positive on net, 2023/2024/2025 are each positive on net, and the 1.5x cost run is positive on net. Anything less is a RESEARCH NOTE and nothing goes live. Help judged by: same full check set plus comparison with the Round 44 no-filter trailing row (455 trades, net +0.138R, t 2.26, blocks 2/3) on identical data; a filter that only raises the average by dropping trades while reducing the sample and failing the gate is called a fitted extra, not a help.",
+  "profiles": [
+    "exness-standard"
+  ],
+  "holdoutCut": "2026-12-10T00:00:00.000Z",
+  "gate": {
+    "trades": 100,
+    "expectancyAbove": 0.08,
+    "tStat": 2,
+    "positiveBlocks": 2,
+    "blocks": 3
+  },
+  "grossPrefilter": {
+    "thresholdR": 0.08,
+    "rule": "reject if gross R per trade <= +0.08R or trades < 100; no Standard-cost run for rejected rows",
+    "grossCost": {
+      "spread": 0,
+      "slippage": 0,
+      "commissionPerLot": 0,
+      "valuePerUnit": 100,
+      "floorSpread": 0.22
+    }
+  },
+  "standardCost": {
+    "spread": 0.22,
+    "slippage": 0.055,
+    "commissionPerLot": 0,
+    "valuePerUnit": 100,
+    "floorSpread": 0.22
+  },
+  "cost1_5x": {
+    "spread": 0.33,
+    "slippage": 0.0825,
+    "commissionPerLot": 0,
+    "valuePerUnit": 100,
+    "floorSpread": 0.22
+  },
+  "cost2x": {
+    "spread": 0.44,
+    "slippage": 0.11,
+    "commissionPerLot": 0,
+    "valuePerUnit": 100,
+    "floorSpread": 0.22
+  },
+  "robustness": {
+    "neighbourSet": "pullback",
+    "lastThreeYears": [
+      2023,
+      2024,
+      2025
+    ],
+    "exitVariants": [
+      "2R target",
+      "3R target",
+      "trailing stop"
+    ],
+    "costs": [
+      "standard",
+      "1.5x",
+      "2x"
+    ],
+    "verdictRule": "REAL only if full Standard gate passes, all nine neighbours positive on net, 2023/2024/2025 positive on net, and 1.5x cost positive on net; else RESEARCH NOTE"
+  },
+  "rule": {
+    "id": "pullback-strict-ema20-sma200-trailing-vreg-above",
+    "timeframe": "4h",
+    "symbol": "XAUUSD",
+    "entryType": "pullback-strict",
+    "regime": "above",
+    "regimeLookback": 50,
+    "lookbackBars": null,
+    "emaPeriod": 20,
+    "trendMaPeriod": 200,
+    "atrPeriod": 14,
+    "stopAtr": 2,
+    "minStopSpreads": 4,
+    "targetR": null,
+    "maxHoldBars": 20,
+    "trailAtr": 2,
+    "exitMode": "trailing",
+    "strict": true,
+    "neighbourSet": "pullback",
+    "dataFile": "research/gold-long/xauusd-15m.json",
+    "resample": "15m to 4h by UTC buckets"
+  }
+}
