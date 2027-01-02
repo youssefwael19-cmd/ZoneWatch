@@ -1232,7 +1232,38 @@ function getTvHint() {
   return `••••${secret.slice(-4)}`;
 }
 
+const DEMO_RULE_SETTINGS_DEFAULTS = Object.freeze({
+  everydayDriftFilterEnabled: false,
+});
+
+function getDemoRuleSettings() {
+  const stored = read();
+  const d = stored.demoRules;
+  const src = d && typeof d === "object" ? d : {};
+  return {
+    ...DEMO_RULE_SETTINGS_DEFAULTS,
+    everydayDriftFilterEnabled: src.everydayDriftFilterEnabled === true,
+  };
+}
+
+function setDemoRuleSettings(patch = {}) {
+  const stored = read();
+  const current = getDemoRuleSettings();
+  const next = {
+    ...current,
+    ...(Object.prototype.hasOwnProperty.call(patch || {}, "everydayDriftFilterEnabled")
+      ? { everydayDriftFilterEnabled: patch.everydayDriftFilterEnabled === true }
+      : {}),
+  };
+  stored.demoRules = next;
+  write(stored);
+  return getDemoRuleSettings();
+}
+
 module.exports = {
+  getDemoRuleSettings,
+  setDemoRuleSettings,
+  DEMO_RULE_SETTINGS_DEFAULTS,
   getBrainGate,
   getExecConfig,
   setExecConfig,

@@ -801,7 +801,10 @@ async function place(config, order) {
   if (!["BUY", "SELL"].includes(side)) return { ok: false, error: "side must be BUY or SELL" };
   if (!(lots > 0)) return { ok: false, error: "lots must be positive" };
   const noTarget = order && order.noTarget === true;
-  if (!(stop > 0) || (!noTarget && !(target > 0))) {
+  // The everyday gold drift demo rule was tested with no stop loss. No other
+  // order may omit its stop: that exception is only for a marked demo rule.
+  const noStop = order && order.noStop === true && order.demoOnly === true;
+  if ((!noStop && !(stop > 0)) || (!noStop && !noTarget && !(target > 0))) {
     return { ok: false, error: "refusing to open a position without a stop loss and take profit" };
   }
 
@@ -835,8 +838,8 @@ async function place(config, order) {
     symbol: specName,
     side,
     volume: lots,
-    stopLoss: roundPrice(stop, digits),
-    ...(noTarget ? {} : { takeProfit: roundPrice(target, digits) }),
+    ...(noStop ? {} : { stopLoss: roundPrice(stop, digits) }),
+    ...(noStop || noTarget ? {} : { takeProfit: roundPrice(target, digits) }),
   };
 
   const beforeOpen = await openTradesFor(cfg);
@@ -989,6 +992,37 @@ async function modifyStop(config, { positionId, tradeId, symbol, side, stop, tar
   };
 }
 
+/** Close one exact position ticket, leaving any other position on the same symbol open. */
+async function closePosition(config, { positionId, tradeId, symbol } = {}) {
+  const cfg = configuredFor(config);
+  const gate = await demoCheck(cfg);
+  if (!gate.ok) return gate;
+  const wanted = [tradeId, positionId].filter((v) => v != null && v !== "").map(String);
+  if (!wanted.length) return { ok: false, error: "no position ticket to close" };
+  const open = await openTradesFor(cfg);
+  if (!open.ok) return open;
+  const trade = open.trades.find((t) => wanted.includes(String(t.ticket)) || wanted.includes(String(t.positionId)));
+  if (!trade || !trade.ticket) {
+    return { ok: false, error: `no open ${symbol || "position"} with ticket ${wanted[0]} at the broker` };
+  }
+  const ticket = String(trade.ticket);
+  const res = await writeRequest(
+    cfg,
+    `/v1/accounts/${encodeURIComponent(cfg.accountId)}/positions/${encodeURIComponent(ticket)}`,
+    {
+      method: "DELETE",
+      verify: async () => {
+        const gone = await waitGone(cfg, ticket, 2500);
+        return gone.ok ? { done: true, data: { ticket, closed: true } } : { done: false };
+      },
+    }
+  );
+  if (!res.ok) return res;
+  const gone = await waitGone(cfg, ticket, 3000);
+  if (!gone.ok) return { ok: false, error: "close was accepted but the broker still shows the position" };
+  return { ok: true, closed: [ticket], ticket };
+}
+
 async function closeInstrument(config, symbol) {
   const cfg = configuredFor(config);
   const gate = await demoCheck(cfg);
@@ -1070,6 +1104,7 @@ module.exports = {
   quotes,
   place,
   modifyStop,
+  closePosition,
   closeInstrument,
   closeAll,
   test,

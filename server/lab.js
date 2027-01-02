@@ -71,7 +71,7 @@ const LAB_RULES_VERSION = "live-rules-v4";
 const { LIVE_RULE, liveRuleFor } = require("./liverule");
 const dailyRuleLab = require("./dailyRuleLab");
 const demorules = require("./demorules");
-const shadowGoldStrongMod = require("./shadowgoldstrong");
+const demoTradersMod = require("./demotraders");
 const BLOCKS = 3;
 const MIN_TEST_TRADES = 100;
 const MIN_EXPECTANCY = 0.08; // R per trade, net of modelled costs
@@ -2787,15 +2787,13 @@ function summary() {
     research: Object.fromEntries(
       Object.entries(lab.research || {}).filter(([key]) => marketscope.isAppMarket(String(key).split(":")[0]))
     ),
-    // Demo-only shadow rules. Never read by live signals, sizing or orders;
-    // shown here only so the lab keeps their fixed test record and progress.
+    // Demo-only order rules. Never read by live signals or live rules; shown
+    // here with their fixed test record and real Exness demo order state.
     demoRules: demorules.list().map((rule) => ({
       ...rule,
-      shadow: {
-        startedAt: shadowGoldStrongMod.status().startedAt,
-        summary: shadowGoldStrongMod.summary(),
-      },
+      demo: demoTradersMod.statusFor(rule.id),
     })),
+    demoRuleFilterSettings: settings.getDemoRuleSettings(),
     // Markets paused by the edge test: "no edge" with negative net expectancy.
     // A fresh verdict that clears the gate removes the row on its own.
     paused: visiblePaused,

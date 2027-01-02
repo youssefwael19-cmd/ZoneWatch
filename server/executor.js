@@ -67,6 +67,26 @@ const DEFAULT_VALUE_PER_UNIT = 1;
 // the Nasdaq something else entirely. Overridable in settings.
 const EXNESS_NAMES = { NASDAQ: "USTEC" };
 
+// Demo-only rules that place real orders on the Exness demo account. They are
+// separate from the live daily rules and keep their own 0.01-lot positions.
+const DEMO_RULE_IDS = new Set([
+  "gold-strong-day-break-sameday-v1",
+  "gold-everyday-drift-v1",
+]);
+
+function isDemoRuleSignal(signal) {
+  return Boolean(
+    signal &&
+      signal.demoOnly === true &&
+      signal.source === "demo-rule" &&
+      DEMO_RULE_IDS.has(String(signal.rule || ""))
+  );
+}
+
+function isDemoRuleOrder(order) {
+  return Boolean(order && order.demoRule && DEMO_RULE_IDS.has(String(order.rule || "")));
+}
+
 /*
  * The ledger is read several times inside one cycle (mark, trail, reconcile,
  * status) and only ever changed by this process. Re-parsing the same bytes each
@@ -314,6 +334,7 @@ async function brokerPositionGuard(signal, config) {
 
 function refusal(signal, state, priceBySymbol) {
   const config = settings.getExecConfig();
+  const demoRule = isDemoRuleSignal(signal);
 
   if (!config.enabled) return "auto-trading is switched off";
   if (state.killedAt) return `kill switch is on${state.killReason ? `: ${state.killReason}` : ""}`;
@@ -330,17 +351,22 @@ function refusal(signal, state, priceBySymbol) {
   const entry = Number(signal.entry ?? signal.price);
   const stop = Number(signal.stop);
   const target = Number(signal.target);
-  const noTarget = signal.noTarget === true;
-  if (!Number.isFinite(entry) || !Number.isFinite(stop) || (!noTarget && !Number.isFinite(target))) {
+  const noStop = signal.noStop === true;
+  const noTarget = signal.noTarget === true || noStop;
+  if (
+    !Number.isFinite(entry) ||
+    (!noStop && !Number.isFinite(stop)) ||
+    (!noTarget && !Number.isFinite(target))
+  ) {
     return "signal is missing entry, stop or target";
   }
-  if (entry === stop) return "stop equals entry";
+  if (!noStop && entry === stop) return "stop equals entry";
 
   // The gate is re-checked here on purpose: a signal reaching the executor by
   // any other path still cannot bypass "is there a proven rule right now".
   // A TradingView alert carries no measured rule, so it is the one case with
   // its own switch — and that switch defaults to requiring the gate anyway.
-  if (config.requireGate) {
+  if (config.requireGate && !demoRule) {
     const tvBypass =
       signal.source === "tradingview" && config.tv && config.tv.requireGate === false;
     if (!tvBypass) {
@@ -357,36 +383,38 @@ function refusal(signal, state, priceBySymbol) {
     signal.symbol,
     new Date().getUTCHours()
   );
-  const guard = costsMod.spreadGuard({
-    symbol: signal.symbol,
-    config,
-    live: state.spreads,
-    baseline: hourBaseline ? hourBaseline.units : null,
-  });
-  if (guard.blocked) return `spread guard — ${guard.reason}`;
+  if (!demoRule) {
+    const guard = costsMod.spreadGuard({
+      symbol: signal.symbol,
+      config,
+      live: state.spreads,
+      baseline: hourBaseline ? hourBaseline.units : null,
+    });
+    if (guard.blocked) return `spread guard — ${guard.reason}`;
+  }
 
-  if (state.open.length >= (config.maxPositions || 2)) {
+  if (!demoRule && state.open.length >= (config.maxPositions || 2)) {
     return `already holding ${state.open.length} position(s)`;
   }
   // The exploration lane is there to produce evidence, not to hold positions.
   // It lost 0.25R over 19 paper trades while it was unlimited, so the cap is
   // one at a time; zero means no cap.
   const exploreCap = Math.round(Number(config.maxOpenExploration) || 0);
-  if (exploreCap > 0 && signal.proofSource === "exploration") {
+  if (!demoRule && exploreCap > 0 && signal.proofSource === "exploration") {
     const explorationOpen = state.open.filter((p) => p.proofSource === "exploration").length;
     if (explorationOpen >= exploreCap) {
       return `exploration cap: ${explorationOpen} exploration position(s) already open (cap ${exploreCap})`;
     }
   }
-  if (state.open.some((p) => p.symbol === signal.symbol)) {
-    return `already holding ${signal.symbol}`;
+  if (state.open.some((p) => p.symbol === signal.symbol && (!demoRule || p.rule === signal.rule))) {
+    return demoRule ? `already holding ${signal.symbol} for ${signal.rule}` : `already holding ${signal.symbol}`;
   }
 
   // Correlation is not diversification. Two markets in the same group are one
   // bet placed twice, and at 0.5% each the account risks 1% on a single move.
   // The alert path already holds a duplicate in the same group for 45 minutes;
   // this is the executor refusing to hold both at once.
-  if (settings.getCorrelationEnabled()) {
+  if (!demoRule && settings.getCorrelationEnabled()) {
     const group = settings.getCorrelationGroups().find((g) => g.includes(signal.symbol));
     if (group) {
       const partner = state.open.find((p) => p.symbol !== signal.symbol && group.includes(p.symbol));
@@ -399,7 +427,7 @@ function refusal(signal, state, priceBySymbol) {
   // Re-entering the zone that just stopped the trade out. Off at zero, and
   // only a losing exit in an overlapping zone starts the clock.
   const cooldownMin = Number(config.zoneCooldownMinutes);
-  if (cooldownMin > 0) {
+  if (!demoRule && cooldownMin > 0) {
     const since = Date.now() - cooldownMin * 60000;
     const zone = signal.zone || null;
     const recent = (state.closed || []).find((h) => {
@@ -494,12 +522,30 @@ function sizeFor(signal, equityNow) {
   const entry = Number(signal.entry ?? signal.price);
   const stop = Number(signal.stop);
   const perUnit = valuePerUnit(signal.symbol);
+  const requestedFixed = Number(signal.fixedLots) > 0 ? Number(signal.fixedLots) : 0;
+  if (signal.noStop === true) {
+    if (!(requestedFixed > 0)) return { refused: "a no-stop demo rule needs a fixed lot size" };
+    return {
+      lots: requestedFixed,
+      fixedLots: true,
+      riskAmount: 0,
+      riskMoney: null,
+      riskPctActual: null,
+      riskMultiplier: scale,
+      stopDistance: 0,
+    };
+  }
   const stopDistance = Math.abs(entry - stop);
   if (!(stopDistance > 0) || !(perUnit > 0)) return null;
 
   const rawLots = riskAmount / (stopDistance * perUnit);
   const approvedLots = Number((config.symbolLots || {})[signal.symbol]);
-  const fixedLots = config.mode === "direct" && approvedLots > 0 ? approvedLots : 0;
+  const fixedLots =
+    requestedFixed > 0
+      ? requestedFixed
+      : config.mode === "direct" && approvedLots > 0
+        ? approvedLots
+        : 0;
   let lots;
   if (fixedLots > 0) {
     // Youssef approved this fixed size for the market (NASDAQ 0.05 lots on
@@ -705,7 +751,8 @@ async function placeCore(signal, priceBySymbol) {
   // Ask the broker too: it can hold a position the app ledger does not know
   // about (opened by hand in MT5). A refused order returns here and place()
   // records the reason in the order attempts.
-  const brokerBlock = await brokerPositionGuard(signal, config);
+  const demoRule = isDemoRuleSignal(signal);
+  const brokerBlock = demoRule ? { blocked: false } : await brokerPositionGuard(signal, config);
   if (brokerBlock.blocked) return { ok: false, reason: brokerBlock.reason, mode: config.mode, ...baseMeta };
 
   if (state.balance == null) state.balance = Number(config.accountBalance) || 1000;
@@ -732,14 +779,16 @@ async function placeCore(signal, priceBySymbol) {
 
   // Risk on one side of the dollar, once the size is known. The two-slot limit
   // counts positions; this counts what the positions add up to. Off at zero.
-  const usdCap = exposureMod.capBreach({
-    open: state.open,
-    symbol: signal.symbol,
-    side: signal.side,
-    riskMoney: size.riskMoney,
-    equity: equityNow,
-    config,
-  });
+  const usdCap = demoRule
+    ? { blocked: false }
+    : exposureMod.capBreach({
+        open: state.open,
+        symbol: signal.symbol,
+        side: signal.side,
+        riskMoney: size.riskMoney,
+        equity: equityNow,
+        config,
+      });
   if (usdCap.blocked) {
     return { ok: false, reason: usdCap.reason, mode: config.mode, ...sized };
   }
@@ -770,7 +819,9 @@ async function placeCore(signal, priceBySymbol) {
   const fill = config.mode === "paper" ? paperFill(signal, signalEntry, config, state, size.lots) : null;
 
   const order = {
-    id: `${signal.symbol}-${Date.now()}`,
+    id: demoRule
+      ? `${signal.symbol}-${signal.rule}-${Date.now()}`
+      : `${signal.symbol}-${Date.now()}`,
     symbol: signal.symbol,
     brokerSymbol: brokerSymbol(signal.symbol),
     side: signal.side,
@@ -780,19 +831,22 @@ async function placeCore(signal, priceBySymbol) {
     slippage: fill ? fill.slippage : 0,
     slippageMoney: fill ? fill.money : 0,
     fillModel: fill ? "paper-market" : "broker",
-    stop: Number(signal.stop),
+    stop: signal.noStop ? null : Number(signal.stop),
     // Kept so the risk unit never changes when the stop is moved. Without it a
     // break-even stop would make every later measurement divide by a distance
     // that had already been redefined.
-    initialStop: Number(signal.stop),
+    initialStop: signal.noStop ? null : Number(signal.stop),
+    noStop: signal.noStop === true,
     peak: null,
     trail: [],
-    target: signal.noTarget ? null : Number(signal.target),
-    noTarget: signal.noTarget === true,
+    target: signal.noStop || signal.noTarget ? null : Number(signal.target),
+    noTarget: signal.noStop || signal.noTarget === true,
     // Live daily rules carry their own exit management and are not run through
     // the generic zone stop ladder.
     rule: signal.rule || null,
     dailyRule: signal.dailyRule || null,
+    demoRule: signal.demoRule || null,
+    demoOnly: demoRule,
     signalBarAt: signal.signalBarAt || null,
     signalBarT: signal.signalBarT || null,
     riskMoney: size.riskMoney,
@@ -924,6 +978,8 @@ async function sendToBroker(order) {
     side: order.side,
     lots: order.lots,
     stop: order.stop,
+    ...(order.noStop ? { noStop: true } : {}),
+    ...(order.demoOnly ? { demoOnly: true } : {}),
     ...(order.noTarget ? { noTarget: true } : { target: order.target }),
   });
   if (!result.ok) return { ok: false, reason: `broker refused: ${result.error}` };
@@ -1058,7 +1114,7 @@ async function trailStops(priceBySymbol) {
   for (const pos of state.open) {
     // A live daily rule has its own exit (manageDailyRules); the generic zone
     // ladder must never move its stop.
-    if (pos.dailyRule) continue;
+    if (pos.dailyRule || pos.demoRule) continue;
     const price = priceOf(priceBySymbol, pos.symbol);
     if (!Number.isFinite(price)) continue;
 
@@ -1323,7 +1379,7 @@ function mark(priceBySymbol) {
     if (local) {
       // A live daily rule manages its own exit (2.0x ATR trail for BTCUSD, fixed
       // stop and 2R target for XAUUSD) and never uses the generic zone ladder.
-      const ruleManaged = Boolean(pos.dailyRule);
+      const ruleManaged = Boolean(pos.dailyRule || pos.demoRule);
       if (!ruleManaged) {
         // Stop management runs before the stop is tested, so a position that has
         // reached 1R and come back to entry closes at break-even rather than at
@@ -1390,7 +1446,7 @@ function mark(priceBySymbol) {
       const capMs = Number.isFinite(capMinutes) && capMinutes > 0 ? capMinutes * 60000 : 0;
       const holdMs = capMs > 0 ? (maxHoldMs > 0 ? Math.min(maxHoldMs, capMs) : capMs) : maxHoldMs;
       const heldMs = Date.now() - new Date(pos.openedAt || 0).getTime();
-      if (!pos.dailyRule && holdMs > 0 && Number.isFinite(heldMs) && heldMs > holdMs) {
+      if (!pos.dailyRule && !pos.demoRule && holdMs > 0 && Number.isFinite(heldMs) && heldMs > holdMs) {
         const label = capMs > 0 && (maxHoldMs <= 0 || capMs <= maxHoldMs) ? `${Math.round(capMs / 60000)}m` : `${config.maxHoldHours}h`;
         closed.push(
           settle(state, pos, price, null, `time stop: held past ${label}`, {
@@ -1520,6 +1576,13 @@ async function reconcile(priceBySymbol) {
     // so every pass writes down what it holds next to what this app thinks. A
     // difference is a trail that did not land, and it belongs on the panel
     // rather than in a log line nobody reads.
+    if (isDemoRuleOrder(pos)) {
+      pos.brokerStop =
+        trade.sl != null && Number.isFinite(Number(trade.sl)) && Number(trade.sl) > 0 ? Number(trade.sl) : null;
+      pos.stopMismatch = null;
+      stillOpen.push(pos);
+      continue;
+    }
     const brokerStop =
       trade.sl != null && Number.isFinite(Number(trade.sl)) && Number(trade.sl) > 0 ? Number(trade.sl) : null;
     const mismatch = stopCheck(pos, trade);
@@ -2419,6 +2482,54 @@ async function manageDailyRules(priceBySymbol, dailyBySymbol) {
   return { moved, closed, errors };
 }
 
+/**
+ * Close one demo-rule position by its own order id. Direct mode closes the
+ * exact broker ticket so the other gold rule's position stays open. Paper is
+ * settled locally. Used by the demo-rule time exits.
+ */
+async function closePosition(orderId, priceBySymbol) {
+  const config = settings.getExecConfig();
+  const state = readState();
+  const pos = state.open.find((p) => p.id === orderId);
+  if (!pos) return { ok: false, reason: "position is no longer open" };
+  if (config.mode === "direct") {
+    const provider = brokers.get(config);
+    if (!provider) return { ok: false, reason: "no direct broker configured" };
+    const ticket = pos.brokerTradeId || pos.brokerOrderId || null;
+    let res;
+    if (typeof provider.closePosition === "function") {
+      res = await provider.closePosition(config, {
+        positionId: ticket,
+        tradeId: ticket,
+        symbol: pos.symbol,
+        side: pos.side,
+      });
+    } else if (typeof provider.closeInstrument === "function") {
+      res = await provider.closeInstrument(config, pos.symbol);
+    } else {
+      res = { ok: false, error: "broker cannot close a position" };
+    }
+    if (!res || !res.ok) return { ok: false, reason: (res && res.error) || "close refused" };
+    pos.closeRequestedAt = new Date().toISOString();
+    writeState(state);
+    return { ok: true, ticket: ticket || null };
+  }
+  if (config.mode === "paper") {
+    const price = priceOf(priceBySymbol, pos.symbol);
+    if (!Number.isFinite(price)) return { ok: false, reason: "no current price for this market" };
+    const record = settle(state, pos, price, null, `demo rule time exit (${pos.rule})`, {
+      closeReason: "time exit",
+      fillModel: "time-exit-market",
+    });
+    state.open = state.open.filter((p) => p.id !== pos.id);
+    state.closed.push(record);
+    state.balance = Number((state.balance + record.pnl).toFixed(2));
+    writeState(state);
+    return { ok: true, record };
+  }
+  return { ok: false, reason: `close not supported in ${config.mode} mode` };
+}
+
 /** Read-only view of the executor book for the Old trades / Exness orders split. */
 function directBook() {
   const state = readState();
@@ -2439,6 +2550,9 @@ module.exports = {
   mark,
   trailStops,
   manageDailyRules,
+  closePosition,
+  isDemoRuleSignal,
+  DEMO_RULE_IDS,
   status,
   kill,
   revive,

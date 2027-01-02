@@ -6924,6 +6924,26 @@ function paintProvider(p) {
   }
 }
 
+async function saveDemoRuleFilter(enabled) {
+  try {
+    const res = await fetch("/api/demo-rules/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ everydayDriftFilterEnabled: enabled === true }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      alert((data && data.error) || "Could not save the demo rule setting");
+      loadLab();
+      return;
+    }
+    loadLab();
+  } catch (err) {
+    alert(err.message || "Could not save the demo rule setting");
+    loadLab();
+  }
+}
+
 async function loadLab() {
   const host = document.getElementById("labList");
   if (!host) return;
@@ -7017,40 +7037,74 @@ async function loadLab() {
       .join("");
     const demoRules = Array.isArray(data.demoRules) ? data.demoRules : [];
     const demoRulesHtml = demoRules.length
-      ? '<div style="margin-top:18px"><strong style="font-size:13px">Demo-only shadow rule (not live)</strong>' +
-        '<div class="hint">Logs signals and paper trades only. It never places an order and never changes the live rules.</div>' +
+      ? '<div style="margin-top:18px"><strong style="font-size:13px">Demo-only order rules (not live)</strong>' +
+        '<div class="hint">These two rules place real 0.01-lot orders on the Exness demo account through the same TickerAll path as the live rules. They are not live rules and never change the live rule list.</div>' +
         demoRules
           .map((r) => {
             const t = r.testRecord || {};
-            const sh = r.shadow || {};
-            const ss = sh.summary || {};
-            const blocks = Array.isArray(t.blocks)
-              ? t.blocks.map((b) => `${b.expectancyR > 0 ? "+" : ""}${b.expectancyR}/${b.tStat}`).join(" · ")
+            const d = r.demo || {};
+            const s = d.summary || {};
+            const risk = d.risk || {};
+            const isDrift = r.id === "gold-everyday-drift-v1";
+            let meta = "";
+            if (isDrift && t.plain && t.filtered) {
+              meta = [
+                r.timeframe,
+                t.testedOn,
+                `plain ${t.plain.trades} trades, +${t.plain.usdPerOz} USD/oz at ${t.costRoundTripUsdPerOz} cost, t=${t.plain.tStat}`,
+                `filtered ${t.filtered.trades} trades, +${t.filtered.usdPerOz} USD/oz, t=${t.filtered.tStat}, win ${t.filtered.winRatePct}%`,
+                `max DD ${t.filtered.maxDrawdownUsd} USD`,
+                `DSR ${t.filtered.deflatedSharpe}`,
+              ].filter(Boolean).join(" · ");
+            } else {
+              const blocks = Array.isArray(t.blocks)
+                ? t.blocks.map((b) => `${b.expectancyR > 0 ? "+" : ""}${b.expectancyR}/${b.tStat}`).join(" · ")
+                : "";
+              const exits = t.exits || {};
+              meta = [
+                r.timeframe,
+                t.testedOn,
+                `${t.trades} trades`,
+                `${t.tradesPerYear}/year`,
+                `${t.expectancyR > 0 ? "+" : ""}${t.expectancyR}R net`,
+                `${t.winRatePct}% win`,
+                `t=${t.tStat}`,
+                `${t.positiveBlocks}/3 blocks positive${blocks ? ` (${blocks})` : ""}`,
+                `max DD ${t.maxDrawdownR}R`,
+                `total +${t.totalR}R`,
+                `DSR ${t.deflatedSharpe} at ${t.trials} trials (gate ${t.dsrGate})`,
+                `exits ${exits.target} target / ${exits.time} time / ${exits.stop} stop`,
+              ].filter(Boolean).join(" · ");
+            }
+            const liveMeta = d.startedAt
+              ? `Demo trader started ${String(d.startedAt).slice(0, 16).replace("T", " ")} UTC · ${s.orders || 0} order(s) · ${s.open || 0} open · ${s.closed || 0} closed · ${s.wins || 0}W/${s.losses || 0}L · realised ${s.realizedPnl == null ? "—" : `${s.realizedPnl >= 0 ? "+" : ""}$${Number(s.realizedPnl).toFixed(2)}`}`
+              : "Demo trader is waiting for its first watch cycle.";
+            const pending = d.pendingEntry
+              ? `Pending entry: ${String(d.pendingEntry.dayStart).slice(0, 16).replace("T", " ")} UTC` +
+                (d.pendingEntry.openAt ? ` · waiting for open ${String(d.pendingEntry.openAt).slice(0, 16).replace("T", " ")} UTC` : "")
               : "";
-            const exits = t.exits || {};
-            const meta = [
-              r.timeframe,
-              t.testedOn,
-              `${t.trades} trades`,
-              `${t.tradesPerYear}/year`,
-              `${t.expectancyR > 0 ? "+" : ""}${t.expectancyR}R net`,
-              `${t.winRatePct}% win`,
-              `t=${t.tStat}`,
-              `${t.positiveBlocks}/3 blocks positive${blocks ? ` (${blocks})` : ""}`,
-              `max DD ${t.maxDrawdownR}R`,
-              `total +${t.totalR}R`,
-              `DSR ${t.deflatedSharpe} at ${t.trials} trials (gate ${t.dsrGate})`,
-              `exits ${exits.target} target / ${exits.time} time / ${exits.stop} stop`,
-            ].filter(Boolean).join(" · ");
-            const shadowMeta = sh.startedAt
-              ? `Shadow log started ${String(sh.startedAt).slice(0, 16).replace("T", " ")} UTC · ${ss.signals || 0} signals · ${ss.open || 0} open · ${ss.closed || 0} closed · ${ss.runningR == null ? "—" : ss.runningR}R running`
-              : "Shadow log is waiting for its first watch cycle.";
+            const openRows = Array.isArray(d.open) && d.open.length
+              ? d.open.map((o) =>
+                  `Open ${botEsc(String(o.side))} ${o.lots} lot · entry ${botEsc(String(o.entry))} · stop ${o.stop == null ? "none" : botEsc(String(o.stop))} · target ${o.target == null ? "none" : botEsc(String(o.target))} · risk ${o.riskMoney == null ? "no stop" : `$${Number(o.riskMoney).toFixed(2)}`} · ticket ${botEsc(String(o.brokerTradeId || o.brokerOrderId || "pending"))}`
+                ).join(" · ")
+              : "";
+            const events = Array.isArray(d.events) && d.events.length
+              ? d.events.slice(0, 4).map((e) => `${String(e.at || "").slice(11, 19)} ${e.message}`).join(" · ")
+              : "";
+            const filterHtml = isDrift
+              ? `<div class="hint" style="margin-top:5px"><label style="text-transform:none;letter-spacing:0;font-size:12px"><input type="checkbox" ${d.filter && d.filter.enabled ? "checked" : ""} onchange="saveDemoRuleFilter(this.checked)" /> Optional 40-day negative drift filter (off by default; skip a day when prior 40 days' average 22:00-03:00 move is negative)</label></div>`
+              : "";
             return (
-              `<div style="margin-top:10px;font-size:13px">` +
+              `<div style="margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(232,180,92,.06);border:1px solid rgba(232,180,92,.22);font-size:13px">` +
               `<strong>${botEsc(String(r.symbol))} · ${botEsc(String(r.id))}</strong> — ` +
-              `<span style="color:#e8b45c;font-weight:600">DEMO SHADOW · NO ORDERS · NOT LIVE</span>` +
+              `<span style="color:#7ff0cf;font-weight:600">DEMO LIVE ORDERS · EXNESS DEMO · NOT LIVE</span>` +
               `<div class="hint">${botEsc(meta)}</div>` +
-              `<div class="hint">${botEsc(shadowMeta)}</div>` +
+              `<div class="hint">${botEsc(liveMeta)}</div>` +
+              (pending ? `<div class="hint" style="color:#f5b942">${botEsc(pending)}</div>` : "") +
+              (openRows ? `<div class="hint">${openRows}</div>` : "") +
+              `<div class="hint">Risk per trade: ${botEsc(String(risk.note || ""))}</div>` +
+              filterHtml +
+              (events ? `<div class="hint">Latest: ${botEsc(events)}</div>` : "") +
               `<div class="hint">Separate from the live rules. ${botEsc(String(r.note || ""))}</div>` +
               `</div>`
             );

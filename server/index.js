@@ -75,7 +75,7 @@ const tradeSections = require("./tradeSections");
 const shadowMod = require("./shadow");
 const shadowV1Mod = require("./shadowv1");
 const shadowR45Mod = require("./shadowr45");
-const shadowGoldStrongMod = require("./shadowgoldstrong");
+const demoTradersMod = require("./demotraders");
 const demoRulesMod = require("./demorules");
 const manualTradesMod = require("./manualtrades");
 const tvMod = require("./tradingview");
@@ -307,6 +307,7 @@ const AUTH_ONLY_PATHS = new Set([
   "/api/discord/test",
   "/api/lab/run",
   "/api/brain/run",
+  "/api/demo-rules/settings",
 ]);
 // Public pages read alerts and zones, but changing them needs the password.
 // The AI buttons spend the owner's paid key, so they are locked too.
@@ -471,6 +472,7 @@ function fullInfo() {
     correlationEnabled: settings.getCorrelationEnabled(),
     alertOnlyWhenOpen: settings.getAlertOnlyWhenOpen(),
     brainGate: settings.getBrainGate(),
+    demoRules: settings.getDemoRuleSettings(),
     // The two lanes a refused signal can still trade through, and how small
     // they are. Shown in Settings so they are never invisible behaviour.
     exploration: settings.getExecConfig().exploration,
@@ -1009,20 +1011,6 @@ async function buildSnapshot() {
     }
   } catch (err) {
     console.error("shadow-r45:", err.message);
-  }
-
-  // Demo-only shadow logger for gold-strong-day-break-sameday-v1 (Round 11).
-  // Log only: reads closed live 15m gold bars and writes its own
-  // shadow-gold-strong-day.json. It never places orders, posts to Discord or
-  // changes a live rule. A failure here must never affect the live watcher.
-  try {
-    const goldInst = instruments.find((i) => i.symbol === "XAUUSD");
-    if (goldInst) {
-      const shadow15m = await candlesMod.getCandles(goldInst.candleSymbol, "15m", "1y");
-      shadowGoldStrongMod.cycle({ bars: shadow15m, now: Date.now() });
-    }
-  } catch (err) {
-    console.error("shadow-gold-strong:", err.message);
   }
 
   // Initial balance breakout watch (New York open) — Nasdaq and gold
@@ -2370,6 +2358,20 @@ async function buildSnapshot() {
     console.error("executor mark:", err.message);
   }
 
+  // Demo-only gold rules place real orders on the Exness demo account through
+  // the same executor / TickerAll path as the live rules. They never touch the
+  // live rule definitions, the live daily-rule engine or Discord. A failure
+  // here must never affect the live watcher or live orders.
+  try {
+    const goldInst = instruments.find((i) => i.symbol === "XAUUSD");
+    if (goldInst) {
+      const demoBars15m = await candlesMod.getCandles(goldInst.candleSymbol, "15m", "1y");
+      await demoTradersMod.cycle({ bars: demoBars15m, priceBySymbol, now: Date.now() });
+    }
+  } catch (err) {
+    console.error("demo-traders:", err.message);
+  }
+
   // Auto-trading. The executor re-checks the brain gate itself, so a signal
   // reaching it by any path still cannot bypass "is there a proven rule now".
   if (settings.getExecConfig().enabled) {
@@ -2733,11 +2735,11 @@ app.get("/api/shadow-r45", (_req, res) => {
   }
 });
 
-// Read-only log for the demo-only gold same-day shadow rule. Its own file is
-// shadow-gold-strong-day.json; it never places an order or touches live rules.
+// Compatibility endpoint for the demo-only gold same-day rule. It now reports
+// the real Exness demo order state (the old shadow logger is retired).
 app.get("/api/shadow-gold-strong-day", (_req, res) => {
   try {
-    res.json({ ok: true, ...shadowGoldStrongMod.status() });
+    res.json({ ok: true, demoOnly: true, placesOrders: true, ...demoTradersMod.statusFor(demoTradersMod.STRONG_ID) });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
@@ -2750,14 +2752,31 @@ app.get("/api/demo-rules", (_req, res) => {
       ok: true,
       demoOnly: true,
       liveRulesChanged: false,
+      filterSettings: settings.getDemoRuleSettings(),
       rules: demoRulesMod.list().map((rule) => ({
         ...rule,
-        shadow: {
-          startedAt: shadowGoldStrongMod.status().startedAt,
-          summary: shadowGoldStrongMod.summary(),
-        },
+        demo: demoTradersMod.statusFor(rule.id),
       })),
     });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.get("/api/demo-rules/:id", (req, res) => {
+  try {
+    const rule = demoRulesMod.list().find((r) => r.id === req.params.id);
+    if (!rule) return res.status(404).json({ ok: false, error: "unknown demo rule" });
+    res.json({ ok: true, demoOnly: true, ...rule, demo: demoTradersMod.statusFor(rule.id) });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.post("/api/demo-rules/settings", (req, res) => {
+  try {
+    const next = settings.setDemoRuleSettings(req.body || {});
+    res.json({ ok: true, filterSettings: next });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }

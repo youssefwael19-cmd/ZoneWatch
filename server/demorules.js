@@ -1,14 +1,16 @@
 /**
- * Demo-only rules that are NOT live rules.
+ * Demo-only rules that place real orders on the Exness demo account but are
+ * NOT live rules.
  *
  * These rules are kept apart from server/liverule.js on purpose. Nothing here
- * is read by the live watcher, the executor, the daily-rule engine or the
- * /api/rules live summary. A rule listed here runs only in shadow/grading mode:
- * it logs its signals and paper trades, and it never places an order, never
- * posts to Discord and never changes an existing live rule.
+ * is read by the live watcher, the live daily-rule engine or the /api/rules
+ * live summary. The two entries below are executed by server/demotraders.js
+ * through the same executor / TickerAll direct order path as the live rules,
+ * with fixed 0.01-lot positions and no Discord posts.
  *
- * The lab record below is the fixed result supplied for Round 11. It is shown
- * in the Lab panel as demo-only evidence, not as a live-rule promotion.
+ * The test records are the fixed Round 11 and Round 12 results supplied for
+ * these demo rules. They are shown in the Lab panel as demo-only evidence, not
+ * as live-rule promotions.
  */
 
 const GOLD_STRONG_DAY_SAMEDAY_V1 = Object.freeze({
@@ -18,19 +20,20 @@ const GOLD_STRONG_DAY_SAMEDAY_V1 = Object.freeze({
   side: "long only",
   timeframe: "15m entries; daily signal bars",
   demoOnly: true,
-  shadowOnly: true,
+  shadowOnly: false,
   liveRule: false,
-  placesOrders: false,
-  status: "demo shadow / grading mode — logs signals and trades, no orders",
+  placesOrders: true,
+  status: "demo live-order rule — places real 0.01-lot orders on the Exness demo account, not live",
   tradingDay: "starts 22:00 UTC; daily bars grouped 22:00 UTC to 21:45 UTC",
   rules: {
     signal:
       "completed daily bar: close above the 200-day SMA of daily closes, close above the highest high of the previous 50 days, and body (close minus open) greater than 0.6 x daily ATR(14)",
-    entry: "next trading day's open = 22:00 UTC 15m bar open",
+    entry:
+      "next trading day's open at 00:00 Cairo (22:00 UTC), or the first open minute when Exness gold is closed; the first bar of the new trading day is used when the 22:00 UTC bar is missing",
     stop: "0.45 x daily ATR(14) of the signal day",
     target: "0.6R",
     timeExit: "06:00 UTC 15m bar close if neither stop nor target is hit; never hold overnight",
-    position: "0.01 lot (1 oz) on the Exness demo; risk percent logged, trades not refused",
+    position: "fixed 0.01 lot (1 oz) on the Exness demo account via TickerAll direct orders",
     costs: "0.45 USD/oz round trip",
   },
   testRecord: {
@@ -53,10 +56,64 @@ const GOLD_STRONG_DAY_SAMEDAY_V1 = Object.freeze({
     trials: 993,
     dsrGate: 0.95,
     exits: { target: 90, time: 48, stop: 4 },
-    gate: "passes all gates; kept as demo-only shadow rule, not promoted to live",
+    gate: "passes all gates; kept as a demo-only order rule, not promoted to live",
   },
   note:
-    "Separate from the live rules XAUUSD daily-ma-trend-v2, BTCUSD daily-breakout-trail-v1 and NASDAQ nasdaq-daily-momentum-300-v1. This rule logs only; live rules are unchanged.",
+    "Separate from the live rules XAUUSD daily-ma-trend-v2, BTCUSD daily-breakout-trail-v1 and NASDAQ nasdaq-daily-momentum-300-v1. Demo orders only; live rules are unchanged.",
+});
+
+const GOLD_EVERYDAY_DRIFT_V1 = Object.freeze({
+  id: "gold-everyday-drift-v1",
+  name: "Gold everyday drift",
+  symbol: "XAUUSD",
+  side: "long only",
+  timeframe: "daily schedule; 15m bars for the optional filter",
+  demoOnly: true,
+  shadowOnly: false,
+  liveRule: false,
+  placesOrders: true,
+  status: "demo live-order rule — places real 0.01-lot orders on the Exness demo account, not live",
+  tradingDay: "starts 22:00 UTC (00:00 Cairo)",
+  rules: {
+    signal: "none — every trading day, no indicators",
+    entry:
+      "market buy at 00:00 Cairo (22:00 UTC) every trading day; wait for the first open minute when Exness gold is closed",
+    exit:
+      "close at 05:00 Cairo (03:00 UTC) the same day; no overnight hold; if the close fails, the force-close guard retries on the next cycle",
+    stop: "none — tested version had no stop loss",
+    target: "none",
+    position: "fixed 0.01 lot (1 oz) on the Exness demo account via TickerAll direct orders",
+    costs: "0.22 USD/oz round trip",
+    filter:
+      "optional setting, off by default: skip a day when the prior 40 days' average 22:00 to 03:00 move is negative",
+  },
+  testRecord: {
+    testedOn: "XAUUSD 2010-2025",
+    costRoundTripUsdPerOz: 0.22,
+    plain: {
+      trades: 3814,
+      usdPerOz: 0.542,
+      tStat: 5.01,
+    },
+    filtered: {
+      trades: 2837,
+      usdPerOz: 0.738,
+      tStat: 5.54,
+      winRatePct: 55.0,
+      maxDrawdownUsd: -184,
+      deflatedSharpe: 0.991,
+    },
+    // Flat aliases so existing panel code can show the headline record too.
+    trades: 3814,
+    usdPerOz: 0.542,
+    tStat: 5.01,
+    winRatePct: 55.0,
+    maxDrawdownUsd: -184,
+    deflatedSharpe: 0.991,
+    gate: "kept as a demo-only order rule, not promoted to live",
+  },
+  note:
+    "Separate from the live rules XAUUSD daily-ma-trend-v2, BTCUSD daily-breakout-trail-v1 and NASDAQ nasdaq-daily-momentum-300-v1. Has no stop loss; it opens a separate 0.01-lot gold position and force-closes it at 03:00 UTC. Live rules are unchanged.",
 });
 
 function list() {
@@ -70,10 +127,20 @@ function list() {
         exits: { ...GOLD_STRONG_DAY_SAMEDAY_V1.testRecord.exits },
       },
     },
+    {
+      ...GOLD_EVERYDAY_DRIFT_V1,
+      rules: { ...GOLD_EVERYDAY_DRIFT_V1.rules },
+      testRecord: {
+        ...GOLD_EVERYDAY_DRIFT_V1.testRecord,
+        plain: { ...GOLD_EVERYDAY_DRIFT_V1.testRecord.plain },
+        filtered: { ...GOLD_EVERYDAY_DRIFT_V1.testRecord.filtered },
+      },
+    },
   ];
 }
 
 module.exports = {
   GOLD_STRONG_DAY_SAMEDAY_V1,
+  GOLD_EVERYDAY_DRIFT_V1,
   list,
 };
