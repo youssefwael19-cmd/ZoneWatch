@@ -1,0 +1,95 @@
+{
+  "round": "Round 14 - gold daily stress test and untested families",
+  "researchOnly": true,
+  "dataset": {
+    "file": "research/gold-long/xauusd-15m.json",
+    "bars": 376837,
+    "window": "2010-01-03..2025-12-31",
+    "holdoutCut": "2026-12-10T00:00:00Z",
+    "tradingDayStartUtc": "22:00"
+  },
+  "gate": {
+    "minTrades": 100,
+    "minNetExpectancyR": 0.08,
+    "minTStat": 2.0,
+    "minPositiveBlocks": 2,
+    "blocks": 3,
+    "minDSR": 0.95,
+    "costsUsdPerOzRoundTrip": [0.2, 0.24, 0.3, 0.45],
+    "baseCostUsdPerOzRoundTrip": 0.45
+  },
+  "priorTrials": {
+    "round11StrongStream": 993,
+    "round13NewTrials": 69,
+    "totalPrior": 1062
+  },
+  "trialDefinition": "Every distinct new rule, filter, stop/cut, entry, exit or parameter set listed below is one trial. Failures count. Subperiod and yearly stability slices of the existing roll40 filter are diagnostics of one existing rule, not new trials. Prior trial count is 993 from Round 11 plus 69 from Round 13 = 1062.",
+  "newTrials": [
+    {
+      "id": "wf-roll40-50ma",
+      "family": "stability-walkforward",
+      "rule": "Plain drift entry every full trading day at 22:00 UTC, exit 03:00 UTC. Trade only when the 50-day moving average of the rolling-40-day average 22:00-03:00 move is >= 0. Only trading days strictly before the current trade day are used."
+    },
+    {
+      "id": "tail-40",
+      "family": "tail-cut",
+      "rule": "Plain drift; exit early only if adverse move from entry reaches 40 USD/oz; otherwise exit 03:00 UTC."
+    },
+    {
+      "id": "tail-60",
+      "family": "tail-cut",
+      "rule": "Plain drift; exit early only if adverse move from entry reaches 60 USD/oz; otherwise exit 03:00 UTC."
+    },
+    {
+      "id": "tail-80",
+      "family": "tail-cut",
+      "rule": "Plain drift; exit early only if adverse move from entry reaches 80 USD/oz; otherwise exit 03:00 UTC."
+    },
+    {
+      "id": "mr-prevlow-h1",
+      "family": "mean-reversion",
+      "rule": "Daily close below the prior day low; buy next 22:00 UTC open; stop 1 x ATR14; time exit at the close of holding day 1; one open trade at a time."
+    },
+    {
+      "id": "mr-prevlow-h2",
+      "family": "mean-reversion",
+      "rule": "Same as mr-prevlow-h1 but time exit at the close of holding day 2."
+    },
+    {
+      "id": "mr-prevlow-h3",
+      "family": "mean-reversion",
+      "rule": "Same as mr-prevlow-h1 but time exit at the close of holding day 3."
+    },
+    {
+      "id": "mr-low5-h1",
+      "family": "mean-reversion",
+      "rule": "Daily close below the prior 5-day low; buy next 22:00 UTC open; stop 1 x ATR14; time exit at the close of holding day 1; one open trade at a time."
+    },
+    {
+      "id": "mr-low5-h2",
+      "family": "mean-reversion",
+      "rule": "Same as mr-low5-h1 but time exit at the close of holding day 2."
+    },
+    {
+      "id": "mr-low5-h3",
+      "family": "mean-reversion",
+      "rule": "Same as mr-low5-h1 but time exit at the close of holding day 3."
+    },
+    {
+      "id": "weekly-no-filter",
+      "family": "weekly",
+      "rule": "Buy the first 15m bar at/after Monday 22:00 UTC open every week; exit at the close of the last bar before Friday 20:00 UTC; no stop."
+    },
+    {
+      "id": "weekly-sma200",
+      "family": "weekly",
+      "rule": "Same weekly entry and exit, but only if the last completed daily close before the Monday 22:00 UTC entry is above SMA200 of daily closes."
+    },
+    {
+      "id": "dip-22-close-0.5atr",
+      "family": "intraday-dip",
+      "rule": "Inside the drift window, if the first 22:00 UTC 15m bar closes more than 0.5 x prior-day ATR14 below its open, buy at that close; exit 03:00 UTC; no stop."
+    }
+  ],
+  "totalNewTrials": 13
+}
