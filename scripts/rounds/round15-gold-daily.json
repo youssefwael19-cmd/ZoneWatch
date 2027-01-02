@@ -1,0 +1,91 @@
+{
+  "round": "Round 15 - gold daily few-trial follow-up",
+  "researchOnly": true,
+  "dataset": {
+    "file": "research/gold-long/xauusd-15m.json",
+    "bars": 376837,
+    "window": "2010-01-03..2025-12-31",
+    "holdoutCut": "2026-12-10T00:00:00Z",
+    "tradingDayStartUtc": "22:00"
+  },
+  "gate": {
+    "minTrades": 100,
+    "minNetExpectancyR": 0.08,
+    "minTStat": 2.0,
+    "minPositiveBlocks": 2,
+    "blocks": 3,
+    "minDSR": 0.95,
+    "costsUsdPerOzRoundTrip": [0.2, 0.24, 0.3, 0.45],
+    "baseCostUsdPerOzRoundTrip": 0.45
+  },
+  "priorTrials": {
+    "round11StrongStream": 993,
+    "round13NewTrials": 69,
+    "round14NewTrials": 13,
+    "totalPrior": 1075
+  },
+  "trialDefinition": "Every distinct new rule, filter, multiple, selector or cap listed below is one trial. Failures count. Prior trial count is 993 Round 11 + 69 Round 13 + 13 Round 14 = 1075. The Part 2 menu lookbacks 20, 40 and 60 were already counted in Round 13; the new trial in Part 2 is the walk-forward selector that chooses among them. Subperiod diagnostics are not new trials.",
+  "testedAccountUsd": 1000,
+  "part1": {
+    "rule": "Intraday dip with 15-minute ATR band",
+    "dailyFilter": "Previous completed daily bar close is above SMA200 of daily closes at that bar.",
+    "priorClose": "Last completed daily bar close before the 22:00 UTC session (21:45 UTC bar close).",
+    "atr15": "Simple average of true range over the last 14 completed 15-minute bars at the 22:00 UTC session start.",
+    "entry": "During 22:00-03:00 UTC, first 15m bar whose low reaches priorClose - multiple x ATR15. Limit buy at the band; if the bar opens below the band, fill at the bar open instead. One trade per day.",
+    "exit": "Close at 03:00 UTC (close of the last 15m bar before 03:00 UTC). No stop.",
+    "multiples": [0.5, 1.0, 1.5]
+  },
+  "part2": {
+    "rule": "Roll40 regime check and rolling 3-year walk-forward selector",
+    "diagnostic": "Existing roll40 drift filter on 2010-2021 alone; not a new trial.",
+    "menuLookbacks": [20, 40, 60],
+    "selection": "At the start of each UTC calendar month from January 2013 to December 2025, use only drift days in the prior 36 calendar months (strictly before that month) to compute the net expectancy at 0.45 cost of each menu lookback with its prior-lookback average move >= 0 filter. Pick the lookback with the highest training net expectancy; tie-break lower lookback first. Apply that lookback to the drift days in the next month. No trade before January 2013.",
+    "trialId": "wf-roll-menu"
+  },
+  "part3": {
+    "rule": "Disaster cap on plain everyday drift",
+    "accountUsd": 1000,
+    "capsPct": [5, 8, 12],
+    "capUsd": [50, 80, 120],
+    "entryExit": "Same as plain drift: buy 22:00 UTC open every full trading day, exit 03:00 UTC, no stop except the disaster cap.",
+    "trigger": "Close early only if adverse move from entry reaches the fixed USD loss cap; otherwise exit 03:00 UTC. 1R = 1 USD/oz at 0.01 lot."
+  },
+  "newTrials": [
+    {
+      "id": "dip15-0.5",
+      "family": "dip15",
+      "rule": "SMA200 daily filter; buy limit at priorClose - 0.5 x 15m ATR14 inside 22:00-03:00 UTC; exit 03:00 UTC; no stop."
+    },
+    {
+      "id": "dip15-1.0",
+      "family": "dip15",
+      "rule": "SMA200 daily filter; buy limit at priorClose - 1.0 x 15m ATR14 inside 22:00-03:00 UTC; exit 03:00 UTC; no stop."
+    },
+    {
+      "id": "dip15-1.5",
+      "family": "dip15",
+      "rule": "SMA200 daily filter; buy limit at priorClose - 1.5 x 15m ATR14 inside 22:00-03:00 UTC; exit 03:00 UTC; no stop."
+    },
+    {
+      "id": "wf-roll-menu",
+      "family": "walkforward",
+      "rule": "Monthly rolling 3-year walk-forward selection among roll lookbacks 20/40/60 using only prior 36 months of drift days, applying the selected roll filter to the next month from 2013-2025."
+    },
+    {
+      "id": "cap-5pct",
+      "family": "cap",
+      "rule": "Plain drift with a 5% of $1000 = $50/oz disaster cap; exit only if adverse move reaches $50, otherwise exit 03:00 UTC."
+    },
+    {
+      "id": "cap-8pct",
+      "family": "cap",
+      "rule": "Plain drift with an 8% of $1000 = $80/oz disaster cap; exit only if adverse move reaches $80, otherwise exit 03:00 UTC."
+    },
+    {
+      "id": "cap-12pct",
+      "family": "cap",
+      "rule": "Plain drift with a 12% of $1000 = $120/oz disaster cap; exit only if adverse move reaches $120, otherwise exit 03:00 UTC."
+    }
+  ],
+  "totalNewTrials": 7
+}

@@ -1,0 +1,3582 @@
+{
+  "generatedAt": "2027-01-02T05:35:15.445Z",
+  "researchOnly": true,
+  "holdoutTouched": false,
+  "holdoutCut": "2026-12-10T00:00:00Z",
+  "preregistration": {
+    "registeredAt": "2027-01-02T05:12:14.460Z",
+    "hash": "b25404efb4dca8b3fe2ba9ec76cb55ebe181069c26c4f8c1ea0fa57617b65e0c",
+    "totalNewTrials": 7,
+    "priorTrials": 1075,
+    "dsrTrials": 1082
+  },
+  "dataset": {
+    "file": "research/gold-long/xauusd-15m.json",
+    "bars": 376837,
+    "firstT": "2010-01-03T23:00:00.000Z",
+    "lastT": "2025-12-31T21:45:00.000Z",
+    "years": 15.992,
+    "driftSessions": {
+      "total": 4134,
+      "full": 3790,
+      "dropped": 344
+    }
+  },
+  "gate": {
+    "minTrades": 100,
+    "minNetExpectancyR": 0.08,
+    "minTStat": 2,
+    "minPositiveBlocks": 2,
+    "blocks": 3,
+    "minDSR": 0.95,
+    "costs": [
+      0.2,
+      0.24,
+      0.3,
+      0.45
+    ],
+    "baseCost": 0.45,
+    "dsrTrials": 1082
+  },
+  "dsrNote": "N = 1082 (993 Round 11 + 69 Round 13 + 13 Round 14 + 7 Round 15). Trial variance V uses 82 prior counted trial Sharpes (69 Round 13 + 13 Round 14, zero-trade row counted as 0) plus all 7 Round 15 new trial Sharpes.",
+  "trialStatsByCost": {
+    "0.20": {
+      "cost": 0.2,
+      "priorSharpesCount": 82,
+      "round15NewSharpes": 7,
+      "trialsWithTrades": 89,
+      "trialVarSR": 0.11669933559856577,
+      "trialSharpeSd": 0.341612844604189,
+      "dsrTrials": 1082,
+      "priorTrials": 1075,
+      "round15NewTrials": 7
+    },
+    "0.24": {
+      "cost": 0.24,
+      "priorSharpesCount": 82,
+      "round15NewSharpes": 7,
+      "trialsWithTrades": 89,
+      "trialVarSR": 0.10016087012169207,
+      "trialSharpeSd": 0.31648202179854085,
+      "dsrTrials": 1082,
+      "priorTrials": 1075,
+      "round15NewTrials": 7
+    },
+    "0.30": {
+      "cost": 0.3,
+      "priorSharpesCount": 82,
+      "round15NewSharpes": 7,
+      "trialsWithTrades": 89,
+      "trialVarSR": 0.08027816063446752,
+      "trialSharpeSd": 0.2833340089619803,
+      "dsrTrials": 1082,
+      "priorTrials": 1075,
+      "round15NewTrials": 7
+    },
+    "0.45": {
+      "cost": 0.45,
+      "priorSharpesCount": 82,
+      "round15NewSharpes": 7,
+      "trialsWithTrades": 89,
+      "trialVarSR": 0.05647792237482799,
+      "trialSharpeSd": 0.23765084130890005,
+      "dsrTrials": 1082,
+      "priorTrials": 1075,
+      "round15NewTrials": 7
+    }
+  },
+  "trialIds": [
+    "dip15-0.5",
+    "dip15-1.0",
+    "dip15-1.5",
+    "wf-roll-menu",
+    "cap-5pct",
+    "cap-8pct",
+    "cap-12pct"
+  ],
+  "part1Dip15": [
+    {
+      "id": "dip15-0.5",
+      "extra": {
+        "multiple": 0.5,
+        "eligibleDays": 2269,
+        "signals": 1804,
+        "atrDefinition": "15m ATR14 through the last completed 15m bar before 22:00 UTC"
+      },
+      "n": 1804,
+      "perCost": {
+        "0.20": {
+          "n": 1804,
+          "tradesPerYear": 112.8,
+          "winrate": 53.1,
+          "grossExpectancy": 0.7999,
+          "netExpectancy": 0.5999,
+          "tStat": 3.52,
+          "maxDrawdownR": -192.69,
+          "maxLosingStreak": 9,
+          "blocks": [
+            0.215,
+            0.386,
+            0.94
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 9,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 115.24,
+          "maxLossUsd": 44.64,
+          "stopped": 0,
+          "timeExited": 1804,
+          "dsr": 0,
+          "sharpeAnnual": 0.881,
+          "expectedMaxSharpe": 1.12,
+          "pass": false,
+          "failReasons": [
+            "DSR 0 (needs >= 0.95)"
+          ]
+        },
+        "0.24": {
+          "n": 1804,
+          "tradesPerYear": 112.8,
+          "winrate": 52.6,
+          "grossExpectancy": 0.7999,
+          "netExpectancy": 0.5599,
+          "tStat": 3.29,
+          "maxDrawdownR": -193.77,
+          "maxLosingStreak": 9,
+          "blocks": [
+            0.175,
+            0.346,
+            0.9
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 9,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 115.24,
+          "maxLossUsd": 44.64,
+          "stopped": 0,
+          "timeExited": 1804,
+          "dsr": 0,
+          "sharpeAnnual": 0.822,
+          "expectedMaxSharpe": 1.037,
+          "pass": false,
+          "failReasons": [
+            "DSR 0 (needs >= 0.95)"
+          ]
+        },
+        "0.30": {
+          "n": 1804,
+          "tradesPerYear": 112.8,
+          "winrate": 52.1,
+          "grossExpectancy": 0.7999,
+          "netExpectancy": 0.4999,
+          "tStat": 2.94,
+          "maxDrawdownR": -195.39,
+          "maxLosingStreak": 9,
+          "blocks": [
+            0.115,
+            0.286,
+            0.84
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 8,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 115.24,
+          "maxLossUsd": 44.64,
+          "stopped": 0,
+          "timeExited": 1804,
+          "dsr": 0,
+          "sharpeAnnual": 0.734,
+          "expectedMaxSharpe": 0.929,
+          "pass": false,
+          "failReasons": [
+            "DSR 0 (needs >= 0.95)"
+          ]
+        },
+        "0.45": {
+          "n": 1804,
+          "tradesPerYear": 112.8,
+          "winrate": 50,
+          "grossExpectancy": 0.7999,
+          "netExpectancy": 0.3499,
+          "tStat": 2.05,
+          "maxDrawdownR": -200.81,
+          "maxLosingStreak": 9,
+          "blocks": [
+            -0.035,
+            0.136,
+            0.69
+          ],
+          "positiveBlocks": 2,
+          "positiveYears": 7,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 115.24,
+          "maxLossUsd": 44.64,
+          "stopped": 0,
+          "timeExited": 1804,
+          "dsr": 0,
+          "sharpeAnnual": 0.514,
+          "expectedMaxSharpe": 0.779,
+          "pass": false,
+          "failReasons": [
+            "DSR 0 (needs >= 0.95)"
+          ]
+        }
+      },
+      "risk": {
+        "hasFixedStop": false,
+        "noStop": true,
+        "avgStopUsdAt001Lot": null,
+        "worstCaseUsdAt001Lot": 115.24,
+        "worstExitLossUsd": 44.64,
+        "note": "No stop loss. Risk is uncapped until the time exit; USD figures are the worst adverse move seen in the sample at 0.01 lot (1 oz)."
+      }
+    },
+    {
+      "id": "dip15-1.0",
+      "extra": {
+        "multiple": 1,
+        "eligibleDays": 2269,
+        "signals": 1518,
+        "atrDefinition": "15m ATR14 through the last completed 15m bar before 22:00 UTC"
+      },
+      "n": 1518,
+      "perCost": {
+        "0.20": {
+          "n": 1518,
+          "tradesPerYear": 94.9,
+          "winrate": 53.9,
+          "grossExpectancy": 0.7596,
+          "netExpectancy": 0.5596,
+          "tStat": 3.18,
+          "maxDrawdownR": -177.1,
+          "maxLosingStreak": 10,
+          "blocks": [
+            0.266,
+            0.434,
+            0.8
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 11,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 109.43,
+          "maxLossUsd": 41.97,
+          "stopped": 0,
+          "timeExited": 1518,
+          "dsr": 0,
+          "sharpeAnnual": 0.796,
+          "expectedMaxSharpe": 1.12,
+          "pass": false,
+          "failReasons": [
+            "DSR 0 (needs >= 0.95)"
+          ]
+        },
+        "0.24": {
+          "n": 1518,
+          "tradesPerYear": 94.9,
+          "winrate": 53.5,
+          "grossExpectancy": 0.7596,
+          "netExpectancy": 0.5196,
+          "tStat": 2.96,
+          "maxDrawdownR": -178.37,
+          "maxLosingStreak": 10,
+          "blocks": [
+            0.226,
+            0.394,
+            0.76
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 11,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 109.43,
+          "maxLossUsd": 41.97,
+          "stopped": 0,
+          "timeExited": 1518,
+          "dsr": 0,
+          "sharpeAnnual": 0.739,
+          "expectedMaxSharpe": 1.037,
+          "pass": false,
+          "failReasons": [
+            "DSR 0 (needs >= 0.95)"
+          ]
+        },
+        "0.30": {
+          "n": 1518,
+          "tradesPerYear": 94.9,
+          "winrate": 53.2,
+          "grossExpectancy": 0.7596,
+          "netExpectancy": 0.4596,
+          "tStat": 2.61,
+          "maxDrawdownR": -181.25,
+          "maxLosingStreak": 10,
+          "blocks": [
+            0.166,
+            0.334,
+            0.7
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 8,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 109.43,
+          "maxLossUsd": 41.97,
+          "stopped": 0,
+          "timeExited": 1518,
+          "dsr": 0,
+          "sharpeAnnual": 0.654,
+          "expectedMaxSharpe": 0.929,
+          "pass": false,
+          "failReasons": [
+            "DSR 0 (needs >= 0.95)"
+          ]
+        },
+        "0.45": {
+          "n": 1518,
+          "tradesPerYear": 94.9,
+          "winrate": 51.2,
+          "grossExpectancy": 0.7596,
+          "netExpectancy": 0.3096,
+          "tStat": 1.76,
+          "maxDrawdownR": -188.45,
+          "maxLosingStreak": 10,
+          "blocks": [
+            0.016,
+            0.184,
+            0.55
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 6,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 109.43,
+          "maxLossUsd": 41.97,
+          "stopped": 0,
+          "timeExited": 1518,
+          "dsr": 0,
+          "sharpeAnnual": 0.44,
+          "expectedMaxSharpe": 0.779,
+          "pass": false,
+          "failReasons": [
+            "t 1.76 (needs >= 2)",
+            "DSR 0 (needs >= 0.95)"
+          ]
+        }
+      },
+      "risk": {
+        "hasFixedStop": false,
+        "noStop": true,
+        "avgStopUsdAt001Lot": null,
+        "worstCaseUsdAt001Lot": 109.43,
+        "worstExitLossUsd": 41.97,
+        "note": "No stop loss. Risk is uncapped until the time exit; USD figures are the worst adverse move seen in the sample at 0.01 lot (1 oz)."
+      }
+    },
+    {
+      "id": "dip15-1.5",
+      "extra": {
+        "multiple": 1.5,
+        "eligibleDays": 2269,
+        "signals": 1252,
+        "atrDefinition": "15m ATR14 through the last completed 15m bar before 22:00 UTC"
+      },
+      "n": 1252,
+      "perCost": {
+        "0.20": {
+          "n": 1252,
+          "tradesPerYear": 78.3,
+          "winrate": 54.6,
+          "grossExpectancy": 0.8869,
+          "netExpectancy": 0.6869,
+          "tStat": 3.55,
+          "maxDrawdownR": -139.07,
+          "maxLosingStreak": 8,
+          "blocks": [
+            0.539,
+            0.498,
+            0.911
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 13,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 103.61,
+          "maxLossUsd": 39.31,
+          "stopped": 0,
+          "timeExited": 1252,
+          "dsr": 0,
+          "sharpeAnnual": 0.887,
+          "expectedMaxSharpe": 1.12,
+          "pass": false,
+          "failReasons": [
+            "DSR 0 (needs >= 0.95)"
+          ]
+        },
+        "0.24": {
+          "n": 1252,
+          "tradesPerYear": 78.3,
+          "winrate": 53.9,
+          "grossExpectancy": 0.8869,
+          "netExpectancy": 0.6469,
+          "tStat": 3.34,
+          "maxDrawdownR": -139.91,
+          "maxLosingStreak": 8,
+          "blocks": [
+            0.499,
+            0.458,
+            0.871
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 13,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 103.61,
+          "maxLossUsd": 39.31,
+          "stopped": 0,
+          "timeExited": 1252,
+          "dsr": 0,
+          "sharpeAnnual": 0.835,
+          "expectedMaxSharpe": 1.037,
+          "pass": false,
+          "failReasons": [
+            "DSR 0 (needs >= 0.95)"
+          ]
+        },
+        "0.30": {
+          "n": 1252,
+          "tradesPerYear": 78.3,
+          "winrate": 53.4,
+          "grossExpectancy": 0.8869,
+          "netExpectancy": 0.5869,
+          "tStat": 3.03,
+          "maxDrawdownR": -141.17,
+          "maxLosingStreak": 8,
+          "blocks": [
+            0.439,
+            0.398,
+            0.811
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 11,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 103.61,
+          "maxLossUsd": 39.31,
+          "stopped": 0,
+          "timeExited": 1252,
+          "dsr": 0,
+          "sharpeAnnual": 0.758,
+          "expectedMaxSharpe": 0.929,
+          "pass": false,
+          "failReasons": [
+            "DSR 0 (needs >= 0.95)"
+          ]
+        },
+        "0.45": {
+          "n": 1252,
+          "tradesPerYear": 78.3,
+          "winrate": 51.7,
+          "grossExpectancy": 0.8869,
+          "netExpectancy": 0.4369,
+          "tStat": 2.26,
+          "maxDrawdownR": -144.32,
+          "maxLosingStreak": 10,
+          "blocks": [
+            0.289,
+            0.248,
+            0.661
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 8,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 103.61,
+          "maxLossUsd": 39.31,
+          "stopped": 0,
+          "timeExited": 1252,
+          "dsr": 0,
+          "sharpeAnnual": 0.564,
+          "expectedMaxSharpe": 0.779,
+          "pass": false,
+          "failReasons": [
+            "DSR 0 (needs >= 0.95)"
+          ]
+        }
+      },
+      "risk": {
+        "hasFixedStop": false,
+        "noStop": true,
+        "avgStopUsdAt001Lot": null,
+        "worstCaseUsdAt001Lot": 103.61,
+        "worstExitLossUsd": 39.31,
+        "note": "No stop loss. Risk is uncapped until the time exit; USD figures are the worst adverse move seen in the sample at 0.01 lot (1 oz)."
+      }
+    }
+  ],
+  "part2RollRegime": {
+    "roll2010to2021": {
+      "n": 1994,
+      "tradesPerYear": 124.7,
+      "winrate": 51,
+      "netExpectancy": 0.1247,
+      "tStat": 1.13,
+      "totalR": 248.72
+    },
+    "roll2010to2021Blocks": [
+      -0.0457,
+      0.0495,
+      0.3708
+    ],
+    "roll2010to2021PositiveBlocks": 2,
+    "menuLookbacks": [
+      20,
+      40,
+      60
+    ],
+    "trainMonths": 36,
+    "oosStart": "2013-01",
+    "oosEnd": "2025-12",
+    "oos2013to2021": {
+      "n": 1540,
+      "tradesPerYear": 96.3,
+      "winrate": 51.1,
+      "netExpectancy": 0.1783,
+      "tStat": 1.53,
+      "totalR": 274.62
+    },
+    "oos2022to2025": {
+      "n": 781,
+      "tradesPerYear": 48.8,
+      "winrate": 55.7,
+      "netExpectancy": 1.2787,
+      "tStat": 3.34,
+      "totalR": 998.66
+    },
+    "lookbackCounts": {
+      "20": 61,
+      "40": 91,
+      "60": 4
+    },
+    "selection": [
+      {
+        "month": "2013-01",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.1057,
+        "trainTrades": 372,
+        "oosTrades": 8
+      },
+      {
+        "month": "2013-02",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.1552,
+        "trainTrades": 380,
+        "oosTrades": 6
+      },
+      {
+        "month": "2013-03",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.212,
+        "trainTrades": 380,
+        "oosTrades": 16
+      },
+      {
+        "month": "2013-04",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.2199,
+        "trainTrades": 384,
+        "oosTrades": 3
+      },
+      {
+        "month": "2013-05",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.182,
+        "trainTrades": 386,
+        "oosTrades": 15
+      },
+      {
+        "month": "2013-06",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.1324,
+        "trainTrades": 400,
+        "oosTrades": 19
+      },
+      {
+        "month": "2013-07",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.1616,
+        "trainTrades": 415,
+        "oosTrades": 23
+      },
+      {
+        "month": "2013-08",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.2346,
+        "trainTrades": 418,
+        "oosTrades": 20
+      },
+      {
+        "month": "2013-09",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.2156,
+        "trainTrades": 416,
+        "oosTrades": 3
+      },
+      {
+        "month": "2013-10",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.2273,
+        "trainTrades": 409,
+        "oosTrades": 2
+      },
+      {
+        "month": "2013-11",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.2422,
+        "trainTrades": 390,
+        "oosTrades": 0
+      },
+      {
+        "month": "2013-12",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.2686,
+        "trainTrades": 384,
+        "oosTrades": 0
+      },
+      {
+        "month": "2014-01",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.2686,
+        "trainTrades": 384,
+        "oosTrades": 2
+      },
+      {
+        "month": "2014-02",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.2456,
+        "trainTrades": 375,
+        "oosTrades": 6
+      },
+      {
+        "month": "2014-03",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.2382,
+        "trainTrades": 374,
+        "oosTrades": 18
+      },
+      {
+        "month": "2014-04",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.2918,
+        "trainTrades": 375,
+        "oosTrades": 19
+      },
+      {
+        "month": "2014-05",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.2847,
+        "trainTrades": 384,
+        "oosTrades": 9
+      },
+      {
+        "month": "2014-06",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.3043,
+        "trainTrades": 390,
+        "oosTrades": 16
+      },
+      {
+        "month": "2014-07",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.3001,
+        "trainTrades": 396,
+        "oosTrades": 0
+      },
+      {
+        "month": "2014-08",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.287,
+        "trainTrades": 375,
+        "oosTrades": 4
+      },
+      {
+        "month": "2014-09",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.1598,
+        "trainTrades": 356,
+        "oosTrades": 22
+      },
+      {
+        "month": "2014-10",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.1799,
+        "trainTrades": 362,
+        "oosTrades": 13
+      },
+      {
+        "month": "2014-11",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.0503,
+        "trainTrades": 353,
+        "oosTrades": 1
+      },
+      {
+        "month": "2014-12",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.0461,
+        "trainTrades": 345,
+        "oosTrades": 2
+      },
+      {
+        "month": "2015-01",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.0813,
+        "trainTrades": 345,
+        "oosTrades": 18
+      },
+      {
+        "month": "2015-02",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.0618,
+        "trainTrades": 355,
+        "oosTrades": 16
+      },
+      {
+        "month": "2015-03",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.0537,
+        "trainTrades": 362,
+        "oosTrades": 23
+      },
+      {
+        "month": "2015-04",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.0708,
+        "trainTrades": 364,
+        "oosTrades": 17
+      },
+      {
+        "month": "2015-05",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.0615,
+        "trainTrades": 370,
+        "oosTrades": 15
+      },
+      {
+        "month": "2015-06",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.0576,
+        "trainTrades": 384,
+        "oosTrades": 17
+      },
+      {
+        "month": "2015-07",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.0432,
+        "trainTrades": 401,
+        "oosTrades": 4
+      },
+      {
+        "month": "2015-08",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.0418,
+        "trainTrades": 391,
+        "oosTrades": 2
+      },
+      {
+        "month": "2015-09",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.0226,
+        "trainTrades": 371,
+        "oosTrades": 22
+      },
+      {
+        "month": "2015-10",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.0627,
+        "trainTrades": 378,
+        "oosTrades": 12
+      },
+      {
+        "month": "2015-11",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.0389,
+        "trainTrades": 386,
+        "oosTrades": 21
+      },
+      {
+        "month": "2015-12",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.0833,
+        "trainTrades": 399,
+        "oosTrades": 21
+      },
+      {
+        "month": "2016-01",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.0928,
+        "trainTrades": 415,
+        "oosTrades": 19
+      },
+      {
+        "month": "2016-02",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.0535,
+        "trainTrades": 426,
+        "oosTrades": 10
+      },
+      {
+        "month": "2016-03",
+        "chosenLookback": 20,
+        "trainExpectancy": -0.0296,
+        "trainTrades": 430,
+        "oosTrades": 6
+      },
+      {
+        "month": "2016-04",
+        "chosenLookback": 20,
+        "trainExpectancy": -0.0347,
+        "trainTrades": 420,
+        "oosTrades": 4
+      },
+      {
+        "month": "2016-05",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.0256,
+        "trainTrades": 421,
+        "oosTrades": 23
+      },
+      {
+        "month": "2016-06",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.0854,
+        "trainTrades": 429,
+        "oosTrades": 16
+      },
+      {
+        "month": "2016-07",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.0621,
+        "trainTrades": 426,
+        "oosTrades": 18
+      },
+      {
+        "month": "2016-08",
+        "chosenLookback": 20,
+        "trainExpectancy": -0.0846,
+        "trainTrades": 421,
+        "oosTrades": 3
+      },
+      {
+        "month": "2016-09",
+        "chosenLookback": 20,
+        "trainExpectancy": -0.0436,
+        "trainTrades": 404,
+        "oosTrades": 21
+      },
+      {
+        "month": "2016-10",
+        "chosenLookback": 20,
+        "trainExpectancy": -0.0369,
+        "trainTrades": 422,
+        "oosTrades": 22
+      },
+      {
+        "month": "2016-11",
+        "chosenLookback": 20,
+        "trainExpectancy": -0.0003,
+        "trainTrades": 442,
+        "oosTrades": 21
+      },
+      {
+        "month": "2016-12",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.0654,
+        "trainTrades": 463,
+        "oosTrades": 17
+      },
+      {
+        "month": "2017-01",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.113,
+        "trainTrades": 480,
+        "oosTrades": 22
+      },
+      {
+        "month": "2017-02",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.1629,
+        "trainTrades": 500,
+        "oosTrades": 14
+      },
+      {
+        "month": "2017-03",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.141,
+        "trainTrades": 508,
+        "oosTrades": 4
+      },
+      {
+        "month": "2017-04",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.0791,
+        "trainTrades": 494,
+        "oosTrades": 16
+      },
+      {
+        "month": "2017-05",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.0836,
+        "trainTrades": 491,
+        "oosTrades": 23
+      },
+      {
+        "month": "2017-06",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.1165,
+        "trainTrades": 505,
+        "oosTrades": 20
+      },
+      {
+        "month": "2017-07",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.165,
+        "trainTrades": 509,
+        "oosTrades": 20
+      },
+      {
+        "month": "2017-08",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.1352,
+        "trainTrades": 529,
+        "oosTrades": 5
+      },
+      {
+        "month": "2017-09",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.1198,
+        "trainTrades": 530,
+        "oosTrades": 3
+      },
+      {
+        "month": "2017-10",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.1063,
+        "trainTrades": 511,
+        "oosTrades": 18
+      },
+      {
+        "month": "2017-11",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.0808,
+        "trainTrades": 516,
+        "oosTrades": 6
+      },
+      {
+        "month": "2017-12",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.101,
+        "trainTrades": 553,
+        "oosTrades": 11
+      },
+      {
+        "month": "2018-01",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.1075,
+        "trainTrades": 563,
+        "oosTrades": 12
+      },
+      {
+        "month": "2018-02",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.1085,
+        "trainTrades": 557,
+        "oosTrades": 10
+      },
+      {
+        "month": "2018-03",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.0829,
+        "trainTrades": 551,
+        "oosTrades": 16
+      },
+      {
+        "month": "2018-04",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.0808,
+        "trainTrades": 544,
+        "oosTrades": 22
+      },
+      {
+        "month": "2018-05",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.0805,
+        "trainTrades": 545,
+        "oosTrades": 23
+      },
+      {
+        "month": "2018-06",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.0891,
+        "trainTrades": 552,
+        "oosTrades": 18
+      },
+      {
+        "month": "2018-07",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.0751,
+        "trainTrades": 549,
+        "oosTrades": 0
+      },
+      {
+        "month": "2018-08",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.0919,
+        "trainTrades": 544,
+        "oosTrades": 4
+      },
+      {
+        "month": "2018-09",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.0712,
+        "trainTrades": 548,
+        "oosTrades": 6
+      },
+      {
+        "month": "2018-10",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.082,
+        "trainTrades": 542,
+        "oosTrades": 12
+      },
+      {
+        "month": "2018-11",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.096,
+        "trainTrades": 533,
+        "oosTrades": 10
+      },
+      {
+        "month": "2018-12",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.0639,
+        "trainTrades": 522,
+        "oosTrades": 18
+      },
+      {
+        "month": "2019-01",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.0765,
+        "trainTrades": 519,
+        "oosTrades": 23
+      },
+      {
+        "month": "2019-02",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.0768,
+        "trainTrades": 523,
+        "oosTrades": 20
+      },
+      {
+        "month": "2019-03",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.1396,
+        "trainTrades": 530,
+        "oosTrades": 21
+      },
+      {
+        "month": "2019-04",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.1573,
+        "trainTrades": 550,
+        "oosTrades": 21
+      },
+      {
+        "month": "2019-05",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.137,
+        "trainTrades": 571,
+        "oosTrades": 12
+      },
+      {
+        "month": "2019-06",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.1226,
+        "trainTrades": 567,
+        "oosTrades": 13
+      },
+      {
+        "month": "2019-07",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.1147,
+        "trainTrades": 558,
+        "oosTrades": 23
+      },
+      {
+        "month": "2019-08",
+        "chosenLookback": 20,
+        "trainExpectancy": 0.119,
+        "trainTrades": 504,
+        "oosTrades": 3
+      },
+      {
+        "month": "2019-09",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.1344,
+        "trainTrades": 555,
+        "oosTrades": 0
+      },
+      {
+        "month": "2019-10",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.1381,
+        "trainTrades": 544,
+        "oosTrades": 0
+      },
+      {
+        "month": "2019-11",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.1228,
+        "trainTrades": 522,
+        "oosTrades": 18
+      },
+      {
+        "month": "2019-12",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.0619,
+        "trainTrades": 519,
+        "oosTrades": 21
+      },
+      {
+        "month": "2020-01",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.0502,
+        "trainTrades": 520,
+        "oosTrades": 22
+      },
+      {
+        "month": "2020-02",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.0299,
+        "trainTrades": 520,
+        "oosTrades": 20
+      },
+      {
+        "month": "2020-03",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.0659,
+        "trainTrades": 521,
+        "oosTrades": 12
+      },
+      {
+        "month": "2020-04",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.0132,
+        "trainTrades": 520,
+        "oosTrades": 0
+      },
+      {
+        "month": "2020-05",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.0265,
+        "trainTrades": 508,
+        "oosTrades": 7
+      },
+      {
+        "month": "2020-06",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.0204,
+        "trainTrades": 492,
+        "oosTrades": 22
+      },
+      {
+        "month": "2020-07",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.0356,
+        "trainTrades": 494,
+        "oosTrades": 22
+      },
+      {
+        "month": "2020-08",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.1817,
+        "trainTrades": 494,
+        "oosTrades": 22
+      },
+      {
+        "month": "2020-09",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.2035,
+        "trainTrades": 500,
+        "oosTrades": 22
+      },
+      {
+        "month": "2020-10",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.2038,
+        "trainTrades": 522,
+        "oosTrades": 21
+      },
+      {
+        "month": "2020-11",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.2465,
+        "trainTrades": 528,
+        "oosTrades": 21
+      },
+      {
+        "month": "2020-12",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.2097,
+        "trainTrades": 536,
+        "oosTrades": 21
+      },
+      {
+        "month": "2021-01",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.2739,
+        "trainTrades": 546,
+        "oosTrades": 21
+      },
+      {
+        "month": "2021-02",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.2526,
+        "trainTrades": 555,
+        "oosTrades": 20
+      },
+      {
+        "month": "2021-03",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.2566,
+        "trainTrades": 565,
+        "oosTrades": 20
+      },
+      {
+        "month": "2021-04",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.2007,
+        "trainTrades": 569,
+        "oosTrades": 19
+      },
+      {
+        "month": "2021-05",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.213,
+        "trainTrades": 566,
+        "oosTrades": 16
+      },
+      {
+        "month": "2021-06",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.205,
+        "trainTrades": 559,
+        "oosTrades": 20
+      },
+      {
+        "month": "2021-07",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.2409,
+        "trainTrades": 561,
+        "oosTrades": 21
+      },
+      {
+        "month": "2021-08",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.2765,
+        "trainTrades": 582,
+        "oosTrades": 23
+      },
+      {
+        "month": "2021-09",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.2595,
+        "trainTrades": 601,
+        "oosTrades": 22
+      },
+      {
+        "month": "2021-10",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.3166,
+        "trainTrades": 617,
+        "oosTrades": 21
+      },
+      {
+        "month": "2021-11",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.3272,
+        "trainTrades": 626,
+        "oosTrades": 21
+      },
+      {
+        "month": "2021-12",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.3415,
+        "trainTrades": 637,
+        "oosTrades": 21
+      },
+      {
+        "month": "2022-01",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.3691,
+        "trainTrades": 640,
+        "oosTrades": 22
+      },
+      {
+        "month": "2022-02",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.3658,
+        "trainTrades": 639,
+        "oosTrades": 20
+      },
+      {
+        "month": "2022-03",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.3483,
+        "trainTrades": 639,
+        "oosTrades": 7
+      },
+      {
+        "month": "2022-04",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.3237,
+        "trainTrades": 625,
+        "oosTrades": 0
+      },
+      {
+        "month": "2022-05",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.3486,
+        "trainTrades": 604,
+        "oosTrades": 3
+      },
+      {
+        "month": "2022-06",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.3506,
+        "trainTrades": 595,
+        "oosTrades": 20
+      },
+      {
+        "month": "2022-07",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.2394,
+        "trainTrades": 602,
+        "oosTrades": 21
+      },
+      {
+        "month": "2022-08",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.2888,
+        "trainTrades": 600,
+        "oosTrades": 23
+      },
+      {
+        "month": "2022-09",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.2391,
+        "trainTrades": 612,
+        "oosTrades": 2
+      },
+      {
+        "month": "2022-10",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.2203,
+        "trainTrades": 614,
+        "oosTrades": 0
+      },
+      {
+        "month": "2022-11",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.2203,
+        "trainTrades": 614,
+        "oosTrades": 7
+      },
+      {
+        "month": "2022-12",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.2399,
+        "trainTrades": 603,
+        "oosTrades": 20
+      },
+      {
+        "month": "2023-01",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.2361,
+        "trainTrades": 602,
+        "oosTrades": 22
+      },
+      {
+        "month": "2023-02",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.2853,
+        "trainTrades": 602,
+        "oosTrades": 16
+      },
+      {
+        "month": "2023-03",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.3263,
+        "trainTrades": 598,
+        "oosTrades": 19
+      },
+      {
+        "month": "2023-04",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.3805,
+        "trainTrades": 605,
+        "oosTrades": 10
+      },
+      {
+        "month": "2023-05",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.315,
+        "trainTrades": 615,
+        "oosTrades": 10
+      },
+      {
+        "month": "2023-06",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.2831,
+        "trainTrades": 618,
+        "oosTrades": 18
+      },
+      {
+        "month": "2023-07",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.2275,
+        "trainTrades": 614,
+        "oosTrades": 16
+      },
+      {
+        "month": "2023-08",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.1744,
+        "trainTrades": 608,
+        "oosTrades": 23
+      },
+      {
+        "month": "2023-09",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.2165,
+        "trainTrades": 609,
+        "oosTrades": 20
+      },
+      {
+        "month": "2023-10",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.2376,
+        "trainTrades": 607,
+        "oosTrades": 23
+      },
+      {
+        "month": "2023-11",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.2505,
+        "trainTrades": 609,
+        "oosTrades": 22
+      },
+      {
+        "month": "2023-12",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.3343,
+        "trainTrades": 610,
+        "oosTrades": 19
+      },
+      {
+        "month": "2024-01",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.355,
+        "trainTrades": 608,
+        "oosTrades": 23
+      },
+      {
+        "month": "2024-02",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.4309,
+        "trainTrades": 610,
+        "oosTrades": 21
+      },
+      {
+        "month": "2024-03",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.421,
+        "trainTrades": 611,
+        "oosTrades": 20
+      },
+      {
+        "month": "2024-04",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.4495,
+        "trainTrades": 611,
+        "oosTrades": 22
+      },
+      {
+        "month": "2024-05",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.5137,
+        "trainTrades": 614,
+        "oosTrades": 22
+      },
+      {
+        "month": "2024-06",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.5164,
+        "trainTrades": 620,
+        "oosTrades": 18
+      },
+      {
+        "month": "2024-07",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.4989,
+        "trainTrades": 618,
+        "oosTrades": 22
+      },
+      {
+        "month": "2024-08",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.4483,
+        "trainTrades": 619,
+        "oosTrades": 7
+      },
+      {
+        "month": "2024-09",
+        "chosenLookback": 60,
+        "trainExpectancy": 0.44,
+        "trainTrades": 623,
+        "oosTrades": 7
+      },
+      {
+        "month": "2024-10",
+        "chosenLookback": 60,
+        "trainExpectancy": 0.403,
+        "trainTrades": 608,
+        "oosTrades": 14
+      },
+      {
+        "month": "2024-11",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.4434,
+        "trainTrades": 582,
+        "oosTrades": 20
+      },
+      {
+        "month": "2024-12",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.5014,
+        "trainTrades": 581,
+        "oosTrades": 21
+      },
+      {
+        "month": "2025-01",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.4877,
+        "trainTrades": 581,
+        "oosTrades": 22
+      },
+      {
+        "month": "2025-02",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.5629,
+        "trainTrades": 581,
+        "oosTrades": 20
+      },
+      {
+        "month": "2025-03",
+        "chosenLookback": 40,
+        "trainExpectancy": 0.6765,
+        "trainTrades": 581,
+        "oosTrades": 22
+      },
+      {
+        "month": "2025-04",
+        "chosenLookback": 60,
+        "trainExpectancy": 0.8474,
+        "trainTrades": 606,
+        "oosTrades": 21
+      },
+      {
+        "month": "2025-05",
+        "chosenLookback": 60,
+        "trainExpectancy": 1.1619,
+        "trainTrades": 627,
+        "oosTrades": 21
+      },
+      {
+        "month": "2025-06",
+        "chosenLookback": 20,
+        "trainExpectancy": 1.0687,
+        "trainTrades": 600,
+        "oosTrades": 6
+      },
+      {
+        "month": "2025-07",
+        "chosenLookback": 40,
+        "trainExpectancy": 1.1945,
+        "trainTrades": 627,
+        "oosTrades": 1
+      },
+      {
+        "month": "2025-08",
+        "chosenLookback": 40,
+        "trainExpectancy": 1.2196,
+        "trainTrades": 607,
+        "oosTrades": 2
+      },
+      {
+        "month": "2025-09",
+        "chosenLookback": 40,
+        "trainExpectancy": 1.2893,
+        "trainTrades": 586,
+        "oosTrades": 22
+      },
+      {
+        "month": "2025-10",
+        "chosenLookback": 40,
+        "trainExpectancy": 1.3695,
+        "trainTrades": 606,
+        "oosTrades": 22
+      },
+      {
+        "month": "2025-11",
+        "chosenLookback": 40,
+        "trainExpectancy": 1.508,
+        "trainTrades": 628,
+        "oosTrades": 21
+      },
+      {
+        "month": "2025-12",
+        "chosenLookback": 40,
+        "trainExpectancy": 1.7008,
+        "trainTrades": 642,
+        "oosTrades": 21
+      }
+    ]
+  },
+  "part3Caps": {
+    "accountUsd": 1000,
+    "rows": [
+      {
+        "id": "cap-5pct",
+        "capPct": 5,
+        "capUsd": 50,
+        "triggered": 8,
+        "triggeredPerYear": 0.5,
+        "perCost": {
+          "0.20": {
+            "n": 3790,
+            "tradesPerYear": 237,
+            "winrate": 53.9,
+            "grossExpectancy": 0.6949,
+            "netExpectancy": 0.4949,
+            "tStat": 4.43,
+            "maxDrawdownR": -232.89,
+            "maxLosingStreak": 9,
+            "blocks": [
+              0.153,
+              0.225,
+              1.036
+            ],
+            "positiveBlocks": 3,
+            "positiveYears": 14,
+            "yearsWithTrades": 16,
+            "avgStopUsd": 50,
+            "worstStopUsd": 50,
+            "worstAdverseUsd": 119.27,
+            "maxLossUsd": 50,
+            "stopped": 8,
+            "timeExited": 3782,
+            "dsr": 0.3758,
+            "sharpeAnnual": 1.107,
+            "expectedMaxSharpe": 1.12,
+            "pass": false,
+            "failReasons": [
+              "DSR 0.3758 (needs >= 0.95)"
+            ]
+          },
+          "0.24": {
+            "n": 3790,
+            "tradesPerYear": 237,
+            "winrate": 53.4,
+            "grossExpectancy": 0.6949,
+            "netExpectancy": 0.4549,
+            "tStat": 4.07,
+            "maxDrawdownR": -235.53,
+            "maxLosingStreak": 10,
+            "blocks": [
+              0.113,
+              0.185,
+              0.996
+            ],
+            "positiveBlocks": 3,
+            "positiveYears": 12,
+            "yearsWithTrades": 16,
+            "avgStopUsd": 50,
+            "worstStopUsd": 50,
+            "worstAdverseUsd": 119.27,
+            "maxLossUsd": 50,
+            "stopped": 8,
+            "timeExited": 3782,
+            "dsr": 0.2976,
+            "sharpeAnnual": 1.017,
+            "expectedMaxSharpe": 1.037,
+            "pass": false,
+            "failReasons": [
+              "DSR 0.2976 (needs >= 0.95)"
+            ]
+          },
+          "0.30": {
+            "n": 3790,
+            "tradesPerYear": 237,
+            "winrate": 52.8,
+            "grossExpectancy": 0.6949,
+            "netExpectancy": 0.3949,
+            "tStat": 3.53,
+            "maxDrawdownR": -239.49,
+            "maxLosingStreak": 12,
+            "blocks": [
+              0.053,
+              0.125,
+              0.936
+            ],
+            "positiveBlocks": 3,
+            "positiveYears": 8,
+            "yearsWithTrades": 16,
+            "avgStopUsd": 50,
+            "worstStopUsd": 50,
+            "worstAdverseUsd": 119.27,
+            "maxLossUsd": 50,
+            "stopped": 8,
+            "timeExited": 3782,
+            "dsr": 0.0854,
+            "sharpeAnnual": 0.883,
+            "expectedMaxSharpe": 0.929,
+            "pass": false,
+            "failReasons": [
+              "DSR 0.0854 (needs >= 0.95)"
+            ]
+          },
+          "0.45": {
+            "n": 3790,
+            "tradesPerYear": 237,
+            "winrate": 50.8,
+            "grossExpectancy": 0.6949,
+            "netExpectancy": 0.2449,
+            "tStat": 2.19,
+            "maxDrawdownR": -356.25,
+            "maxLosingStreak": 13,
+            "blocks": [
+              -0.097,
+              -0.025,
+              0.786
+            ],
+            "positiveBlocks": 1,
+            "positiveYears": 7,
+            "yearsWithTrades": 16,
+            "avgStopUsd": 50,
+            "worstStopUsd": 50,
+            "worstAdverseUsd": 119.27,
+            "maxLossUsd": 50,
+            "stopped": 8,
+            "timeExited": 3782,
+            "dsr": 0,
+            "sharpeAnnual": 0.548,
+            "expectedMaxSharpe": 0.779,
+            "pass": false,
+            "failReasons": [
+              "1/3 blocks positive",
+              "DSR 0 (needs >= 0.95)"
+            ]
+          }
+        },
+        "risk": {
+          "hasFixedStop": true,
+          "noStop": false,
+          "avgStopUsdAt001Lot": 50,
+          "worstCaseUsdAt001Lot": 50,
+          "worstExitLossUsd": 50,
+          "note": "Disaster cap/stop. At 0.01 lot (1 oz), the cap distance in USD/oz equals the USD risk if filled at the cap."
+        }
+      },
+      {
+        "id": "cap-8pct",
+        "capPct": 8,
+        "capUsd": 80,
+        "triggered": 2,
+        "triggeredPerYear": 0.13,
+        "perCost": {
+          "0.20": {
+            "n": 3790,
+            "tradesPerYear": 237,
+            "winrate": 53.9,
+            "grossExpectancy": 0.7072,
+            "netExpectancy": 0.5072,
+            "tStat": 4.52,
+            "maxDrawdownR": -220.64,
+            "maxLosingStreak": 9,
+            "blocks": [
+              0.162,
+              0.225,
+              1.064
+            ],
+            "positiveBlocks": 3,
+            "positiveYears": 14,
+            "yearsWithTrades": 16,
+            "avgStopUsd": 80,
+            "worstStopUsd": 80,
+            "worstAdverseUsd": 119.27,
+            "maxLossUsd": 80,
+            "stopped": 2,
+            "timeExited": 3788,
+            "dsr": 0.5862,
+            "sharpeAnnual": 1.13,
+            "expectedMaxSharpe": 1.12,
+            "pass": false,
+            "failReasons": [
+              "DSR 0.5862 (needs >= 0.95)"
+            ]
+          },
+          "0.24": {
+            "n": 3790,
+            "tradesPerYear": 237,
+            "winrate": 53.5,
+            "grossExpectancy": 0.7072,
+            "netExpectancy": 0.4672,
+            "tStat": 4.16,
+            "maxDrawdownR": -223.27,
+            "maxLosingStreak": 10,
+            "blocks": [
+              0.122,
+              0.185,
+              1.024
+            ],
+            "positiveBlocks": 3,
+            "positiveYears": 13,
+            "yearsWithTrades": 16,
+            "avgStopUsd": 80,
+            "worstStopUsd": 80,
+            "worstAdverseUsd": 119.27,
+            "maxLossUsd": 80,
+            "stopped": 2,
+            "timeExited": 3788,
+            "dsr": 0.532,
+            "sharpeAnnual": 1.041,
+            "expectedMaxSharpe": 1.037,
+            "pass": false,
+            "failReasons": [
+              "DSR 0.532 (needs >= 0.95)"
+            ]
+          },
+          "0.30": {
+            "n": 3790,
+            "tradesPerYear": 237,
+            "winrate": 52.8,
+            "grossExpectancy": 0.7072,
+            "netExpectancy": 0.4072,
+            "tStat": 3.63,
+            "maxDrawdownR": -227.23,
+            "maxLosingStreak": 12,
+            "blocks": [
+              0.062,
+              0.125,
+              0.964
+            ],
+            "positiveBlocks": 3,
+            "positiveYears": 8,
+            "yearsWithTrades": 16,
+            "avgStopUsd": 80,
+            "worstStopUsd": 80,
+            "worstAdverseUsd": 119.27,
+            "maxLossUsd": 80,
+            "stopped": 2,
+            "timeExited": 3788,
+            "dsr": 0.2906,
+            "sharpeAnnual": 0.907,
+            "expectedMaxSharpe": 0.929,
+            "pass": false,
+            "failReasons": [
+              "DSR 0.2906 (needs >= 0.95)"
+            ]
+          },
+          "0.45": {
+            "n": 3790,
+            "tradesPerYear": 237,
+            "winrate": 50.8,
+            "grossExpectancy": 0.7072,
+            "netExpectancy": 0.2572,
+            "tStat": 2.29,
+            "maxDrawdownR": -346.33,
+            "maxLosingStreak": 13,
+            "blocks": [
+              -0.088,
+              -0.025,
+              0.814
+            ],
+            "positiveBlocks": 1,
+            "positiveYears": 7,
+            "yearsWithTrades": 16,
+            "avgStopUsd": 80,
+            "worstStopUsd": 80,
+            "worstAdverseUsd": 119.27,
+            "maxLossUsd": 80,
+            "stopped": 2,
+            "timeExited": 3788,
+            "dsr": 0,
+            "sharpeAnnual": 0.573,
+            "expectedMaxSharpe": 0.779,
+            "pass": false,
+            "failReasons": [
+              "1/3 blocks positive",
+              "DSR 0 (needs >= 0.95)"
+            ]
+          }
+        },
+        "risk": {
+          "hasFixedStop": true,
+          "noStop": false,
+          "avgStopUsdAt001Lot": 80,
+          "worstCaseUsdAt001Lot": 80,
+          "worstExitLossUsd": 80,
+          "note": "Disaster cap/stop. At 0.01 lot (1 oz), the cap distance in USD/oz equals the USD risk if filled at the cap."
+        }
+      },
+      {
+        "id": "cap-12pct",
+        "capPct": 12,
+        "capUsd": 120,
+        "triggered": 0,
+        "triggeredPerYear": 0,
+        "perCost": {
+          "0.20": {
+            "n": 3790,
+            "tradesPerYear": 237,
+            "winrate": 53.9,
+            "grossExpectancy": 0.7413,
+            "netExpectancy": 0.5413,
+            "tStat": 5,
+            "maxDrawdownR": -220.64,
+            "maxLosingStreak": 9,
+            "blocks": [
+              0.162,
+              0.225,
+              1.159
+            ],
+            "positiveBlocks": 3,
+            "positiveYears": 14,
+            "yearsWithTrades": 16,
+            "avgStopUsd": 120,
+            "worstStopUsd": 120,
+            "worstAdverseUsd": 119.27,
+            "maxLossUsd": 47.49,
+            "stopped": 0,
+            "timeExited": 3790,
+            "dsr": 0.9995,
+            "sharpeAnnual": 1.249,
+            "expectedMaxSharpe": 1.12,
+            "pass": true,
+            "failReasons": []
+          },
+          "0.24": {
+            "n": 3790,
+            "tradesPerYear": 237,
+            "winrate": 53.5,
+            "grossExpectancy": 0.7413,
+            "netExpectancy": 0.5013,
+            "tStat": 4.63,
+            "maxDrawdownR": -223.27,
+            "maxLosingStreak": 10,
+            "blocks": [
+              0.122,
+              0.185,
+              1.119
+            ],
+            "positiveBlocks": 3,
+            "positiveYears": 13,
+            "yearsWithTrades": 16,
+            "avgStopUsd": 120,
+            "worstStopUsd": 120,
+            "worstAdverseUsd": 119.27,
+            "maxLossUsd": 47.49,
+            "stopped": 0,
+            "timeExited": 3790,
+            "dsr": 0.9994,
+            "sharpeAnnual": 1.157,
+            "expectedMaxSharpe": 1.037,
+            "pass": true,
+            "failReasons": []
+          },
+          "0.30": {
+            "n": 3790,
+            "tradesPerYear": 237,
+            "winrate": 52.8,
+            "grossExpectancy": 0.7413,
+            "netExpectancy": 0.4413,
+            "tStat": 4.07,
+            "maxDrawdownR": -227.23,
+            "maxLosingStreak": 12,
+            "blocks": [
+              0.062,
+              0.125,
+              1.059
+            ],
+            "positiveBlocks": 3,
+            "positiveYears": 8,
+            "yearsWithTrades": 16,
+            "avgStopUsd": 120,
+            "worstStopUsd": 120,
+            "worstAdverseUsd": 119.27,
+            "maxLossUsd": 47.49,
+            "stopped": 0,
+            "timeExited": 3790,
+            "dsr": 0.9969,
+            "sharpeAnnual": 1.019,
+            "expectedMaxSharpe": 0.929,
+            "pass": true,
+            "failReasons": []
+          },
+          "0.45": {
+            "n": 3790,
+            "tradesPerYear": 237,
+            "winrate": 50.8,
+            "grossExpectancy": 0.7413,
+            "netExpectancy": 0.2913,
+            "tStat": 2.69,
+            "maxDrawdownR": -346.33,
+            "maxLosingStreak": 13,
+            "blocks": [
+              -0.088,
+              -0.025,
+              0.909
+            ],
+            "positiveBlocks": 1,
+            "positiveYears": 7,
+            "yearsWithTrades": 16,
+            "avgStopUsd": 120,
+            "worstStopUsd": 120,
+            "worstAdverseUsd": 119.27,
+            "maxLossUsd": 47.49,
+            "stopped": 0,
+            "timeExited": 3790,
+            "dsr": 0,
+            "sharpeAnnual": 0.672,
+            "expectedMaxSharpe": 0.779,
+            "pass": false,
+            "failReasons": [
+              "1/3 blocks positive",
+              "DSR 0 (needs >= 0.95)"
+            ]
+          }
+        },
+        "risk": {
+          "hasFixedStop": true,
+          "noStop": false,
+          "avgStopUsdAt001Lot": 120,
+          "worstCaseUsdAt001Lot": 120,
+          "worstExitLossUsd": 47.49,
+          "note": "Disaster cap/stop. At 0.01 lot (1 oz), the cap distance in USD/oz equals the USD risk if filled at the cap."
+        }
+      }
+    ]
+  },
+  "groups": {
+    "baseline": [
+      "base-strong",
+      "base-drift-plain",
+      "base-drift-roll40"
+    ],
+    "dip15": [
+      "dip15-0.5",
+      "dip15-1.0",
+      "dip15-1.5"
+    ],
+    "walkforward": [
+      "wf-roll-menu"
+    ],
+    "cap": [
+      "cap-5pct",
+      "cap-8pct",
+      "cap-12pct"
+    ]
+  },
+  "rows": [
+    {
+      "id": "base-strong",
+      "family": "baseline",
+      "label": "Existing strong-day break same-day",
+      "rule": "close>SMA200, close>prior 50-day high, body>0.6 ATR14; buy next 22:00 UTC open; stop 0.45 ATR14; target 0.6R; exit 06:00 UTC",
+      "note": "",
+      "extra": {},
+      "isNewTrial": false,
+      "n": 148,
+      "tradesPerYear": 9.3,
+      "risk": {
+        "hasFixedStop": true,
+        "noStop": false,
+        "avgStopUsdAt001Lot": 12.34,
+        "worstCaseUsdAt001Lot": 36.92,
+        "worstExitLossUsd": 31.34,
+        "note": "Disaster cap/stop. At 0.01 lot (1 oz), the cap distance in USD/oz equals the USD risk if filled at the cap."
+      },
+      "perCost": {
+        "0.20": {
+          "n": 148,
+          "tradesPerYear": 9.3,
+          "winrate": 71.6,
+          "grossExpectancy": 0.2814,
+          "netExpectancy": 0.2606,
+          "tStat": 6.84,
+          "maxDrawdownR": -2.65,
+          "maxLosingStreak": 7,
+          "blocks": [
+            0.222,
+            0.293,
+            0.261
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 12,
+          "yearsWithTrades": 15,
+          "avgStopUsd": 12.34,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 6,
+          "timeExited": 52,
+          "dsr": 0.9994,
+          "sharpeAnnual": 1.711,
+          "expectedMaxSharpe": 1.12,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.24": {
+          "n": 148,
+          "tradesPerYear": 9.3,
+          "winrate": 71.6,
+          "grossExpectancy": 0.2814,
+          "netExpectancy": 0.2565,
+          "tStat": 6.73,
+          "maxDrawdownR": -2.68,
+          "maxLosingStreak": 7,
+          "blocks": [
+            0.217,
+            0.287,
+            0.258
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 12,
+          "yearsWithTrades": 15,
+          "avgStopUsd": 12.34,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 6,
+          "timeExited": 52,
+          "dsr": 0.9998,
+          "sharpeAnnual": 1.683,
+          "expectedMaxSharpe": 1.037,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.30": {
+          "n": 148,
+          "tradesPerYear": 9.3,
+          "winrate": 71.6,
+          "grossExpectancy": 0.2814,
+          "netExpectancy": 0.2503,
+          "tStat": 6.57,
+          "maxDrawdownR": -2.71,
+          "maxLosingStreak": 7,
+          "blocks": [
+            0.21,
+            0.278,
+            0.254
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 12,
+          "yearsWithTrades": 15,
+          "avgStopUsd": 12.34,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 6,
+          "timeExited": 52,
+          "dsr": 1,
+          "sharpeAnnual": 1.643,
+          "expectedMaxSharpe": 0.929,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.45": {
+          "n": 148,
+          "tradesPerYear": 9.3,
+          "winrate": 71.6,
+          "grossExpectancy": 0.2814,
+          "netExpectancy": 0.2347,
+          "tStat": 6.16,
+          "maxDrawdownR": -2.81,
+          "maxLosingStreak": 7,
+          "blocks": [
+            0.193,
+            0.255,
+            0.244
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 11,
+          "yearsWithTrades": 15,
+          "avgStopUsd": 12.34,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 6,
+          "timeExited": 52,
+          "dsr": 1,
+          "sharpeAnnual": 1.54,
+          "expectedMaxSharpe": 0.779,
+          "pass": true,
+          "failReasons": []
+        }
+      }
+    },
+    {
+      "id": "base-drift-plain",
+      "family": "baseline",
+      "label": "Existing everyday drift, plain",
+      "rule": "buy every trading day at 22:00 UTC; exit 03:00 UTC same session; no stop",
+      "note": "",
+      "extra": {},
+      "isNewTrial": false,
+      "n": 3790,
+      "tradesPerYear": 237,
+      "risk": {
+        "hasFixedStop": false,
+        "noStop": true,
+        "avgStopUsdAt001Lot": null,
+        "worstCaseUsdAt001Lot": 119.27,
+        "worstExitLossUsd": 47.49,
+        "note": "No stop loss. Risk is uncapped until the time exit; USD figures are the worst adverse move seen in the sample at 0.01 lot (1 oz)."
+      },
+      "perCost": {
+        "0.20": {
+          "n": 3790,
+          "tradesPerYear": 237,
+          "winrate": 53.9,
+          "grossExpectancy": 0.7413,
+          "netExpectancy": 0.5413,
+          "tStat": 5,
+          "maxDrawdownR": -220.64,
+          "maxLosingStreak": 9,
+          "blocks": [
+            0.162,
+            0.225,
+            1.159
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 14,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 119.27,
+          "maxLossUsd": 47.49,
+          "stopped": 0,
+          "timeExited": 3790,
+          "dsr": 0.9995,
+          "sharpeAnnual": 1.249,
+          "expectedMaxSharpe": 1.12,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.24": {
+          "n": 3790,
+          "tradesPerYear": 237,
+          "winrate": 53.5,
+          "grossExpectancy": 0.7413,
+          "netExpectancy": 0.5013,
+          "tStat": 4.63,
+          "maxDrawdownR": -223.27,
+          "maxLosingStreak": 10,
+          "blocks": [
+            0.122,
+            0.185,
+            1.119
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 13,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 119.27,
+          "maxLossUsd": 47.49,
+          "stopped": 0,
+          "timeExited": 3790,
+          "dsr": 0.9994,
+          "sharpeAnnual": 1.157,
+          "expectedMaxSharpe": 1.037,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.30": {
+          "n": 3790,
+          "tradesPerYear": 237,
+          "winrate": 52.8,
+          "grossExpectancy": 0.7413,
+          "netExpectancy": 0.4413,
+          "tStat": 4.07,
+          "maxDrawdownR": -227.23,
+          "maxLosingStreak": 12,
+          "blocks": [
+            0.062,
+            0.125,
+            1.059
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 8,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 119.27,
+          "maxLossUsd": 47.49,
+          "stopped": 0,
+          "timeExited": 3790,
+          "dsr": 0.9969,
+          "sharpeAnnual": 1.019,
+          "expectedMaxSharpe": 0.929,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.45": {
+          "n": 3790,
+          "tradesPerYear": 237,
+          "winrate": 50.8,
+          "grossExpectancy": 0.7413,
+          "netExpectancy": 0.2913,
+          "tStat": 2.69,
+          "maxDrawdownR": -346.33,
+          "maxLosingStreak": 13,
+          "blocks": [
+            -0.088,
+            -0.025,
+            0.909
+          ],
+          "positiveBlocks": 1,
+          "positiveYears": 7,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 119.27,
+          "maxLossUsd": 47.49,
+          "stopped": 0,
+          "timeExited": 3790,
+          "dsr": 0,
+          "sharpeAnnual": 0.672,
+          "expectedMaxSharpe": 0.779,
+          "pass": false,
+          "failReasons": [
+            "1/3 blocks positive",
+            "DSR 0 (needs >= 0.95)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "base-drift-roll40",
+      "family": "baseline",
+      "label": "Existing everyday drift + roll40 filter",
+      "rule": "plain drift but skip a day when the prior 40 days' average 22:00-03:00 move is negative",
+      "note": "",
+      "extra": {},
+      "isNewTrial": false,
+      "n": 2782,
+      "tradesPerYear": 174,
+      "risk": {
+        "hasFixedStop": false,
+        "noStop": true,
+        "avgStopUsdAt001Lot": null,
+        "worstCaseUsdAt001Lot": 119.27,
+        "worstExitLossUsd": 47.49,
+        "note": "No stop loss. Risk is uncapped until the time exit; USD figures are the worst adverse move seen in the sample at 0.01 lot (1 oz)."
+      },
+      "perCost": {
+        "0.20": {
+          "n": 2782,
+          "tradesPerYear": 174,
+          "winrate": 55.4,
+          "grossExpectancy": 0.9484,
+          "netExpectancy": 0.7484,
+          "tStat": 5.53,
+          "maxDrawdownR": -183.23,
+          "maxLosingStreak": 8,
+          "blocks": [
+            0.235,
+            0.391,
+            1.382
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 14,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 119.27,
+          "maxLossUsd": 47.49,
+          "stopped": 0,
+          "timeExited": 2782,
+          "dsr": 1,
+          "sharpeAnnual": 1.384,
+          "expectedMaxSharpe": 1.12,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.24": {
+          "n": 2782,
+          "tradesPerYear": 174,
+          "winrate": 54.9,
+          "grossExpectancy": 0.9484,
+          "netExpectancy": 0.7084,
+          "tStat": 5.24,
+          "maxDrawdownR": -184.55,
+          "maxLosingStreak": 8,
+          "blocks": [
+            0.195,
+            0.351,
+            1.342
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 13,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 119.27,
+          "maxLossUsd": 47.49,
+          "stopped": 0,
+          "timeExited": 2782,
+          "dsr": 1,
+          "sharpeAnnual": 1.31,
+          "expectedMaxSharpe": 1.037,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.30": {
+          "n": 2782,
+          "tradesPerYear": 174,
+          "winrate": 54.3,
+          "grossExpectancy": 0.9484,
+          "netExpectancy": 0.6484,
+          "tStat": 4.79,
+          "maxDrawdownR": -186.53,
+          "maxLosingStreak": 8,
+          "blocks": [
+            0.135,
+            0.291,
+            1.282
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 11,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 119.27,
+          "maxLossUsd": 47.49,
+          "stopped": 0,
+          "timeExited": 2782,
+          "dsr": 1,
+          "sharpeAnnual": 1.199,
+          "expectedMaxSharpe": 0.929,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.45": {
+          "n": 2782,
+          "tradesPerYear": 174,
+          "winrate": 52.3,
+          "grossExpectancy": 0.9484,
+          "netExpectancy": 0.4984,
+          "tStat": 3.68,
+          "maxDrawdownR": -191.48,
+          "maxLosingStreak": 13,
+          "blocks": [
+            -0.015,
+            0.141,
+            1.132
+          ],
+          "positiveBlocks": 2,
+          "positiveYears": 9,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 119.27,
+          "maxLossUsd": 47.49,
+          "stopped": 0,
+          "timeExited": 2782,
+          "dsr": 1,
+          "sharpeAnnual": 0.921,
+          "expectedMaxSharpe": 0.779,
+          "pass": true,
+          "failReasons": []
+        }
+      }
+    },
+    {
+      "id": "dip15-0.5",
+      "family": "dip15",
+      "label": "15m-ATR dip 0.5x below prior close, SMA200 filter",
+      "rule": "only when prior completed daily close > SMA200; inside 22:00-03:00 UTC buy first touch of priorClose - 0.5 x 15m ATR14 (limit band; open if opened below); exit 03:00 UTC; no stop",
+      "note": "",
+      "extra": {
+        "multiple": 0.5,
+        "eligibleDays": 2269,
+        "signals": 1804,
+        "atrDefinition": "15m ATR14 through the last completed 15m bar before 22:00 UTC"
+      },
+      "isNewTrial": true,
+      "n": 1804,
+      "tradesPerYear": 112.8,
+      "risk": {
+        "hasFixedStop": false,
+        "noStop": true,
+        "avgStopUsdAt001Lot": null,
+        "worstCaseUsdAt001Lot": 115.24,
+        "worstExitLossUsd": 44.64,
+        "note": "No stop loss. Risk is uncapped until the time exit; USD figures are the worst adverse move seen in the sample at 0.01 lot (1 oz)."
+      },
+      "perCost": {
+        "0.20": {
+          "n": 1804,
+          "tradesPerYear": 112.8,
+          "winrate": 53.1,
+          "grossExpectancy": 0.7999,
+          "netExpectancy": 0.5999,
+          "tStat": 3.52,
+          "maxDrawdownR": -192.69,
+          "maxLosingStreak": 9,
+          "blocks": [
+            0.215,
+            0.386,
+            0.94
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 9,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 115.24,
+          "maxLossUsd": 44.64,
+          "stopped": 0,
+          "timeExited": 1804,
+          "dsr": 0,
+          "sharpeAnnual": 0.881,
+          "expectedMaxSharpe": 1.12,
+          "pass": false,
+          "failReasons": [
+            "DSR 0 (needs >= 0.95)"
+          ]
+        },
+        "0.24": {
+          "n": 1804,
+          "tradesPerYear": 112.8,
+          "winrate": 52.6,
+          "grossExpectancy": 0.7999,
+          "netExpectancy": 0.5599,
+          "tStat": 3.29,
+          "maxDrawdownR": -193.77,
+          "maxLosingStreak": 9,
+          "blocks": [
+            0.175,
+            0.346,
+            0.9
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 9,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 115.24,
+          "maxLossUsd": 44.64,
+          "stopped": 0,
+          "timeExited": 1804,
+          "dsr": 0,
+          "sharpeAnnual": 0.822,
+          "expectedMaxSharpe": 1.037,
+          "pass": false,
+          "failReasons": [
+            "DSR 0 (needs >= 0.95)"
+          ]
+        },
+        "0.30": {
+          "n": 1804,
+          "tradesPerYear": 112.8,
+          "winrate": 52.1,
+          "grossExpectancy": 0.7999,
+          "netExpectancy": 0.4999,
+          "tStat": 2.94,
+          "maxDrawdownR": -195.39,
+          "maxLosingStreak": 9,
+          "blocks": [
+            0.115,
+            0.286,
+            0.84
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 8,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 115.24,
+          "maxLossUsd": 44.64,
+          "stopped": 0,
+          "timeExited": 1804,
+          "dsr": 0,
+          "sharpeAnnual": 0.734,
+          "expectedMaxSharpe": 0.929,
+          "pass": false,
+          "failReasons": [
+            "DSR 0 (needs >= 0.95)"
+          ]
+        },
+        "0.45": {
+          "n": 1804,
+          "tradesPerYear": 112.8,
+          "winrate": 50,
+          "grossExpectancy": 0.7999,
+          "netExpectancy": 0.3499,
+          "tStat": 2.05,
+          "maxDrawdownR": -200.81,
+          "maxLosingStreak": 9,
+          "blocks": [
+            -0.035,
+            0.136,
+            0.69
+          ],
+          "positiveBlocks": 2,
+          "positiveYears": 7,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 115.24,
+          "maxLossUsd": 44.64,
+          "stopped": 0,
+          "timeExited": 1804,
+          "dsr": 0,
+          "sharpeAnnual": 0.514,
+          "expectedMaxSharpe": 0.779,
+          "pass": false,
+          "failReasons": [
+            "DSR 0 (needs >= 0.95)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "dip15-1.0",
+      "family": "dip15",
+      "label": "15m-ATR dip 1.0x below prior close, SMA200 filter",
+      "rule": "only when prior completed daily close > SMA200; inside 22:00-03:00 UTC buy first touch of priorClose - 1.0 x 15m ATR14 (limit band; open if opened below); exit 03:00 UTC; no stop",
+      "note": "",
+      "extra": {
+        "multiple": 1,
+        "eligibleDays": 2269,
+        "signals": 1518,
+        "atrDefinition": "15m ATR14 through the last completed 15m bar before 22:00 UTC"
+      },
+      "isNewTrial": true,
+      "n": 1518,
+      "tradesPerYear": 94.9,
+      "risk": {
+        "hasFixedStop": false,
+        "noStop": true,
+        "avgStopUsdAt001Lot": null,
+        "worstCaseUsdAt001Lot": 109.43,
+        "worstExitLossUsd": 41.97,
+        "note": "No stop loss. Risk is uncapped until the time exit; USD figures are the worst adverse move seen in the sample at 0.01 lot (1 oz)."
+      },
+      "perCost": {
+        "0.20": {
+          "n": 1518,
+          "tradesPerYear": 94.9,
+          "winrate": 53.9,
+          "grossExpectancy": 0.7596,
+          "netExpectancy": 0.5596,
+          "tStat": 3.18,
+          "maxDrawdownR": -177.1,
+          "maxLosingStreak": 10,
+          "blocks": [
+            0.266,
+            0.434,
+            0.8
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 11,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 109.43,
+          "maxLossUsd": 41.97,
+          "stopped": 0,
+          "timeExited": 1518,
+          "dsr": 0,
+          "sharpeAnnual": 0.796,
+          "expectedMaxSharpe": 1.12,
+          "pass": false,
+          "failReasons": [
+            "DSR 0 (needs >= 0.95)"
+          ]
+        },
+        "0.24": {
+          "n": 1518,
+          "tradesPerYear": 94.9,
+          "winrate": 53.5,
+          "grossExpectancy": 0.7596,
+          "netExpectancy": 0.5196,
+          "tStat": 2.96,
+          "maxDrawdownR": -178.37,
+          "maxLosingStreak": 10,
+          "blocks": [
+            0.226,
+            0.394,
+            0.76
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 11,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 109.43,
+          "maxLossUsd": 41.97,
+          "stopped": 0,
+          "timeExited": 1518,
+          "dsr": 0,
+          "sharpeAnnual": 0.739,
+          "expectedMaxSharpe": 1.037,
+          "pass": false,
+          "failReasons": [
+            "DSR 0 (needs >= 0.95)"
+          ]
+        },
+        "0.30": {
+          "n": 1518,
+          "tradesPerYear": 94.9,
+          "winrate": 53.2,
+          "grossExpectancy": 0.7596,
+          "netExpectancy": 0.4596,
+          "tStat": 2.61,
+          "maxDrawdownR": -181.25,
+          "maxLosingStreak": 10,
+          "blocks": [
+            0.166,
+            0.334,
+            0.7
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 8,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 109.43,
+          "maxLossUsd": 41.97,
+          "stopped": 0,
+          "timeExited": 1518,
+          "dsr": 0,
+          "sharpeAnnual": 0.654,
+          "expectedMaxSharpe": 0.929,
+          "pass": false,
+          "failReasons": [
+            "DSR 0 (needs >= 0.95)"
+          ]
+        },
+        "0.45": {
+          "n": 1518,
+          "tradesPerYear": 94.9,
+          "winrate": 51.2,
+          "grossExpectancy": 0.7596,
+          "netExpectancy": 0.3096,
+          "tStat": 1.76,
+          "maxDrawdownR": -188.45,
+          "maxLosingStreak": 10,
+          "blocks": [
+            0.016,
+            0.184,
+            0.55
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 6,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 109.43,
+          "maxLossUsd": 41.97,
+          "stopped": 0,
+          "timeExited": 1518,
+          "dsr": 0,
+          "sharpeAnnual": 0.44,
+          "expectedMaxSharpe": 0.779,
+          "pass": false,
+          "failReasons": [
+            "t 1.76 (needs >= 2)",
+            "DSR 0 (needs >= 0.95)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "dip15-1.5",
+      "family": "dip15",
+      "label": "15m-ATR dip 1.5x below prior close, SMA200 filter",
+      "rule": "only when prior completed daily close > SMA200; inside 22:00-03:00 UTC buy first touch of priorClose - 1.5 x 15m ATR14 (limit band; open if opened below); exit 03:00 UTC; no stop",
+      "note": "",
+      "extra": {
+        "multiple": 1.5,
+        "eligibleDays": 2269,
+        "signals": 1252,
+        "atrDefinition": "15m ATR14 through the last completed 15m bar before 22:00 UTC"
+      },
+      "isNewTrial": true,
+      "n": 1252,
+      "tradesPerYear": 78.3,
+      "risk": {
+        "hasFixedStop": false,
+        "noStop": true,
+        "avgStopUsdAt001Lot": null,
+        "worstCaseUsdAt001Lot": 103.61,
+        "worstExitLossUsd": 39.31,
+        "note": "No stop loss. Risk is uncapped until the time exit; USD figures are the worst adverse move seen in the sample at 0.01 lot (1 oz)."
+      },
+      "perCost": {
+        "0.20": {
+          "n": 1252,
+          "tradesPerYear": 78.3,
+          "winrate": 54.6,
+          "grossExpectancy": 0.8869,
+          "netExpectancy": 0.6869,
+          "tStat": 3.55,
+          "maxDrawdownR": -139.07,
+          "maxLosingStreak": 8,
+          "blocks": [
+            0.539,
+            0.498,
+            0.911
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 13,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 103.61,
+          "maxLossUsd": 39.31,
+          "stopped": 0,
+          "timeExited": 1252,
+          "dsr": 0,
+          "sharpeAnnual": 0.887,
+          "expectedMaxSharpe": 1.12,
+          "pass": false,
+          "failReasons": [
+            "DSR 0 (needs >= 0.95)"
+          ]
+        },
+        "0.24": {
+          "n": 1252,
+          "tradesPerYear": 78.3,
+          "winrate": 53.9,
+          "grossExpectancy": 0.8869,
+          "netExpectancy": 0.6469,
+          "tStat": 3.34,
+          "maxDrawdownR": -139.91,
+          "maxLosingStreak": 8,
+          "blocks": [
+            0.499,
+            0.458,
+            0.871
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 13,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 103.61,
+          "maxLossUsd": 39.31,
+          "stopped": 0,
+          "timeExited": 1252,
+          "dsr": 0,
+          "sharpeAnnual": 0.835,
+          "expectedMaxSharpe": 1.037,
+          "pass": false,
+          "failReasons": [
+            "DSR 0 (needs >= 0.95)"
+          ]
+        },
+        "0.30": {
+          "n": 1252,
+          "tradesPerYear": 78.3,
+          "winrate": 53.4,
+          "grossExpectancy": 0.8869,
+          "netExpectancy": 0.5869,
+          "tStat": 3.03,
+          "maxDrawdownR": -141.17,
+          "maxLosingStreak": 8,
+          "blocks": [
+            0.439,
+            0.398,
+            0.811
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 11,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 103.61,
+          "maxLossUsd": 39.31,
+          "stopped": 0,
+          "timeExited": 1252,
+          "dsr": 0,
+          "sharpeAnnual": 0.758,
+          "expectedMaxSharpe": 0.929,
+          "pass": false,
+          "failReasons": [
+            "DSR 0 (needs >= 0.95)"
+          ]
+        },
+        "0.45": {
+          "n": 1252,
+          "tradesPerYear": 78.3,
+          "winrate": 51.7,
+          "grossExpectancy": 0.8869,
+          "netExpectancy": 0.4369,
+          "tStat": 2.26,
+          "maxDrawdownR": -144.32,
+          "maxLosingStreak": 10,
+          "blocks": [
+            0.289,
+            0.248,
+            0.661
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 8,
+          "yearsWithTrades": 16,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 103.61,
+          "maxLossUsd": 39.31,
+          "stopped": 0,
+          "timeExited": 1252,
+          "dsr": 0,
+          "sharpeAnnual": 0.564,
+          "expectedMaxSharpe": 0.779,
+          "pass": false,
+          "failReasons": [
+            "DSR 0 (needs >= 0.95)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "wf-roll-menu",
+      "family": "walkforward",
+      "label": "Rolling 3-year walk-forward selector among roll 20/40/60",
+      "rule": "each month from 2013-2025, use only prior 36 months of drift days to pick the best net expectancy at 0.45 among roll lookbacks 20/40/60; apply that lookback filter to next month; no stop; 1R = 1 USD/oz",
+      "note": "",
+      "extra": {
+        "menuLookbacks": [
+          20,
+          40,
+          60
+        ],
+        "trainMonths": 36,
+        "oosStart": "2013-01",
+        "oosEnd": "2025-12",
+        "selectionMonths": 156,
+        "lookbackCounts": {
+          "20": 61,
+          "40": 91,
+          "60": 4
+        }
+      },
+      "isNewTrial": true,
+      "n": 2321,
+      "tradesPerYear": 145.1,
+      "risk": {
+        "hasFixedStop": false,
+        "noStop": true,
+        "avgStopUsdAt001Lot": null,
+        "worstCaseUsdAt001Lot": 119.27,
+        "worstExitLossUsd": 47.49,
+        "note": "No stop loss. Risk is uncapped until the time exit; USD figures are the worst adverse move seen in the sample at 0.01 lot (1 oz)."
+      },
+      "perCost": {
+        "0.20": {
+          "n": 2321,
+          "tradesPerYear": 145.1,
+          "winrate": 55.9,
+          "grossExpectancy": 0.9986,
+          "netExpectancy": 0.7986,
+          "tStat": 5.29,
+          "maxDrawdownR": -249.35,
+          "maxLosingStreak": 9,
+          "blocks": [
+            0.415,
+            0.358,
+            1.264
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 12,
+          "yearsWithTrades": 13,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 119.27,
+          "maxLossUsd": 47.49,
+          "stopped": 0,
+          "timeExited": 2321,
+          "dsr": 1,
+          "sharpeAnnual": 1.324,
+          "expectedMaxSharpe": 1.12,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.24": {
+          "n": 2321,
+          "tradesPerYear": 145.1,
+          "winrate": 55.4,
+          "grossExpectancy": 0.9986,
+          "netExpectancy": 0.7586,
+          "tStat": 5.03,
+          "maxDrawdownR": -250.87,
+          "maxLosingStreak": 9,
+          "blocks": [
+            0.375,
+            0.318,
+            1.224
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 12,
+          "yearsWithTrades": 13,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 119.27,
+          "maxLossUsd": 47.49,
+          "stopped": 0,
+          "timeExited": 2321,
+          "dsr": 1,
+          "sharpeAnnual": 1.258,
+          "expectedMaxSharpe": 1.037,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.30": {
+          "n": 2321,
+          "tradesPerYear": 145.1,
+          "winrate": 54.7,
+          "grossExpectancy": 0.9986,
+          "netExpectancy": 0.6986,
+          "tStat": 4.63,
+          "maxDrawdownR": -253.15,
+          "maxLosingStreak": 9,
+          "blocks": [
+            0.315,
+            0.258,
+            1.164
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 12,
+          "yearsWithTrades": 13,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 119.27,
+          "maxLossUsd": 47.49,
+          "stopped": 0,
+          "timeExited": 2321,
+          "dsr": 1,
+          "sharpeAnnual": 1.158,
+          "expectedMaxSharpe": 0.929,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.45": {
+          "n": 2321,
+          "tradesPerYear": 145.1,
+          "winrate": 52.6,
+          "grossExpectancy": 0.9986,
+          "netExpectancy": 0.5486,
+          "tStat": 3.64,
+          "maxDrawdownR": -258.85,
+          "maxLosingStreak": 13,
+          "blocks": [
+            0.165,
+            0.108,
+            1.014
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 9,
+          "yearsWithTrades": 13,
+          "avgStopUsd": null,
+          "worstStopUsd": null,
+          "worstAdverseUsd": 119.27,
+          "maxLossUsd": 47.49,
+          "stopped": 0,
+          "timeExited": 2321,
+          "dsr": 0.9998,
+          "sharpeAnnual": 0.909,
+          "expectedMaxSharpe": 0.779,
+          "pass": true,
+          "failReasons": []
+        }
+      }
+    },
+    {
+      "id": "cap-5pct",
+      "family": "cap",
+      "label": "Plain drift disaster cap 5% ($50)",
+      "rule": "plain drift; close early only if adverse move from entry reaches $50/oz (5% of $1000); otherwise exit 03:00 UTC; 1R = 1 USD/oz",
+      "note": "",
+      "extra": {
+        "capPct": 5,
+        "capUsd": 50,
+        "accountUsd": 1000,
+        "triggeredPerYear": 0.5
+      },
+      "isNewTrial": true,
+      "n": 3790,
+      "tradesPerYear": 237,
+      "risk": {
+        "hasFixedStop": true,
+        "noStop": false,
+        "avgStopUsdAt001Lot": 50,
+        "worstCaseUsdAt001Lot": 50,
+        "worstExitLossUsd": 50,
+        "note": "Disaster cap/stop. At 0.01 lot (1 oz), the cap distance in USD/oz equals the USD risk if filled at the cap."
+      },
+      "perCost": {
+        "0.20": {
+          "n": 3790,
+          "tradesPerYear": 237,
+          "winrate": 53.9,
+          "grossExpectancy": 0.6949,
+          "netExpectancy": 0.4949,
+          "tStat": 4.43,
+          "maxDrawdownR": -232.89,
+          "maxLosingStreak": 9,
+          "blocks": [
+            0.153,
+            0.225,
+            1.036
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 14,
+          "yearsWithTrades": 16,
+          "avgStopUsd": 50,
+          "worstStopUsd": 50,
+          "worstAdverseUsd": 119.27,
+          "maxLossUsd": 50,
+          "stopped": 8,
+          "timeExited": 3782,
+          "dsr": 0.3758,
+          "sharpeAnnual": 1.107,
+          "expectedMaxSharpe": 1.12,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.3758 (needs >= 0.95)"
+          ]
+        },
+        "0.24": {
+          "n": 3790,
+          "tradesPerYear": 237,
+          "winrate": 53.4,
+          "grossExpectancy": 0.6949,
+          "netExpectancy": 0.4549,
+          "tStat": 4.07,
+          "maxDrawdownR": -235.53,
+          "maxLosingStreak": 10,
+          "blocks": [
+            0.113,
+            0.185,
+            0.996
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 12,
+          "yearsWithTrades": 16,
+          "avgStopUsd": 50,
+          "worstStopUsd": 50,
+          "worstAdverseUsd": 119.27,
+          "maxLossUsd": 50,
+          "stopped": 8,
+          "timeExited": 3782,
+          "dsr": 0.2976,
+          "sharpeAnnual": 1.017,
+          "expectedMaxSharpe": 1.037,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.2976 (needs >= 0.95)"
+          ]
+        },
+        "0.30": {
+          "n": 3790,
+          "tradesPerYear": 237,
+          "winrate": 52.8,
+          "grossExpectancy": 0.6949,
+          "netExpectancy": 0.3949,
+          "tStat": 3.53,
+          "maxDrawdownR": -239.49,
+          "maxLosingStreak": 12,
+          "blocks": [
+            0.053,
+            0.125,
+            0.936
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 8,
+          "yearsWithTrades": 16,
+          "avgStopUsd": 50,
+          "worstStopUsd": 50,
+          "worstAdverseUsd": 119.27,
+          "maxLossUsd": 50,
+          "stopped": 8,
+          "timeExited": 3782,
+          "dsr": 0.0854,
+          "sharpeAnnual": 0.883,
+          "expectedMaxSharpe": 0.929,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.0854 (needs >= 0.95)"
+          ]
+        },
+        "0.45": {
+          "n": 3790,
+          "tradesPerYear": 237,
+          "winrate": 50.8,
+          "grossExpectancy": 0.6949,
+          "netExpectancy": 0.2449,
+          "tStat": 2.19,
+          "maxDrawdownR": -356.25,
+          "maxLosingStreak": 13,
+          "blocks": [
+            -0.097,
+            -0.025,
+            0.786
+          ],
+          "positiveBlocks": 1,
+          "positiveYears": 7,
+          "yearsWithTrades": 16,
+          "avgStopUsd": 50,
+          "worstStopUsd": 50,
+          "worstAdverseUsd": 119.27,
+          "maxLossUsd": 50,
+          "stopped": 8,
+          "timeExited": 3782,
+          "dsr": 0,
+          "sharpeAnnual": 0.548,
+          "expectedMaxSharpe": 0.779,
+          "pass": false,
+          "failReasons": [
+            "1/3 blocks positive",
+            "DSR 0 (needs >= 0.95)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "cap-8pct",
+      "family": "cap",
+      "label": "Plain drift disaster cap 8% ($80)",
+      "rule": "plain drift; close early only if adverse move from entry reaches $80/oz (8% of $1000); otherwise exit 03:00 UTC; 1R = 1 USD/oz",
+      "note": "",
+      "extra": {
+        "capPct": 8,
+        "capUsd": 80,
+        "accountUsd": 1000,
+        "triggeredPerYear": 0.13
+      },
+      "isNewTrial": true,
+      "n": 3790,
+      "tradesPerYear": 237,
+      "risk": {
+        "hasFixedStop": true,
+        "noStop": false,
+        "avgStopUsdAt001Lot": 80,
+        "worstCaseUsdAt001Lot": 80,
+        "worstExitLossUsd": 80,
+        "note": "Disaster cap/stop. At 0.01 lot (1 oz), the cap distance in USD/oz equals the USD risk if filled at the cap."
+      },
+      "perCost": {
+        "0.20": {
+          "n": 3790,
+          "tradesPerYear": 237,
+          "winrate": 53.9,
+          "grossExpectancy": 0.7072,
+          "netExpectancy": 0.5072,
+          "tStat": 4.52,
+          "maxDrawdownR": -220.64,
+          "maxLosingStreak": 9,
+          "blocks": [
+            0.162,
+            0.225,
+            1.064
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 14,
+          "yearsWithTrades": 16,
+          "avgStopUsd": 80,
+          "worstStopUsd": 80,
+          "worstAdverseUsd": 119.27,
+          "maxLossUsd": 80,
+          "stopped": 2,
+          "timeExited": 3788,
+          "dsr": 0.5862,
+          "sharpeAnnual": 1.13,
+          "expectedMaxSharpe": 1.12,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.5862 (needs >= 0.95)"
+          ]
+        },
+        "0.24": {
+          "n": 3790,
+          "tradesPerYear": 237,
+          "winrate": 53.5,
+          "grossExpectancy": 0.7072,
+          "netExpectancy": 0.4672,
+          "tStat": 4.16,
+          "maxDrawdownR": -223.27,
+          "maxLosingStreak": 10,
+          "blocks": [
+            0.122,
+            0.185,
+            1.024
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 13,
+          "yearsWithTrades": 16,
+          "avgStopUsd": 80,
+          "worstStopUsd": 80,
+          "worstAdverseUsd": 119.27,
+          "maxLossUsd": 80,
+          "stopped": 2,
+          "timeExited": 3788,
+          "dsr": 0.532,
+          "sharpeAnnual": 1.041,
+          "expectedMaxSharpe": 1.037,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.532 (needs >= 0.95)"
+          ]
+        },
+        "0.30": {
+          "n": 3790,
+          "tradesPerYear": 237,
+          "winrate": 52.8,
+          "grossExpectancy": 0.7072,
+          "netExpectancy": 0.4072,
+          "tStat": 3.63,
+          "maxDrawdownR": -227.23,
+          "maxLosingStreak": 12,
+          "blocks": [
+            0.062,
+            0.125,
+            0.964
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 8,
+          "yearsWithTrades": 16,
+          "avgStopUsd": 80,
+          "worstStopUsd": 80,
+          "worstAdverseUsd": 119.27,
+          "maxLossUsd": 80,
+          "stopped": 2,
+          "timeExited": 3788,
+          "dsr": 0.2906,
+          "sharpeAnnual": 0.907,
+          "expectedMaxSharpe": 0.929,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.2906 (needs >= 0.95)"
+          ]
+        },
+        "0.45": {
+          "n": 3790,
+          "tradesPerYear": 237,
+          "winrate": 50.8,
+          "grossExpectancy": 0.7072,
+          "netExpectancy": 0.2572,
+          "tStat": 2.29,
+          "maxDrawdownR": -346.33,
+          "maxLosingStreak": 13,
+          "blocks": [
+            -0.088,
+            -0.025,
+            0.814
+          ],
+          "positiveBlocks": 1,
+          "positiveYears": 7,
+          "yearsWithTrades": 16,
+          "avgStopUsd": 80,
+          "worstStopUsd": 80,
+          "worstAdverseUsd": 119.27,
+          "maxLossUsd": 80,
+          "stopped": 2,
+          "timeExited": 3788,
+          "dsr": 0,
+          "sharpeAnnual": 0.573,
+          "expectedMaxSharpe": 0.779,
+          "pass": false,
+          "failReasons": [
+            "1/3 blocks positive",
+            "DSR 0 (needs >= 0.95)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "cap-12pct",
+      "family": "cap",
+      "label": "Plain drift disaster cap 12% ($120)",
+      "rule": "plain drift; close early only if adverse move from entry reaches $120/oz (12% of $1000); otherwise exit 03:00 UTC; 1R = 1 USD/oz",
+      "note": "",
+      "extra": {
+        "capPct": 12,
+        "capUsd": 120,
+        "accountUsd": 1000,
+        "triggeredPerYear": 0
+      },
+      "isNewTrial": true,
+      "n": 3790,
+      "tradesPerYear": 237,
+      "risk": {
+        "hasFixedStop": true,
+        "noStop": false,
+        "avgStopUsdAt001Lot": 120,
+        "worstCaseUsdAt001Lot": 120,
+        "worstExitLossUsd": 47.49,
+        "note": "Disaster cap/stop. At 0.01 lot (1 oz), the cap distance in USD/oz equals the USD risk if filled at the cap."
+      },
+      "perCost": {
+        "0.20": {
+          "n": 3790,
+          "tradesPerYear": 237,
+          "winrate": 53.9,
+          "grossExpectancy": 0.7413,
+          "netExpectancy": 0.5413,
+          "tStat": 5,
+          "maxDrawdownR": -220.64,
+          "maxLosingStreak": 9,
+          "blocks": [
+            0.162,
+            0.225,
+            1.159
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 14,
+          "yearsWithTrades": 16,
+          "avgStopUsd": 120,
+          "worstStopUsd": 120,
+          "worstAdverseUsd": 119.27,
+          "maxLossUsd": 47.49,
+          "stopped": 0,
+          "timeExited": 3790,
+          "dsr": 0.9995,
+          "sharpeAnnual": 1.249,
+          "expectedMaxSharpe": 1.12,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.24": {
+          "n": 3790,
+          "tradesPerYear": 237,
+          "winrate": 53.5,
+          "grossExpectancy": 0.7413,
+          "netExpectancy": 0.5013,
+          "tStat": 4.63,
+          "maxDrawdownR": -223.27,
+          "maxLosingStreak": 10,
+          "blocks": [
+            0.122,
+            0.185,
+            1.119
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 13,
+          "yearsWithTrades": 16,
+          "avgStopUsd": 120,
+          "worstStopUsd": 120,
+          "worstAdverseUsd": 119.27,
+          "maxLossUsd": 47.49,
+          "stopped": 0,
+          "timeExited": 3790,
+          "dsr": 0.9994,
+          "sharpeAnnual": 1.157,
+          "expectedMaxSharpe": 1.037,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.30": {
+          "n": 3790,
+          "tradesPerYear": 237,
+          "winrate": 52.8,
+          "grossExpectancy": 0.7413,
+          "netExpectancy": 0.4413,
+          "tStat": 4.07,
+          "maxDrawdownR": -227.23,
+          "maxLosingStreak": 12,
+          "blocks": [
+            0.062,
+            0.125,
+            1.059
+          ],
+          "positiveBlocks": 3,
+          "positiveYears": 8,
+          "yearsWithTrades": 16,
+          "avgStopUsd": 120,
+          "worstStopUsd": 120,
+          "worstAdverseUsd": 119.27,
+          "maxLossUsd": 47.49,
+          "stopped": 0,
+          "timeExited": 3790,
+          "dsr": 0.9969,
+          "sharpeAnnual": 1.019,
+          "expectedMaxSharpe": 0.929,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.45": {
+          "n": 3790,
+          "tradesPerYear": 237,
+          "winrate": 50.8,
+          "grossExpectancy": 0.7413,
+          "netExpectancy": 0.2913,
+          "tStat": 2.69,
+          "maxDrawdownR": -346.33,
+          "maxLosingStreak": 13,
+          "blocks": [
+            -0.088,
+            -0.025,
+            0.909
+          ],
+          "positiveBlocks": 1,
+          "positiveYears": 7,
+          "yearsWithTrades": 16,
+          "avgStopUsd": 120,
+          "worstStopUsd": 120,
+          "worstAdverseUsd": 119.27,
+          "maxLossUsd": 47.49,
+          "stopped": 0,
+          "timeExited": 3790,
+          "dsr": 0,
+          "sharpeAnnual": 0.672,
+          "expectedMaxSharpe": 0.779,
+          "pass": false,
+          "failReasons": [
+            "1/3 blocks positive",
+            "DSR 0 (needs >= 0.95)"
+          ]
+        }
+      }
+    }
+  ]
+}
