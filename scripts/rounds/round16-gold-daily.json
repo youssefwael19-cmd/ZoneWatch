@@ -1,0 +1,45 @@
+{
+  "round": "Round 16 - 12% disaster cap on walk-forward-selected roll filter",
+  "researchOnly": true,
+  "dataset": {
+    "file": "research/gold-long/xauusd-15m.json",
+    "bars": 376837,
+    "window": "2010-01-03..2025-12-31",
+    "holdoutCut": "2026-12-10T00:00:00Z",
+    "tradingDayStartUtc": "22:00"
+  },
+  "gate": {
+    "minTrades": 100,
+    "minNetExpectancyR": 0.08,
+    "minTStat": 2.0,
+    "minPositiveBlocks": 2,
+    "blocks": 3,
+    "minDSR": 0.95,
+    "costsUsdPerOzRoundTrip": [0.2, 0.24, 0.3, 0.45],
+    "baseCostUsdPerOzRoundTrip": 0.45
+  },
+  "priorTrials": {
+    "round11StrongStream": 993,
+    "round13NewTrials": 69,
+    "round14NewTrials": 13,
+    "round15NewTrials": 7,
+    "totalPrior": 1082
+  },
+  "trialDefinition": "One new trial only. Every prior counted trial Sharpe is used in DSR variance V: 69 Round 13 + 13 Round 14 + 7 Round 15 = 89 prior Sharpes, plus this one new trial = 90 counted trial Sharpes. N = 1082 prior + 1 new = 1083.",
+  "testedAccountUsd": 1000,
+  "disasterCapPct": 12,
+  "disasterCapUsd": 120,
+  "baseRule": {
+    "plainDrift": "Full drift sessions only: buy 22:00 UTC open, exit 03:00 UTC same session, 0.01 lot (1 oz), 1R = 1 USD/oz.",
+    "walkForwardSelector": "At the start of each UTC month from January 2013 to December 2025, use only drift days in the prior 36 calendar months to compute net expectancy at 0.45 cost for roll lookbacks 20, 40 and 60 with the filter 'prior lookback average 22:00-03:00 move >= 0'. Pick the best training lookback; tie-break lower first. Apply that lookback to the drift days in the next month. No trade before January 2013.",
+    "disasterCap": "On each selected drift trade, close early only if the adverse move from entry reaches $120 USD per 1 oz (12% of the $1,000 tested account); otherwise exit at 03:00 UTC. Same simulation treatment as Round 15: if the bar reaches the cap, fill at the cap unless the bar opens below it, then fill at the open."
+  },
+  "newTrials": [
+    {
+      "id": "wf-roll-menu-cap-12pct",
+      "family": "walkforwardCap",
+      "rule": "Round 15 rolling 3-year walk-forward selector among roll lookbacks 20/40/60, plus a 12% ($120) disaster cap per trade at 0.01 lot; exit 03:00 UTC otherwise; no price stop."
+    }
+  ],
+  "totalNewTrials": 1
+}

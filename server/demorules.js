@@ -79,8 +79,9 @@ const GOLD_EVERYDAY_DRIFT_V1 = Object.freeze({
     entry:
       "market buy at 00:00 Cairo (22:00 UTC) every trading day; wait for the first open minute when Exness gold is closed",
     exit:
-      "close at 05:00 Cairo (03:00 UTC) the same day; no overnight hold; if the close fails, the force-close guard retries on the next cycle",
-    stop: "none — tested version had no stop loss",
+      "normal exit: close at 05:00 Cairo (03:00 UTC) the same day; no overnight hold; if the close fails, the force-close guard retries on the next cycle",
+    stop:
+      "no price stop; disaster cap closes the position early only before 03:00 UTC if the loss reaches 12% of the $1,000 tested account ($120 at 0.01 lot)",
     target: "none",
     position: "fixed 0.01 lot (1 oz) on the Exness demo account via TickerAll direct orders",
     costs: "0.22 USD/oz round trip",
@@ -113,7 +114,7 @@ const GOLD_EVERYDAY_DRIFT_V1 = Object.freeze({
     gate: "kept as a demo-only order rule, not promoted to live",
   },
   note:
-    "Separate from the live rules XAUUSD daily-ma-trend-v2, BTCUSD daily-breakout-trail-v1 and NASDAQ nasdaq-daily-momentum-300-v1. Has no stop loss; it opens a separate 0.01-lot gold position and force-closes it at 03:00 UTC. Live rules are unchanged.",
+    "Separate from the live rules XAUUSD daily-ma-trend-v2, BTCUSD daily-breakout-trail-v1 and NASDAQ nasdaq-daily-momentum-300-v1. Has no price stop; a disaster cap closes it early only if the loss reaches $120 (12% of $1,000) before the normal 03:00 UTC force close. Live rules are unchanged.",
 });
 
 function list() {

@@ -14,10 +14,13 @@
  *
  * 2) gold-everyday-drift-v1 (Round 12)
  *    Long XAUUSD every trading day at 22:00 UTC (00:00 Cairo). Exit at
- *    03:00 UTC (05:00 Cairo) the same day. No indicators, no stop loss,
+ *    03:00 UTC (05:00 Cairo) the same day. No indicators, no price stop,
  *    fixed 0.01 lot. Optional filter (off by default): skip a day when the
- *    prior 40 days' average 22:00-03:00 move is negative. A force-close guard
- *    retries a failed exit every cycle while the position is still open.
+ *    prior 40 days' average 22:00-03:00 move is negative. A disaster cap
+ *    closes the position early only if the loss reaches the configured USD
+ *    cap (12% of the $1,000 tested account = $120) before 03:00 UTC. A
+ *    force-close guard retries a failed exit every cycle while the position
+ *    is still open.
  *
  * Both rules can hold separate 0.01-lot long gold positions at the same time.
  * Their state lives in demo-traders.json; real orders live in executor.json
@@ -62,6 +65,10 @@ const DRIFT = {
   timeExitOffsetMs: 5 * HOUR_MS, // 22:00 UTC -> 03:00 UTC
   filterLookbackDays: 40,
   costRoundTrip: 0.22,
+  // 12% of the $1,000 tested account, in USD at the rule's 0.01 lot (1 oz).
+  // Change disasterCapUsd to resize the cap.
+  testedAccountUsd: 1000,
+  disasterCapUsd: 120,
 };
 
 const MAX_EVENTS = 200;
@@ -81,6 +88,7 @@ function freshRuleState() {
     pendingEntry: null,
     events: [],
     closeRequests: {},
+    capRequests: {},
     lastAtr: null,
     lastFilter: null,
   };
@@ -422,7 +430,7 @@ function driftSignal(dayStart, entryPrice) {
     reasons: [
       `Demo-only ${DRIFT.name}: market buy at 00:00 Cairo (22:00 UTC)`,
       `Close at 05:00 Cairo (03:00 UTC) the same day; no overnight hold`,
-      "No indicators, no stop loss; fixed 0.01 lot (1 oz) on the Exness demo account",
+      `No indicators, no price stop; disaster cap closes early at -$${DRIFT.disasterCapUsd}/oz; fixed 0.01 lot (1 oz) on the Exness demo account`,
     ],
     riskReward: null,
     htfTrend: null,
@@ -670,6 +678,114 @@ async function manageTimeExits(ruleState, ruleId, book, priceBySymbol, nowMs) {
   return changed;
 }
 
+/**
+ * Demo drift disaster cap. Closes the open drift position only if its loss
+ * reaches the configured USD cap before the normal 03:00 UTC exit. The time
+ * exit stays unchanged and still owns every exit at/after 03:00 UTC.
+ */
+async function manageDisasterCap(ruleState, ruleId, book, priceBySymbol, nowMs) {
+  if (ruleId !== DRIFT_ID) return false;
+  const capUsd = Number(DRIFT.disasterCapUsd);
+  if (!(capUsd > 0)) return false;
+  const open = openForRule(book, ruleId);
+  if (!open.length) return false;
+  const executor = require("./executor");
+  let changed = false;
+  for (const pos of open) {
+    const exitAtMs =
+      pos.demoRule && Number.isFinite(Date.parse(pos.demoRule.timeExitAt))
+        ? Date.parse(pos.demoRule.timeExitAt)
+        : Number(pos.demoRule && pos.demoRule.entryTradingDayStartT) + DRIFT.timeExitOffsetMs;
+    if (nowMs >= exitAtMs) continue; // normal 03:00 UTC exit already owns this
+    const price = priceBySymbol instanceof Map ? priceBySymbol.get(pos.symbol) : (priceBySymbol || {})[pos.symbol];
+    const entry = Number(pos.entry);
+    const lots = Number(pos.lots);
+    const valuePerUnit = Number(pos.valuePerUnit) > 0 ? Number(pos.valuePerUnit) : 100;
+    if (!(Number(price) > 0) || !(entry > 0) || !(lots > 0)) continue;
+    const lossUsd = (pos.side === "BUY" ? entry - Number(price) : Number(price) - entry) * lots * valuePerUnit;
+    if (!(lossUsd >= capUsd)) continue;
+
+    const req = (ruleState.capRequests || {})[pos.id] || {};
+    if (req.okAt && nowMs - Date.parse(req.okAt) < CLOSE_CONFIRM_WAIT_MS) continue;
+    const priceRounded = round(price, 3);
+    const lossRounded = round(lossUsd, 2);
+    if (!req.firedAt) {
+      const message = `Disaster cap fired for ${ruleId}: loss $${lossRounded.toFixed(2)} USD at price ${priceRounded.toFixed(3)} (cap $${capUsd.toFixed(2)}), closing order ${pos.id}`;
+      console.log(message);
+      ruleState.capRequests = {
+        ...(ruleState.capRequests || {}),
+        [pos.id]: {
+          ...req,
+          firedAt: new Date(nowMs).toISOString(),
+          lossUsd: lossRounded,
+          price: priceRounded,
+          capUsd,
+          lots,
+          ticket: pos.brokerTradeId || pos.brokerOrderId || null,
+        },
+      };
+      pushEvent(ruleState, ruleId, "disaster-cap", message, {
+        orderId: pos.id,
+        lossUsd: lossRounded,
+        price: priceRounded,
+        capUsd,
+        lots,
+        ticket: pos.brokerTradeId || pos.brokerOrderId || null,
+      });
+      changed = true;
+    }
+
+    let res;
+    try {
+      res = await executor.closePosition(pos.id, priceBySymbol);
+    } catch (err) {
+      res = { ok: false, reason: err.message || String(err) };
+    }
+    const attempts = (Number(req.attempts) || 0) + 1;
+    if (res && res.ok) {
+      ruleState.capRequests = {
+        ...(ruleState.capRequests || {}),
+        [pos.id]: {
+          ...((ruleState.capRequests || {})[pos.id] || {}),
+          firedAt: ((ruleState.capRequests || {})[pos.id] || {}).firedAt || new Date(nowMs).toISOString(),
+          lossUsd: lossRounded,
+          price: priceRounded,
+          capUsd,
+          lots,
+          okAt: new Date(nowMs).toISOString(),
+          attempts,
+          ticket: res.ticket || pos.brokerTradeId || pos.brokerOrderId || null,
+        },
+      };
+    } else {
+      const reason = (res && res.reason) || "close refused";
+      ruleState.capRequests = {
+        ...(ruleState.capRequests || {}),
+        [pos.id]: {
+          ...((ruleState.capRequests || {})[pos.id] || {}),
+          firedAt: ((ruleState.capRequests || {})[pos.id] || {}).firedAt || new Date(nowMs).toISOString(),
+          lossUsd: lossRounded,
+          price: priceRounded,
+          capUsd,
+          lots,
+          lastError: reason,
+          lastAttemptAt: new Date(nowMs).toISOString(),
+          attempts,
+        },
+      };
+      pushEvent(ruleState, ruleId, "disaster-cap-failed", `Disaster cap close failed for order ${pos.id}; will retry next cycle: ${reason}`, {
+        orderId: pos.id,
+        lossUsd: lossRounded,
+        price: priceRounded,
+        reason,
+        attempts,
+      });
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 async function cycleStrong(state, { bars, priceBySymbol, nowMs, book }) {
   const rs = state.rules[STRONG_ID];
   if (rs.lastTradingDayT == null) {
@@ -848,6 +964,12 @@ async function cycle({ bars = [], priceBySymbol = null, now = Date.now() } = {})
     changed = true;
   }
   try {
+    changed = (await manageDisasterCap(state.rules[DRIFT_ID], DRIFT_ID, book, priceBySymbol, nowMs)) || changed;
+  } catch (err) {
+    pushEvent(state.rules[DRIFT_ID], DRIFT_ID, "error", `disaster cap error: ${err.message}`);
+    changed = true;
+  }
+  try {
     changed = (await manageTimeExits(state.rules[DRIFT_ID], DRIFT_ID, book, priceBySymbol, nowMs)) || changed;
   } catch (err) {
     pushEvent(state.rules[DRIFT_ID], DRIFT_ID, "error", `exit error: ${err.message}`);
@@ -871,12 +993,12 @@ function riskFor(ruleId, open, events) {
   if (ruleId === DRIFT_ID) {
     return {
       noStop: true,
-      uncapped: true,
+      uncapped: false,
       lots: LOTS,
       ounces: OUNCES,
       usdPerDollarMove: 1,
       note:
-        "No stop loss. At 0.01 lot (1 oz), each $1/oz move is $1. A $33 adverse move is $33, or 3.3% of a $1,000 demo balance; the loss is not capped by a stop and runs until the 03:00 UTC force close.",
+        `No price stop. Normal exit is at 03:00 UTC. A disaster cap closes the position early only if the loss reaches $${DRIFT.disasterCapUsd} at 0.01 lot (${((DRIFT.disasterCapUsd / DRIFT.testedAccountUsd) * 100).toFixed(0)}% of a $${DRIFT.testedAccountUsd} demo balance); at 0.01 lot each $1/oz move is $1.`,
     };
   }
   const placed = [...(open || [])]
