@@ -7015,6 +7015,49 @@ async function loadLab() {
         );
       })
       .join("");
+    const demoRules = Array.isArray(data.demoRules) ? data.demoRules : [];
+    const demoRulesHtml = demoRules.length
+      ? '<div style="margin-top:18px"><strong style="font-size:13px">Demo-only shadow rule (not live)</strong>' +
+        '<div class="hint">Logs signals and paper trades only. It never places an order and never changes the live rules.</div>' +
+        demoRules
+          .map((r) => {
+            const t = r.testRecord || {};
+            const sh = r.shadow || {};
+            const ss = sh.summary || {};
+            const blocks = Array.isArray(t.blocks)
+              ? t.blocks.map((b) => `${b.expectancyR > 0 ? "+" : ""}${b.expectancyR}/${b.tStat}`).join(" · ")
+              : "";
+            const exits = t.exits || {};
+            const meta = [
+              r.timeframe,
+              t.testedOn,
+              `${t.trades} trades`,
+              `${t.tradesPerYear}/year`,
+              `${t.expectancyR > 0 ? "+" : ""}${t.expectancyR}R net`,
+              `${t.winRatePct}% win`,
+              `t=${t.tStat}`,
+              `${t.positiveBlocks}/3 blocks positive${blocks ? ` (${blocks})` : ""}`,
+              `max DD ${t.maxDrawdownR}R`,
+              `total +${t.totalR}R`,
+              `DSR ${t.deflatedSharpe} at ${t.trials} trials (gate ${t.dsrGate})`,
+              `exits ${exits.target} target / ${exits.time} time / ${exits.stop} stop`,
+            ].filter(Boolean).join(" · ");
+            const shadowMeta = sh.startedAt
+              ? `Shadow log started ${String(sh.startedAt).slice(0, 16).replace("T", " ")} UTC · ${ss.signals || 0} signals · ${ss.open || 0} open · ${ss.closed || 0} closed · ${ss.runningR == null ? "—" : ss.runningR}R running`
+              : "Shadow log is waiting for its first watch cycle.";
+            return (
+              `<div style="margin-top:10px;font-size:13px">` +
+              `<strong>${botEsc(String(r.symbol))} · ${botEsc(String(r.id))}</strong> — ` +
+              `<span style="color:#e8b45c;font-weight:600">DEMO SHADOW · NO ORDERS · NOT LIVE</span>` +
+              `<div class="hint">${botEsc(meta)}</div>` +
+              `<div class="hint">${botEsc(shadowMeta)}</div>` +
+              `<div class="hint">Separate from the live rules. ${botEsc(String(r.note || ""))}</div>` +
+              `</div>`
+            );
+          })
+          .join("") +
+        "</div>"
+      : "";
     const researchHtml = research.length
       ? '<div style="margin-top:18px"><strong style="font-size:13px">Research families</strong>' +
         '<div class="hint">Lab-only. These results are never read by live signals.</div>' +
@@ -7115,7 +7158,7 @@ async function loadLab() {
           .join("") +
         "</div>"
       : "";
-    host.innerHTML = legacyHtml + pausedHtml + liveHtml + pendingHtml + researchHtml + researchError + emptyResearch;
+    host.innerHTML = legacyHtml + pausedHtml + liveHtml + pendingHtml + demoRulesHtml + researchHtml + researchError + emptyResearch;
   } catch {
     /* leave whatever is on screen */
   }

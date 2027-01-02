@@ -52,6 +52,8 @@ const FILES = [
   "shadow-v1.json",
   // Forward shadow run for the Round 44/45 4h gold trailing pullback rule.
   "shadow-r45.json",
+  // Demo-only shadow log for gold-strong-day-break-sameday-v1 (Round 11).
+  "shadow-gold-strong-day.json",
   // Manual trades imported from MT5 screenshots; separate from the bot journal.
   "manual-trades.json",
   // The owner's own chart drawings: levels, trendlines and zones per market.
