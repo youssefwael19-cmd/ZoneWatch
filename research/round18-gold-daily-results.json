@@ -1,0 +1,526 @@
+{
+  "generatedAt": "2027-01-02T06:53:55.328Z",
+  "researchOnly": true,
+  "holdoutTouched": false,
+  "holdoutCut": "2026-12-10T00:00:00Z",
+  "preregistration": {
+    "registeredAt": "2027-01-02T06:33:56.029Z",
+    "hash": "68a905d127dd0fbc2dc981f387747e2dbf137932970d31b900a2c959c25f693a",
+    "totalNewTrials": 1,
+    "priorTrials": 1089,
+    "dsrTrials": 1090,
+    "priorSharpes": 96,
+    "newSharpes": 97
+  },
+  "dataset": {
+    "file": "research/gold-long/xauusd-15m.json",
+    "bars": 376837,
+    "firstT": "2010-01-03T23:00:00.000Z",
+    "lastT": "2025-12-31T21:45:00.000Z",
+    "years": 15.992,
+    "driftSessions": {
+      "total": 4134,
+      "full": 3790,
+      "dropped": 344
+    }
+  },
+  "gate": {
+    "minTrades": 100,
+    "minNetExpectancyR": 0.08,
+    "minTStat": 2,
+    "minPositiveBlocks": 2,
+    "blocks": 3,
+    "minDSR": 0.95,
+    "costs": [
+      0.2,
+      0.45
+    ],
+    "baseCost": 0.45,
+    "dsrTrials": 1090
+  },
+  "dsrNote": "N = 1090 (993 Round 11 + 69 Round 13 + 13 Round 14 + 7 Round 15 + 1 Round 16 + 6 Round 17 + 1 Round 18). V uses 97 counted trial Sharpes (96 prior + 1 new). Slices and the drift portfolio are diagnostics, not extra trials.",
+  "trialStatsByCost": {
+    "0.20": {
+      "cost": 0.2,
+      "priorSharpesCount": 96,
+      "round18NewSharpes": 1,
+      "trialsWithTrades": 97,
+      "trialVarSR": 0.1542779298020526,
+      "trialSharpeSd": 0.3927822931371176,
+      "dsrTrials": 1090,
+      "priorTrials": 1089,
+      "round18NewTrials": 1
+    },
+    "0.45": {
+      "cost": 0.45,
+      "priorSharpesCount": 96,
+      "round18NewSharpes": 1,
+      "trialsWithTrades": 97,
+      "trialVarSR": 0.10180098503004938,
+      "trialSharpeSd": 0.3190626663056168,
+      "dsrTrials": 1090,
+      "priorTrials": 1089,
+      "round18NewTrials": 1
+    }
+  },
+  "baselineStrong": {
+    "id": "base-strong",
+    "n": 148,
+    "tradesPerYear": 9.3,
+    "perCost": {
+      "0.20": {
+        "n": 148,
+        "tradesPerYear": 9.3,
+        "winrate": 71.6,
+        "grossExpectancy": 0.2814,
+        "netExpectancy": 0.2606,
+        "tStat": 6.84,
+        "totalR": 38.57,
+        "maxDrawdownR": -2.65,
+        "blocks": [
+          0.222,
+          0.293,
+          0.261
+        ],
+        "positiveBlocks": 3,
+        "avgStopUsd": 12.34,
+        "worstStopUsd": 36.92,
+        "worstAdverseUsd": 56.83,
+        "worstLossUsd": 31.54,
+        "stopped": 6,
+        "targeted": 90,
+        "timeExited": 52,
+        "dsr": 0.99,
+        "sharpeAnnual": 1.711,
+        "pass": true,
+        "failReasons": []
+      },
+      "0.45": {
+        "n": 148,
+        "tradesPerYear": 9.3,
+        "winrate": 71.6,
+        "grossExpectancy": 0.2814,
+        "netExpectancy": 0.2347,
+        "tStat": 6.16,
+        "totalR": 34.74,
+        "maxDrawdownR": -2.81,
+        "blocks": [
+          0.193,
+          0.255,
+          0.244
+        ],
+        "positiveBlocks": 3,
+        "avgStopUsd": 12.34,
+        "worstStopUsd": 36.92,
+        "worstAdverseUsd": 56.83,
+        "worstLossUsd": 31.79,
+        "stopped": 6,
+        "targeted": 90,
+        "timeExited": 52,
+        "dsr": 0.9981,
+        "sharpeAnnual": 1.54,
+        "pass": true,
+        "failReasons": []
+      }
+    },
+    "risk": {
+      "hasFixedStop": true,
+      "noStop": false,
+      "worstCaseUsdAt001Lot": 36.92,
+      "worstExitLossUsd45": 31.79,
+      "note": "Strong-day fixed stop 0.45 x ATR14. At 0.01 lot (1 oz), the stop distance in USD/oz equals the USD risk; worst single loss is the worst actual exit at the stated round-trip cost."
+    }
+  },
+  "part1SingleVariant": {
+    "id": "strong-window2-body-0.2",
+    "label": "Strong-day two-day window + body > 0.2",
+    "rule": "close>SMA200, close>prior 50-day high, body>0.2 ATR14; normal entry next 22:00 UTC open plus second entry following 22:00 UTC open if the day after the signal closes above its prior 50-day high; each entry uses 0.45 ATR14 stop, 0.6R target, 06:00 UTC exit; one trade per entry day",
+    "extra": {
+      "secondEntries": 85,
+      "firstEntries": 118,
+      "extraTradesVsBase": 55
+    },
+    "n": 203,
+    "tradesPerYear": 12.7,
+    "perCost": {
+      "0.20": {
+        "n": 203,
+        "tradesPerYear": 12.7,
+        "winrate": 68,
+        "grossExpectancy": 0.2176,
+        "netExpectancy": 0.1968,
+        "tStat": 5.67,
+        "totalR": 39.95,
+        "maxDrawdownR": -3.17,
+        "blocks": [
+          0.095,
+          0.233,
+          0.225
+        ],
+        "positiveBlocks": 3,
+        "avgStopUsd": 12.21,
+        "worstStopUsd": 36.92,
+        "worstAdverseUsd": 56.83,
+        "worstLossUsd": 31.54,
+        "stopped": 12,
+        "targeted": 108,
+        "timeExited": 83,
+        "dsr": 0.8394,
+        "sharpeAnnual": 1.417,
+        "pass": false,
+        "failReasons": [
+          "DSR 0.8394 (needs >= 0.95)"
+        ]
+      },
+      "0.45": {
+        "n": 203,
+        "tradesPerYear": 12.7,
+        "winrate": 67,
+        "grossExpectancy": 0.2176,
+        "netExpectancy": 0.1709,
+        "tStat": 4.91,
+        "totalR": 34.69,
+        "maxDrawdownR": -3.45,
+        "blocks": [
+          0.066,
+          0.197,
+          0.208
+        ],
+        "positiveBlocks": 3,
+        "avgStopUsd": 12.21,
+        "worstStopUsd": 36.92,
+        "worstAdverseUsd": 56.83,
+        "worstLossUsd": 31.79,
+        "stopped": 12,
+        "targeted": 108,
+        "timeExited": 83,
+        "dsr": 0.9337,
+        "sharpeAnnual": 1.229,
+        "pass": false,
+        "failReasons": [
+          "DSR 0.9337 (needs >= 0.95)"
+        ]
+      }
+    },
+    "risk": {
+      "hasFixedStop": true,
+      "noStop": false,
+      "worstCaseUsdAt001Lot": 36.92,
+      "worstExitLossUsd45": 31.79,
+      "note": "Strong-day fixed stop 0.45 x ATR14. At 0.01 lot (1 oz), the stop distance in USD/oz equals the USD risk; worst single loss is the worst actual exit at the stated round-trip cost."
+    }
+  },
+  "part2Slices": {
+    "2013-2021": {
+      "0.20": {
+        "fromYear": 2013,
+        "toYear": 2021,
+        "years": 9,
+        "cost": 0.2,
+        "n": 78,
+        "tradesPerYear": 8.7,
+        "netExpectancy": 0.228,
+        "tStat": 4.13,
+        "totalR": 17.78,
+        "blocks": [
+          0.104,
+          0.258,
+          0.322
+        ],
+        "positiveBlocks": 3
+      },
+      "0.45": {
+        "fromYear": 2013,
+        "toYear": 2021,
+        "years": 9,
+        "cost": 0.45,
+        "n": 78,
+        "tradesPerYear": 8.7,
+        "netExpectancy": 0.1931,
+        "tStat": 3.5,
+        "totalR": 15.06,
+        "blocks": [
+          0.07,
+          0.214,
+          0.295
+        ],
+        "positiveBlocks": 3
+      }
+    },
+    "2022-2025": {
+      "0.20": {
+        "fromYear": 2022,
+        "toYear": 2025,
+        "years": 4,
+        "cost": 0.2,
+        "n": 89,
+        "tradesPerYear": 22.3,
+        "netExpectancy": 0.2137,
+        "tStat": 4.02,
+        "totalR": 19.02,
+        "blocks": [
+          0.134,
+          0.225,
+          0.285
+        ],
+        "positiveBlocks": 3
+      },
+      "0.45": {
+        "fromYear": 2022,
+        "toYear": 2025,
+        "years": 4,
+        "cost": 0.45,
+        "n": 89,
+        "tradesPerYear": 22.3,
+        "netExpectancy": 0.1964,
+        "tStat": 3.69,
+        "totalR": 17.48,
+        "blocks": [
+          0.111,
+          0.207,
+          0.274
+        ],
+        "positiveBlocks": 3
+      }
+    }
+  },
+  "part3Portfolio": {
+    "cost": 0.45,
+    "driftRule": "plain everyday drift + live 12% $120 disaster cap; drift cap fired 0 times",
+    "currentStrongPlusDrift": {
+      "source": "Round 17 result",
+      "tradesPerYear": 246.3,
+      "totalUsdPerYear": 96.58,
+      "worstSingleDayUsd": -58.913,
+      "maxDrawdownDailyUsd": -300.98,
+      "maxDrawdownTradeUsd": -300.98,
+      "correlationDailyPnl": 0.249,
+      "daysBothOpenPerYear": 8.7
+    },
+    "body02PlusDrift": {
+      "source": "Round 17 result",
+      "tradesPerYear": 249.1,
+      "totalUsdPerYear": 101.28,
+      "worstSingleDayUsd": -58.913,
+      "maxDrawdownDailyUsd": -319.56,
+      "maxDrawdownTradeUsd": -319.56,
+      "correlationDailyPnl": 0.262,
+      "daysBothOpenPerYear": 11.5
+    },
+    "newVariantPlusDrift": {
+      "cost": 0.45,
+      "trades": 3993,
+      "tradesPerYear": 249.7,
+      "totalUsd": 1597.11,
+      "totalUsdPerYear": 99.87,
+      "worstSingleDayUsd": -58.913,
+      "worstSingleDay": "2025-12-28T22:00:00.000Z",
+      "maxDrawdownDailyUsd": -319.56,
+      "maxDrawdownTradeUsd": -319.56,
+      "correlationDailyPnl": 0.266,
+      "daysBothOpen": 193,
+      "daysBothOpenPerYear": 12.1,
+      "tradingDaysWithEitherRule": 3800
+    }
+  },
+  "verdict": {
+    "question": "Does strong-window2-body-0.2 beat the current strong-day rule and pass every hard gate at 0.45 cost (100+ trades, net >= +0.08R, t >= 2.0, at least 2 of 3 blocks positive, DSR >= 0.95)?",
+    "passesAllGates45": false,
+    "passesAllGates20": false,
+    "passesAllGatesDetail45": {
+      "trades100Plus": true,
+      "netExpectancyAtLeast008": true,
+      "tAtLeast2": true,
+      "blocksAtLeast2of3": true,
+      "dsrAtLeast095": false,
+      "failReasons": [
+        "DSR 0.9337 (needs >= 0.95)"
+      ]
+    },
+    "beatsCurrentStrongDay": false,
+    "beatsCriterion": "passes every hard gate at 0.45 and has higher net expectancy and higher t than the 148-trade current strong-day rule",
+    "beatsNetExpectancy": false,
+    "beatsTStat": false,
+    "plain": "FAILS the hard gate at 0.45: DSR 0.9337 (needs >= 0.95). It does not beat current strong-day.",
+    "nextTestIfFails": "Do not tune this combination again. Pre-register a forward-only paper test of the stronger single gate-passing row from Round 17, body > 0.2 alone (194 trades, +0.1863R, t 5.31, DSR 0.9895 at 0.45), while keeping the current strong-day and drift demo rules unchanged."
+  },
+  "summary": {
+    "question": "Does strong-window2-body-0.2 beat the current strong-day rule and pass every hard gate at 0.45 cost (100+ trades, net >= +0.08R, t >= 2.0, at least 2 of 3 blocks positive, DSR >= 0.95)?",
+    "passesAllGates45": false,
+    "passesAllGates20": false,
+    "passesAllGatesDetail45": {
+      "trades100Plus": true,
+      "netExpectancyAtLeast008": true,
+      "tAtLeast2": true,
+      "blocksAtLeast2of3": true,
+      "dsrAtLeast095": false,
+      "failReasons": [
+        "DSR 0.9337 (needs >= 0.95)"
+      ]
+    },
+    "beatsCurrentStrongDay": false,
+    "beatsCriterion": "passes every hard gate at 0.45 and has higher net expectancy and higher t than the 148-trade current strong-day rule",
+    "beatsNetExpectancy": false,
+    "beatsTStat": false,
+    "plain": "FAILS the hard gate at 0.45: DSR 0.9337 (needs >= 0.95). It does not beat current strong-day.",
+    "nextTestIfFails": "Do not tune this combination again. Pre-register a forward-only paper test of the stronger single gate-passing row from Round 17, body > 0.2 alone (194 trades, +0.1863R, t 5.31, DSR 0.9895 at 0.45), while keeping the current strong-day and drift demo rules unchanged."
+  },
+  "trialIds": [
+    "strong-window2-body-0.2"
+  ],
+  "rows": [
+    {
+      "id": "base-strong",
+      "family": "baseline",
+      "label": "Current strong-day (baseline)",
+      "rule": "close>SMA200, close>prior 50-day high, body>0.6 ATR14; buy next 22:00 UTC open; stop 0.45 ATR14; target 0.6R; exit 06:00 UTC",
+      "extra": {},
+      "isNewTrial": false,
+      "n": 148,
+      "tradesPerYear": 9.3,
+      "risk": {
+        "hasFixedStop": true,
+        "noStop": false,
+        "worstCaseUsdAt001Lot": 36.92,
+        "worstExitLossUsd45": 31.79,
+        "note": "Strong-day fixed stop 0.45 x ATR14. At 0.01 lot (1 oz), the stop distance in USD/oz equals the USD risk; worst single loss is the worst actual exit at the stated round-trip cost."
+      },
+      "perCost": {
+        "0.20": {
+          "n": 148,
+          "tradesPerYear": 9.3,
+          "winrate": 71.6,
+          "grossExpectancy": 0.2814,
+          "netExpectancy": 0.2606,
+          "tStat": 6.84,
+          "totalR": 38.57,
+          "maxDrawdownR": -2.65,
+          "blocks": [
+            0.222,
+            0.293,
+            0.261
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.34,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "worstLossUsd": 31.54,
+          "stopped": 6,
+          "targeted": 90,
+          "timeExited": 52,
+          "dsr": 0.99,
+          "sharpeAnnual": 1.711,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.45": {
+          "n": 148,
+          "tradesPerYear": 9.3,
+          "winrate": 71.6,
+          "grossExpectancy": 0.2814,
+          "netExpectancy": 0.2347,
+          "tStat": 6.16,
+          "totalR": 34.74,
+          "maxDrawdownR": -2.81,
+          "blocks": [
+            0.193,
+            0.255,
+            0.244
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.34,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "worstLossUsd": 31.79,
+          "stopped": 6,
+          "targeted": 90,
+          "timeExited": 52,
+          "dsr": 0.9981,
+          "sharpeAnnual": 1.54,
+          "pass": true,
+          "failReasons": []
+        }
+      }
+    },
+    {
+      "id": "strong-window2-body-0.2",
+      "family": "window-and-body",
+      "label": "Strong-day two-day window + body > 0.2",
+      "rule": "close>SMA200, close>prior 50-day high, body>0.2 ATR14; normal entry next 22:00 UTC open plus second entry following 22:00 UTC open if the day after the signal closes above its prior 50-day high; each entry uses 0.45 ATR14 stop, 0.6R target, 06:00 UTC exit; one trade per entry day",
+      "extra": {
+        "secondEntries": 85,
+        "firstEntries": 118
+      },
+      "isNewTrial": true,
+      "n": 203,
+      "tradesPerYear": 12.7,
+      "risk": {
+        "hasFixedStop": true,
+        "noStop": false,
+        "worstCaseUsdAt001Lot": 36.92,
+        "worstExitLossUsd45": 31.79,
+        "note": "Strong-day fixed stop 0.45 x ATR14. At 0.01 lot (1 oz), the stop distance in USD/oz equals the USD risk; worst single loss is the worst actual exit at the stated round-trip cost."
+      },
+      "perCost": {
+        "0.20": {
+          "n": 203,
+          "tradesPerYear": 12.7,
+          "winrate": 68,
+          "grossExpectancy": 0.2176,
+          "netExpectancy": 0.1968,
+          "tStat": 5.67,
+          "totalR": 39.95,
+          "maxDrawdownR": -3.17,
+          "blocks": [
+            0.095,
+            0.233,
+            0.225
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.21,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "worstLossUsd": 31.54,
+          "stopped": 12,
+          "targeted": 108,
+          "timeExited": 83,
+          "dsr": 0.8394,
+          "sharpeAnnual": 1.417,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.8394 (needs >= 0.95)"
+          ]
+        },
+        "0.45": {
+          "n": 203,
+          "tradesPerYear": 12.7,
+          "winrate": 67,
+          "grossExpectancy": 0.2176,
+          "netExpectancy": 0.1709,
+          "tStat": 4.91,
+          "totalR": 34.69,
+          "maxDrawdownR": -3.45,
+          "blocks": [
+            0.066,
+            0.197,
+            0.208
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.21,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "worstLossUsd": 31.79,
+          "stopped": 12,
+          "targeted": 108,
+          "timeExited": 83,
+          "dsr": 0.9337,
+          "sharpeAnnual": 1.229,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.9337 (needs >= 0.95)"
+          ]
+        }
+      }
+    }
+  ]
+}

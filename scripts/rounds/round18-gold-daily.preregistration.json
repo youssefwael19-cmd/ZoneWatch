@@ -1,0 +1,12 @@
+{
+  "round": "round18-gold-daily",
+  "definitionFile": "scripts/rounds/round18-gold-daily.json",
+  "sha256": "68a905d127dd0fbc2dc981f387747e2dbf137932970d31b900a2c959c25f693a",
+  "registeredAt": "2027-01-02T06:33:56.029Z",
+  "registeredBeforeTests": true,
+  "totalNewTrials": 1,
+  "priorTrials": 1089,
+  "newN": 1090,
+  "priorSharpes": 96,
+  "newSharpes": 97
+}

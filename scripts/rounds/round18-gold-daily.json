@@ -1,0 +1,66 @@
+{
+  "round": "Round 18 - strong-day two-day entry window with body > 0.2",
+  "researchOnly": true,
+  "dataset": {
+    "file": "research/gold-long/xauusd-15m.json",
+    "bars": 376837,
+    "window": "2010-01-03..2025-12-31",
+    "holdoutCut": "2026-12-10T00:00:00Z",
+    "tradingDayStartUtc": "22:00",
+    "note": "Old data only. The sealed hold-out is not read or touched."
+  },
+  "gate": {
+    "minTrades": 100,
+    "minNetExpectancyR": 0.08,
+    "minTStat": 2.0,
+    "minPositiveBlocks": 2,
+    "blocks": 3,
+    "minDSR": 0.95,
+    "costsUsdPerOzRoundTrip": [0.2, 0.45],
+    "baseCostUsdPerOzRoundTrip": 0.45,
+    "blocksDefinition": "Three equal chronological thirds of the 2010-2025 sample."
+  },
+  "priorTrials": {
+    "round11StrongStream": 993,
+    "round13NewTrials": 69,
+    "round14NewTrials": 13,
+    "round15NewTrials": 7,
+    "round16NewTrials": 1,
+    "round17NewTrials": 6,
+    "totalPrior": 1089
+  },
+  "trialDefinition": "This round runs exactly one new trial, strong-window2-body-0.2. It is counted in N and in DSR variance, whether it passes or fails. Prior N is 1089 (993 Round 11 + 69 Round 13 + 13 Round 14 + 7 Round 15 + 1 Round 16 + 6 Round 17). Prior counted trial Sharpes are 69 Round 13 + 13 Round 14 + 7 Round 15 + 1 Round 16 + 6 Round 17 = 96; plus 1 new Round 18 Sharpe = 97. N = 1089 + 1 = 1090. The drift portfolio is a derived view of the same trial and is not an extra trial. The 2013-2021 and 2022-2025 slices are diagnostics of the same trial, not new trials.",
+  "baseStrongRule": {
+    "signal": "Completed daily bar: close > SMA200 of daily closes, close > highest high of the prior 50 days, and body (close - open) > 0.6 x daily ATR14.",
+    "entry": "Next trading day 22:00 UTC open.",
+    "stop": "0.45 x daily ATR14 of the signal day.",
+    "target": "0.6R.",
+    "timeExit": "06:00 UTC close of the entry trading day.",
+    "position": "0.01 lot (1 oz). R = stop distance; cost in R = cost USD/oz / stop distance USD/oz."
+  },
+  "singleVariant": {
+    "id": "strong-window2-body-0.2",
+    "family": "window-and-body",
+    "name": "Strong-day two-day entry window with body > 0.2 x ATR14",
+    "signal": "Completed daily bar i: close > SMA200, close > highest high of prior 50 days, and body (close - open) > 0.2 x daily ATR14.",
+    "normalEntry": "Buy day i+1 at 22:00 UTC open. Stop 0.45 x ATR14 of day i. Target 0.6R. Time exit day i+1 at 06:00 UTC.",
+    "secondEntry": "Also allow a second entry at day i+2 22:00 UTC open if day i+1 close is above its prior 50-day high (highest high of days i-49..i). The second entry uses day i+1 daily ATR14 for its 0.45 ATR stop and 0.6R target, and exits day i+2 at 06:00 UTC.",
+    "dedupe": "Only one trade per entry day. If day i+1 is also a fresh strong-day signal under this same variant, the trade on day i+2 is taken only once.",
+    "note": "This is the single combination named as the next test at the end of Round 17. No other variant is tested in this round."
+  },
+  "reportParts": {
+    "part1": "Single variant at 0.45 and 0.20 USD/oz: trades, trades/year, net expectancy R, t, blocks positive, DSR, and worst single loss USD.",
+    "part2": "Single variant on the 2013-2021 slice alone and the 2022-2025 slice alone, using entry date UTC and calendar years 2013-2021 (9 years) and 2022-2025 (4 years).",
+    "part3": "Portfolio of the single variant with the demo drift rule at 0.45: trades/year, total USD/year on the 1,000 USD tested account with 0.01 lot each, worst day, daily max drawdown, daily P&L correlation. Compare with current strong-day + drift (96.58 USD/yr, -300.98 daily drawdown, 0.249 correlation) and body-0.2 + drift (101.28 USD/yr, -319.56, 0.262).",
+    "part4": "Plain verdict: does it beat the current strong-day rule and does it pass every gate, with no hedging."
+  },
+  "verdictQuestion": "Does strong-window2-body-0.2 beat the current strong-day rule and pass every hard gate at 0.45 cost (100+ trades, net >= +0.08R, t >= 2.0, at least 2 of 3 blocks positive, DSR >= 0.95)?",
+  "newTrials": [
+    {
+      "id": "strong-window2-body-0.2",
+      "family": "window-and-body",
+      "rule": "SMA200 and prior 50-day high, body > 0.2 x ATR14; normal entry at next 22:00 UTC open; second entry at the following 22:00 UTC open if the day after the signal closes above its prior 50-day high; both entries use 0.45 x ATR14 stop, 0.6R target, 06:00 UTC exit; dedupe to one trade per entry day."
+    }
+  ],
+  "totalNewTrials": 1
+}
