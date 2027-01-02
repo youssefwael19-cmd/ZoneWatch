@@ -1,0 +1,74 @@
+{
+  "round": "Round 17 - strong-day frequency without losing the edge",
+  "researchOnly": true,
+  "dataset": {
+    "file": "research/gold-long/xauusd-15m.json",
+    "bars": 376837,
+    "window": "2010-01-03..2025-12-31",
+    "holdoutCut": "2026-12-10T00:00:00Z",
+    "tradingDayStartUtc": "22:00"
+  },
+  "gate": {
+    "minTrades": 100,
+    "minNetExpectancyR": 0.08,
+    "minTStat": 2.0,
+    "minPositiveBlocks": 2,
+    "blocks": 3,
+    "minDSR": 0.95,
+    "costsUsdPerOzRoundTrip": [0.2, 0.24, 0.3, 0.45],
+    "baseCostUsdPerOzRoundTrip": 0.45
+  },
+  "priorTrials": {
+    "round11StrongStream": 993,
+    "round13NewTrials": 69,
+    "round14NewTrials": 13,
+    "round15NewTrials": 7,
+    "round16NewTrials": 1,
+    "totalPrior": 1083
+  },
+  "trialDefinition": "Every distinct new strong-day rule variant listed below is one trial, including failures. Prior N is 1083. Prior counted trial Sharpes are 69 Round 13 + 13 Round 14 + 7 Round 15 + 1 Round 16 = 90; plus 6 new Round 17 Sharpes = 96 counted trial Sharpes. N = 1083 + 6 = 1089. Part 4 portfolio combinations with the demo drift rule are derived views of these same strong-day trials and are not counted as extra trials, same as Round 14.",
+  "baseStrongRule": {
+    "signal": "Completed daily bar: close > SMA200 of daily closes, close > highest high of the prior 50 days, and body (close - open) > 0.6 x daily ATR14.",
+    "entry": "Next trading day 22:00 UTC open.",
+    "stop": "0.45 x daily ATR14 of the signal day.",
+    "target": "0.6R.",
+    "timeExit": "06:00 UTC close of the entry trading day.",
+    "position": "0.01 lot (1 oz). R = stop distance; cost in R = cost USD/oz / stop distance USD/oz."
+  },
+  "part1": {
+    "rule": "Keep SMA200 and prior 50-day high; vary only the body threshold.",
+    "rows": [
+      { "id": "strong-body-0.4", "bodyMinAtr": 0.4, "bodyFilter": true },
+      { "id": "strong-body-0.2", "bodyMinAtr": 0.2, "bodyFilter": true },
+      { "id": "strong-body-none", "bodyMinAtr": null, "bodyFilter": false }
+    ],
+    "note": "Body filter dropped means no close-open body condition at all; SMA200 and prior 50-day high still required."
+  },
+  "part2": {
+    "rule": "Two-day entry window on the current strong-day signal.",
+    "definition": "For each signal day i that passes the current strong-day rule (SMA200, prior 50-day high, body > 0.6 ATR14), take the normal entry at day i+1 open. Also allow a second entry at day i+2 open if day i+1 close is above its prior 50-day high (highest high of days i-49..i). The second entry uses day i+1 daily ATR14 for its 0.45 ATR stop and 0.6R target, enters day i+2 22:00 UTC open and exits day i+2 06:00 UTC. If day i+1 is also a fresh strong-day signal, only one trade is taken on day i+2.",
+    "id": "strong-window2"
+  },
+  "part3": {
+    "rule": "Breakout lookback 30 or 40 days instead of 50, with current body > 0.6 ATR14, SMA200, 0.45 ATR stop, 0.6R target, 06:00 exit.",
+    "rows": [
+      { "id": "strong-lb30", "highLookback": 30 },
+      { "id": "strong-lb40", "highLookback": 40 }
+    ]
+  },
+  "part4": {
+    "rule": "For each Round 17 strong-day row with more trades than the 148-trade baseline, combine it with the demo drift rule (plain everyday drift + live 12% $120 disaster cap, 0.01 lot each) at 0.45 USD/oz cost.",
+    "metrics": "trades/yr, total USD/yr, worst single day USD, daily max drawdown USD, trade max drawdown USD, daily P&L correlation across days with either rule, days both open per year.",
+    "note": "Derived portfolio views, not extra trials in N or DSR variance."
+  },
+  "summaryQuestion": "Does a new variant keep t > 4 and DSR > 0.95 while trading at least twice as often as baseline (n >= 2 x baseline trades/yr; baseline n = 148)?",
+  "newTrials": [
+    { "id": "strong-body-0.4", "family": "body", "rule": "Strong-day with body > 0.4 x ATR14; SMA200 and prior 50-day high unchanged." },
+    { "id": "strong-body-0.2", "family": "body", "rule": "Strong-day with body > 0.2 x ATR14; SMA200 and prior 50-day high unchanged." },
+    { "id": "strong-body-none", "family": "body", "rule": "Strong-day with the body filter dropped entirely; SMA200 and prior 50-day high unchanged." },
+    { "id": "strong-window2", "family": "window", "rule": "Current strong-day plus a second next-day entry if the day after the signal closes above its prior 50-day high." },
+    { "id": "strong-lb30", "family": "lookback", "rule": "Strong-day with prior 30-day high instead of 50-day high; body > 0.6 ATR14." },
+    { "id": "strong-lb40", "family": "lookback", "rule": "Strong-day with prior 40-day high instead of 50-day high; body > 0.6 ATR14." }
+  ],
+  "totalNewTrials": 6
+}

@@ -1,0 +1,2028 @@
+{
+  "generatedAt": "2027-01-02T06:27:55.810Z",
+  "researchOnly": true,
+  "holdoutTouched": false,
+  "holdoutCut": "2026-12-10T00:00:00Z",
+  "preregistration": {
+    "registeredAt": "2027-01-02T06:13:47.947Z",
+    "hash": "950ff6adb09fcd77660cb74e3062e2beaba1c5d7bc93d93f14cc05c640bae64d",
+    "totalNewTrials": 6,
+    "priorTrials": 1083,
+    "dsrTrials": 1089
+  },
+  "dataset": {
+    "file": "research/gold-long/xauusd-15m.json",
+    "bars": 376837,
+    "firstT": "2010-01-03T23:00:00.000Z",
+    "lastT": "2025-12-31T21:45:00.000Z",
+    "years": 15.992,
+    "driftSessions": {
+      "total": 4134,
+      "full": 3790,
+      "dropped": 344
+    }
+  },
+  "gate": {
+    "minTrades": 100,
+    "minNetExpectancyR": 0.08,
+    "minTStat": 2,
+    "minPositiveBlocks": 2,
+    "blocks": 3,
+    "minDSR": 0.95,
+    "costs": [
+      0.2,
+      0.24,
+      0.3,
+      0.45
+    ],
+    "baseCost": 0.45,
+    "dsrTrials": 1089
+  },
+  "dsrNote": "N = 1089 (993 Round 11 + 69 Round 13 + 13 Round 14 + 7 Round 15 + 1 Round 16 + 6 Round 17). V uses 96 counted trial Sharpes (90 prior + 6 new).",
+  "trialStatsByCost": {
+    "0.20": {
+      "cost": 0.2,
+      "priorSharpesCount": 90,
+      "round17NewSharpes": 6,
+      "trialsWithTrades": 96,
+      "trialVarSR": 0.15087551739335767,
+      "trialSharpeSd": 0.38842697819970956,
+      "dsrTrials": 1089,
+      "priorTrials": 1083,
+      "round17NewTrials": 6
+    },
+    "0.24": {
+      "cost": 0.24,
+      "priorSharpesCount": 90,
+      "round17NewSharpes": 6,
+      "trialsWithTrades": 96,
+      "trialVarSR": 0.1358515166225059,
+      "trialSharpeSd": 0.3685804072688969,
+      "dsrTrials": 1089,
+      "priorTrials": 1083,
+      "round17NewTrials": 6
+    },
+    "0.30": {
+      "cost": 0.3,
+      "priorSharpesCount": 90,
+      "round17NewSharpes": 6,
+      "trialsWithTrades": 96,
+      "trialVarSR": 0.11791251251974547,
+      "trialSharpeSd": 0.3433839141831566,
+      "dsrTrials": 1089,
+      "priorTrials": 1083,
+      "round17NewTrials": 6
+    },
+    "0.45": {
+      "cost": 0.45,
+      "priorSharpesCount": 90,
+      "round17NewSharpes": 6,
+      "trialsWithTrades": 96,
+      "trialVarSR": 0.09731050770359001,
+      "trialSharpeSd": 0.31194632183051946,
+      "dsrTrials": 1089,
+      "priorTrials": 1083,
+      "round17NewTrials": 6
+    }
+  },
+  "baselineStrong": {
+    "id": "base-strong",
+    "n": 148,
+    "tradesPerYear": 9.3,
+    "perCost": {
+      "0.20": {
+        "n": 148,
+        "tradesPerYear": 9.3,
+        "winrate": 71.6,
+        "grossExpectancy": 0.2814,
+        "netExpectancy": 0.2606,
+        "tStat": 6.84,
+        "maxDrawdownR": -2.65,
+        "blocks": [
+          0.222,
+          0.293,
+          0.261
+        ],
+        "positiveBlocks": 3,
+        "avgStopUsd": 12.34,
+        "worstStopUsd": 36.92,
+        "worstAdverseUsd": 56.83,
+        "maxLossUsd": 31.34,
+        "stopped": 6,
+        "targeted": 90,
+        "timeExited": 52,
+        "dsr": 0.9919,
+        "sharpeAnnual": 1.711,
+        "pass": true,
+        "failReasons": []
+      },
+      "0.24": {
+        "n": 148,
+        "tradesPerYear": 9.3,
+        "winrate": 71.6,
+        "grossExpectancy": 0.2814,
+        "netExpectancy": 0.2565,
+        "tStat": 6.73,
+        "maxDrawdownR": -2.68,
+        "blocks": [
+          0.217,
+          0.287,
+          0.258
+        ],
+        "positiveBlocks": 3,
+        "avgStopUsd": 12.34,
+        "worstStopUsd": 36.92,
+        "worstAdverseUsd": 56.83,
+        "maxLossUsd": 31.34,
+        "stopped": 6,
+        "targeted": 90,
+        "timeExited": 52,
+        "dsr": 0.9958,
+        "sharpeAnnual": 1.683,
+        "pass": true,
+        "failReasons": []
+      },
+      "0.30": {
+        "n": 148,
+        "tradesPerYear": 9.3,
+        "winrate": 71.6,
+        "grossExpectancy": 0.2814,
+        "netExpectancy": 0.2503,
+        "tStat": 6.57,
+        "maxDrawdownR": -2.71,
+        "blocks": [
+          0.21,
+          0.278,
+          0.254
+        ],
+        "positiveBlocks": 3,
+        "avgStopUsd": 12.34,
+        "worstStopUsd": 36.92,
+        "worstAdverseUsd": 56.83,
+        "maxLossUsd": 31.34,
+        "stopped": 6,
+        "targeted": 90,
+        "timeExited": 52,
+        "dsr": 0.9982,
+        "sharpeAnnual": 1.643,
+        "pass": true,
+        "failReasons": []
+      },
+      "0.45": {
+        "n": 148,
+        "tradesPerYear": 9.3,
+        "winrate": 71.6,
+        "grossExpectancy": 0.2814,
+        "netExpectancy": 0.2347,
+        "tStat": 6.16,
+        "maxDrawdownR": -2.81,
+        "blocks": [
+          0.193,
+          0.255,
+          0.244
+        ],
+        "positiveBlocks": 3,
+        "avgStopUsd": 12.34,
+        "worstStopUsd": 36.92,
+        "worstAdverseUsd": 56.83,
+        "maxLossUsd": 31.34,
+        "stopped": 6,
+        "targeted": 90,
+        "timeExited": 52,
+        "dsr": 0.9988,
+        "sharpeAnnual": 1.54,
+        "pass": true,
+        "failReasons": []
+      }
+    },
+    "risk": {
+      "hasFixedStop": true,
+      "noStop": false,
+      "worstCaseUsdAt001Lot": 36.92,
+      "worstExitLossUsd": 31.34,
+      "note": "Strong-day fixed stop 0.45 x ATR14. At 0.01 lot (1 oz), the stop distance in USD/oz equals the USD risk; worst case is the widest stop in the sample."
+    }
+  },
+  "part1Body": [
+    {
+      "id": "strong-body-0.4",
+      "extra": {
+        "extraTradesVsBase": 33,
+        "tDropPerExtraTrade": 0.0367
+      },
+      "n": 181,
+      "perCost": {
+        "0.20": {
+          "n": 181,
+          "tradesPerYear": 11.3,
+          "winrate": 68,
+          "grossExpectancy": 0.2296,
+          "netExpectancy": 0.2089,
+          "tStat": 5.65,
+          "maxDrawdownR": -2.25,
+          "blocks": [
+            0.129,
+            0.226,
+            0.239
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.36,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 11,
+          "targeted": 101,
+          "timeExited": 69,
+          "dsr": 0.841,
+          "sharpeAnnual": 1.414,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.841 (needs >= 0.95)"
+          ]
+        },
+        "0.24": {
+          "n": 181,
+          "tradesPerYear": 11.3,
+          "winrate": 68,
+          "grossExpectancy": 0.2296,
+          "netExpectancy": 0.2048,
+          "tStat": 5.54,
+          "maxDrawdownR": -2.28,
+          "blocks": [
+            0.125,
+            0.22,
+            0.236
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.36,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 11,
+          "targeted": 101,
+          "timeExited": 69,
+          "dsr": 0.8987,
+          "sharpeAnnual": 1.385,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.8987 (needs >= 0.95)"
+          ]
+        },
+        "0.30": {
+          "n": 181,
+          "tradesPerYear": 11.3,
+          "winrate": 67.4,
+          "grossExpectancy": 0.2296,
+          "netExpectancy": 0.1986,
+          "tStat": 5.37,
+          "maxDrawdownR": -2.33,
+          "blocks": [
+            0.118,
+            0.211,
+            0.232
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.36,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 11,
+          "targeted": 101,
+          "timeExited": 69,
+          "dsr": 0.944,
+          "sharpeAnnual": 1.343,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.944 (needs >= 0.95)"
+          ]
+        },
+        "0.45": {
+          "n": 181,
+          "tradesPerYear": 11.3,
+          "winrate": 67.4,
+          "grossExpectancy": 0.2296,
+          "netExpectancy": 0.183,
+          "tStat": 4.95,
+          "maxDrawdownR": -2.47,
+          "blocks": [
+            0.101,
+            0.19,
+            0.221
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.36,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 11,
+          "targeted": 101,
+          "timeExited": 69,
+          "dsr": 0.9485,
+          "sharpeAnnual": 1.237,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.9485 (needs >= 0.95)"
+          ]
+        }
+      },
+      "risk": {
+        "hasFixedStop": true,
+        "noStop": false,
+        "worstCaseUsdAt001Lot": 36.92,
+        "worstExitLossUsd": 31.34,
+        "note": "Strong-day fixed stop 0.45 x ATR14. At 0.01 lot (1 oz), the stop distance in USD/oz equals the USD risk; worst case is the widest stop in the sample."
+      }
+    },
+    {
+      "id": "strong-body-0.2",
+      "extra": {
+        "extraTradesVsBase": 46,
+        "tDropPerExtraTrade": 0.0185
+      },
+      "n": 194,
+      "perCost": {
+        "0.20": {
+          "n": 194,
+          "tradesPerYear": 12.1,
+          "winrate": 69.1,
+          "grossExpectancy": 0.2327,
+          "netExpectancy": 0.2121,
+          "tStat": 6.05,
+          "maxDrawdownR": -2.51,
+          "blocks": [
+            0.119,
+            0.243,
+            0.24
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.31,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 11,
+          "targeted": 106,
+          "timeExited": 77,
+          "dsr": 0.9552,
+          "sharpeAnnual": 1.513,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.24": {
+          "n": 194,
+          "tradesPerYear": 12.1,
+          "winrate": 69.1,
+          "grossExpectancy": 0.2327,
+          "netExpectancy": 0.208,
+          "tStat": 5.93,
+          "maxDrawdownR": -2.56,
+          "blocks": [
+            0.115,
+            0.237,
+            0.237
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.31,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 11,
+          "targeted": 106,
+          "timeExited": 77,
+          "dsr": 0.9755,
+          "sharpeAnnual": 1.483,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.30": {
+          "n": 194,
+          "tradesPerYear": 12.1,
+          "winrate": 68.6,
+          "grossExpectancy": 0.2327,
+          "netExpectancy": 0.2018,
+          "tStat": 5.75,
+          "maxDrawdownR": -2.62,
+          "blocks": [
+            0.108,
+            0.229,
+            0.233
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.31,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 11,
+          "targeted": 106,
+          "timeExited": 77,
+          "dsr": 0.9886,
+          "sharpeAnnual": 1.439,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.45": {
+          "n": 194,
+          "tradesPerYear": 12.1,
+          "winrate": 68,
+          "grossExpectancy": 0.2327,
+          "netExpectancy": 0.1863,
+          "tStat": 5.31,
+          "maxDrawdownR": -2.79,
+          "blocks": [
+            0.09,
+            0.207,
+            0.222
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.31,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 11,
+          "targeted": 106,
+          "timeExited": 77,
+          "dsr": 0.9895,
+          "sharpeAnnual": 1.327,
+          "pass": true,
+          "failReasons": []
+        }
+      },
+      "risk": {
+        "hasFixedStop": true,
+        "noStop": false,
+        "worstCaseUsdAt001Lot": 36.92,
+        "worstExitLossUsd": 31.34,
+        "note": "Strong-day fixed stop 0.45 x ATR14. At 0.01 lot (1 oz), the stop distance in USD/oz equals the USD risk; worst case is the widest stop in the sample."
+      }
+    },
+    {
+      "id": "strong-body-none",
+      "extra": {
+        "extraTradesVsBase": 59,
+        "tDropPerExtraTrade": 0.0222
+      },
+      "n": 207,
+      "perCost": {
+        "0.20": {
+          "n": 207,
+          "tradesPerYear": 12.9,
+          "winrate": 68.1,
+          "grossExpectancy": 0.215,
+          "netExpectancy": 0.1941,
+          "tStat": 5.6,
+          "maxDrawdownR": -3.17,
+          "blocks": [
+            0.095,
+            0.224,
+            0.224
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.16,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 13,
+          "targeted": 110,
+          "timeExited": 84,
+          "dsr": 0.839,
+          "sharpeAnnual": 1.401,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.839 (needs >= 0.95)"
+          ]
+        },
+        "0.24": {
+          "n": 207,
+          "tradesPerYear": 12.9,
+          "winrate": 68.1,
+          "grossExpectancy": 0.215,
+          "netExpectancy": 0.1899,
+          "tStat": 5.48,
+          "maxDrawdownR": -3.21,
+          "blocks": [
+            0.09,
+            0.218,
+            0.221
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.16,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 13,
+          "targeted": 110,
+          "timeExited": 84,
+          "dsr": 0.8991,
+          "sharpeAnnual": 1.371,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.8991 (needs >= 0.95)"
+          ]
+        },
+        "0.30": {
+          "n": 207,
+          "tradesPerYear": 12.9,
+          "winrate": 67.6,
+          "grossExpectancy": 0.215,
+          "netExpectancy": 0.1837,
+          "tStat": 5.3,
+          "maxDrawdownR": -3.28,
+          "blocks": [
+            0.083,
+            0.21,
+            0.217
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.16,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 13,
+          "targeted": 110,
+          "timeExited": 84,
+          "dsr": 0.9448,
+          "sharpeAnnual": 1.325,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.9448 (needs >= 0.95)"
+          ]
+        },
+        "0.45": {
+          "n": 207,
+          "tradesPerYear": 12.9,
+          "winrate": 67.1,
+          "grossExpectancy": 0.215,
+          "netExpectancy": 0.1681,
+          "tStat": 4.85,
+          "maxDrawdownR": -3.45,
+          "blocks": [
+            0.066,
+            0.188,
+            0.206
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.16,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 13,
+          "targeted": 110,
+          "timeExited": 84,
+          "dsr": 0.9429,
+          "sharpeAnnual": 1.212,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.9429 (needs >= 0.95)"
+          ]
+        }
+      },
+      "risk": {
+        "hasFixedStop": true,
+        "noStop": false,
+        "worstCaseUsdAt001Lot": 36.92,
+        "worstExitLossUsd": 31.34,
+        "note": "Strong-day fixed stop 0.45 x ATR14. At 0.01 lot (1 oz), the stop distance in USD/oz equals the USD risk; worst case is the widest stop in the sample."
+      }
+    }
+  ],
+  "part2Window": [
+    {
+      "id": "strong-window2",
+      "extra": {
+        "secondEntries": 72,
+        "firstEntries": 110,
+        "extraTradesVsBase": 34,
+        "tDropPerExtraTrade": 0.0259
+      },
+      "n": 182,
+      "perCost": {
+        "0.20": {
+          "n": 182,
+          "tradesPerYear": 11.4,
+          "winrate": 68.7,
+          "grossExpectancy": 0.238,
+          "netExpectancy": 0.2176,
+          "tStat": 5.99,
+          "maxDrawdownR": -3.41,
+          "blocks": [
+            0.121,
+            0.239,
+            0.252
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.51,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 10,
+          "targeted": 102,
+          "timeExited": 70,
+          "dsr": 0.9391,
+          "sharpeAnnual": 1.498,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.9391 (needs >= 0.95)"
+          ]
+        },
+        "0.24": {
+          "n": 182,
+          "tradesPerYear": 11.4,
+          "winrate": 68.7,
+          "grossExpectancy": 0.238,
+          "netExpectancy": 0.2135,
+          "tStat": 5.88,
+          "maxDrawdownR": -3.45,
+          "blocks": [
+            0.117,
+            0.233,
+            0.25
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.51,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 10,
+          "targeted": 102,
+          "timeExited": 70,
+          "dsr": 0.9656,
+          "sharpeAnnual": 1.469,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.30": {
+          "n": 182,
+          "tradesPerYear": 11.4,
+          "winrate": 68.1,
+          "grossExpectancy": 0.238,
+          "netExpectancy": 0.2074,
+          "tStat": 5.71,
+          "maxDrawdownR": -3.51,
+          "blocks": [
+            0.11,
+            0.224,
+            0.246
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.51,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 10,
+          "targeted": 102,
+          "timeExited": 70,
+          "dsr": 0.9836,
+          "sharpeAnnual": 1.427,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.45": {
+          "n": 182,
+          "tradesPerYear": 11.4,
+          "winrate": 68.1,
+          "grossExpectancy": 0.238,
+          "netExpectancy": 0.1921,
+          "tStat": 5.28,
+          "maxDrawdownR": -3.67,
+          "blocks": [
+            0.093,
+            0.203,
+            0.235
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.51,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 10,
+          "targeted": 102,
+          "timeExited": 70,
+          "dsr": 0.986,
+          "sharpeAnnual": 1.321,
+          "pass": true,
+          "failReasons": []
+        }
+      },
+      "risk": {
+        "hasFixedStop": true,
+        "noStop": false,
+        "worstCaseUsdAt001Lot": 36.92,
+        "worstExitLossUsd": 31.34,
+        "note": "Strong-day fixed stop 0.45 x ATR14. At 0.01 lot (1 oz), the stop distance in USD/oz equals the USD risk; worst case is the widest stop in the sample."
+      }
+    }
+  ],
+  "part3Lookback": [
+    {
+      "id": "strong-lb30",
+      "extra": {
+        "extraTradesVsBase": 23,
+        "tDropPerExtraTrade": 0.0513
+      },
+      "n": 171,
+      "perCost": {
+        "0.20": {
+          "n": 171,
+          "tradesPerYear": 10.7,
+          "winrate": 65.5,
+          "grossExpectancy": 0.2309,
+          "netExpectancy": 0.2093,
+          "tStat": 5.72,
+          "maxDrawdownR": -2.79,
+          "blocks": [
+            0.182,
+            0.247,
+            0.2
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 11.9,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 8,
+          "targeted": 94,
+          "timeExited": 69,
+          "dsr": 0.8664,
+          "sharpeAnnual": 1.431,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.8664 (needs >= 0.95)"
+          ]
+        },
+        "0.24": {
+          "n": 171,
+          "tradesPerYear": 10.7,
+          "winrate": 65.5,
+          "grossExpectancy": 0.2309,
+          "netExpectancy": 0.205,
+          "tStat": 5.6,
+          "maxDrawdownR": -2.82,
+          "blocks": [
+            0.177,
+            0.24,
+            0.197
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 11.9,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 8,
+          "targeted": 94,
+          "timeExited": 69,
+          "dsr": 0.9155,
+          "sharpeAnnual": 1.401,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.9155 (needs >= 0.95)"
+          ]
+        },
+        "0.30": {
+          "n": 171,
+          "tradesPerYear": 10.7,
+          "winrate": 65.5,
+          "grossExpectancy": 0.2309,
+          "netExpectancy": 0.1985,
+          "tStat": 5.43,
+          "maxDrawdownR": -2.86,
+          "blocks": [
+            0.17,
+            0.231,
+            0.192
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 11.9,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 8,
+          "targeted": 94,
+          "timeExited": 69,
+          "dsr": 0.9531,
+          "sharpeAnnual": 1.357,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.45": {
+          "n": 171,
+          "tradesPerYear": 10.7,
+          "winrate": 65.5,
+          "grossExpectancy": 0.2309,
+          "netExpectancy": 0.1823,
+          "tStat": 4.98,
+          "maxDrawdownR": -2.97,
+          "blocks": [
+            0.153,
+            0.207,
+            0.181
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 11.9,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 8,
+          "targeted": 94,
+          "timeExited": 69,
+          "dsr": 0.9541,
+          "sharpeAnnual": 1.246,
+          "pass": true,
+          "failReasons": []
+        }
+      },
+      "risk": {
+        "hasFixedStop": true,
+        "noStop": false,
+        "worstCaseUsdAt001Lot": 36.92,
+        "worstExitLossUsd": 31.34,
+        "note": "Strong-day fixed stop 0.45 x ATR14. At 0.01 lot (1 oz), the stop distance in USD/oz equals the USD risk; worst case is the widest stop in the sample."
+      }
+    },
+    {
+      "id": "strong-lb40",
+      "extra": {
+        "extraTradesVsBase": 6,
+        "tDropPerExtraTrade": 0.085
+      },
+      "n": 154,
+      "perCost": {
+        "0.20": {
+          "n": 154,
+          "tradesPerYear": 9.6,
+          "winrate": 69.5,
+          "grossExpectancy": 0.2623,
+          "netExpectancy": 0.2412,
+          "tStat": 6.35,
+          "maxDrawdownR": -2.79,
+          "blocks": [
+            0.188,
+            0.27,
+            0.251
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.14,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 7,
+          "targeted": 90,
+          "timeExited": 57,
+          "dsr": 0.9705,
+          "sharpeAnnual": 1.589,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.24": {
+          "n": 154,
+          "tradesPerYear": 9.6,
+          "winrate": 69.5,
+          "grossExpectancy": 0.2623,
+          "netExpectancy": 0.237,
+          "tStat": 6.24,
+          "maxDrawdownR": -2.82,
+          "blocks": [
+            0.183,
+            0.264,
+            0.248
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.14,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 7,
+          "targeted": 90,
+          "timeExited": 57,
+          "dsr": 0.9835,
+          "sharpeAnnual": 1.561,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.30": {
+          "n": 154,
+          "tradesPerYear": 9.6,
+          "winrate": 69.5,
+          "grossExpectancy": 0.2623,
+          "netExpectancy": 0.2306,
+          "tStat": 6.07,
+          "maxDrawdownR": -2.86,
+          "blocks": [
+            0.176,
+            0.255,
+            0.244
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.14,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 7,
+          "targeted": 90,
+          "timeExited": 57,
+          "dsr": 0.9922,
+          "sharpeAnnual": 1.519,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.45": {
+          "n": 154,
+          "tradesPerYear": 9.6,
+          "winrate": 69.5,
+          "grossExpectancy": 0.2623,
+          "netExpectancy": 0.2148,
+          "tStat": 5.65,
+          "maxDrawdownR": -2.97,
+          "blocks": [
+            0.159,
+            0.232,
+            0.233
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.14,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 7,
+          "targeted": 90,
+          "timeExited": 57,
+          "dsr": 0.9938,
+          "sharpeAnnual": 1.413,
+          "pass": true,
+          "failReasons": []
+        }
+      },
+      "risk": {
+        "hasFixedStop": true,
+        "noStop": false,
+        "worstCaseUsdAt001Lot": 36.92,
+        "worstExitLossUsd": 31.34,
+        "note": "Strong-day fixed stop 0.45 x ATR14. At 0.01 lot (1 oz), the stop distance in USD/oz equals the USD risk; worst case is the widest stop in the sample."
+      }
+    }
+  ],
+  "part4Portfolio": {
+    "cost": 0.45,
+    "driftRule": "plain everyday drift + live 12% $120 disaster cap; drift cap fired 0 times",
+    "baseStrongPlusDrift": {
+      "cost": 0.45,
+      "trades": 3938,
+      "tradesPerYear": 246.3,
+      "totalUsd": 1544.45,
+      "totalUsdPerYear": 96.58,
+      "worstSingleDayUsd": -58.913,
+      "worstSingleDay": "2025-12-28T22:00:00.000Z",
+      "maxDrawdownDailyUsd": -300.98,
+      "maxDrawdownTradeUsd": -300.98,
+      "correlationDailyPnl": 0.249,
+      "daysBothOpen": 139,
+      "daysBothOpenPerYear": 8.7,
+      "tradingDaysWithEitherRule": 3799
+    },
+    "rowsThatRaiseTrades": [
+      {
+        "id": "strong-body-0.4",
+        "label": "Strong-day, body > 0.4 x ATR14",
+        "n": 181,
+        "extraTradesVsBase": 33,
+        "portfolio": {
+          "cost": 0.45,
+          "trades": 3971,
+          "tradesPerYear": 248.3,
+          "totalUsd": 1581.96,
+          "totalUsdPerYear": 98.92,
+          "worstSingleDayUsd": -58.913,
+          "worstSingleDay": "2025-12-28T22:00:00.000Z",
+          "maxDrawdownDailyUsd": -318.03,
+          "maxDrawdownTradeUsd": -318.03,
+          "correlationDailyPnl": 0.265,
+          "daysBothOpen": 172,
+          "daysBothOpenPerYear": 10.8,
+          "tradingDaysWithEitherRule": 3799
+        }
+      },
+      {
+        "id": "strong-body-0.2",
+        "label": "Strong-day, body > 0.2 x ATR14",
+        "n": 194,
+        "extraTradesVsBase": 46,
+        "portfolio": {
+          "cost": 0.45,
+          "trades": 3984,
+          "tradesPerYear": 249.1,
+          "totalUsd": 1619.62,
+          "totalUsdPerYear": 101.28,
+          "worstSingleDayUsd": -58.913,
+          "worstSingleDay": "2025-12-28T22:00:00.000Z",
+          "maxDrawdownDailyUsd": -319.56,
+          "maxDrawdownTradeUsd": -319.56,
+          "correlationDailyPnl": 0.262,
+          "daysBothOpen": 184,
+          "daysBothOpenPerYear": 11.5,
+          "tradingDaysWithEitherRule": 3800
+        }
+      },
+      {
+        "id": "strong-body-none",
+        "label": "Strong-day, body filter dropped",
+        "n": 207,
+        "extraTradesVsBase": 59,
+        "portfolio": {
+          "cost": 0.45,
+          "trades": 3997,
+          "tradesPerYear": 249.9,
+          "totalUsd": 1586.49,
+          "totalUsdPerYear": 99.21,
+          "worstSingleDayUsd": -58.913,
+          "worstSingleDay": "2025-12-28T22:00:00.000Z",
+          "maxDrawdownDailyUsd": -319.56,
+          "maxDrawdownTradeUsd": -319.56,
+          "correlationDailyPnl": 0.269,
+          "daysBothOpen": 197,
+          "daysBothOpenPerYear": 12.3,
+          "tradingDaysWithEitherRule": 3800
+        }
+      },
+      {
+        "id": "strong-window2",
+        "label": "Strong-day two-day entry window",
+        "n": 182,
+        "extraTradesVsBase": 34,
+        "portfolio": {
+          "cost": 0.45,
+          "trades": 3972,
+          "tradesPerYear": 248.4,
+          "totalUsd": 1601.18,
+          "totalUsdPerYear": 100.13,
+          "worstSingleDayUsd": -58.913,
+          "worstSingleDay": "2025-12-28T22:00:00.000Z",
+          "maxDrawdownDailyUsd": -307.23,
+          "maxDrawdownTradeUsd": -307.23,
+          "correlationDailyPnl": 0.261,
+          "daysBothOpen": 172,
+          "daysBothOpenPerYear": 10.8,
+          "tradingDaysWithEitherRule": 3800
+        }
+      },
+      {
+        "id": "strong-lb30",
+        "label": "Strong-day, prior 30-day high",
+        "n": 171,
+        "extraTradesVsBase": 23,
+        "portfolio": {
+          "cost": 0.45,
+          "trades": 3961,
+          "tradesPerYear": 247.7,
+          "totalUsd": 1504.33,
+          "totalUsdPerYear": 94.07,
+          "worstSingleDayUsd": -58.913,
+          "worstSingleDay": "2025-12-28T22:00:00.000Z",
+          "maxDrawdownDailyUsd": -307.32,
+          "maxDrawdownTradeUsd": -307.32,
+          "correlationDailyPnl": 0.251,
+          "daysBothOpen": 161,
+          "daysBothOpenPerYear": 10.1,
+          "tradingDaysWithEitherRule": 3800
+        }
+      },
+      {
+        "id": "strong-lb40",
+        "label": "Strong-day, prior 40-day high",
+        "n": 154,
+        "extraTradesVsBase": 6,
+        "portfolio": {
+          "cost": 0.45,
+          "trades": 3944,
+          "tradesPerYear": 246.6,
+          "totalUsd": 1535.13,
+          "totalUsdPerYear": 96,
+          "worstSingleDayUsd": -58.913,
+          "worstSingleDay": "2025-12-28T22:00:00.000Z",
+          "maxDrawdownDailyUsd": -307.32,
+          "maxDrawdownTradeUsd": -307.32,
+          "correlationDailyPnl": 0.25,
+          "daysBothOpen": 145,
+          "daysBothOpenPerYear": 9.1,
+          "tradingDaysWithEitherRule": 3799
+        }
+      }
+    ]
+  },
+  "summary": {
+    "criteria": "t > 4, DSR > 0.95, trades >= 2 x baseline trades (baseline 148 => at least 296 trades, about 18.6/yr)",
+    "qualifiers": [],
+    "answer": "no",
+    "nextTest": "test the two-day window combined with the body > 0.2 threshold as one pre-registered strong-day variant, because body > 0.2 is the best gate-passing body row and the two-day window adds trades without changing the stop, target or exit"
+  },
+  "trialIds": [
+    "strong-body-0.4",
+    "strong-body-0.2",
+    "strong-body-none",
+    "strong-window2",
+    "strong-lb30",
+    "strong-lb40"
+  ],
+  "rows": [
+    {
+      "id": "base-strong",
+      "family": "baseline",
+      "label": "Current strong-day (baseline)",
+      "rule": "close>SMA200, close>prior 50-day high, body>0.6 ATR14; buy next 22:00 UTC open; stop 0.45 ATR14; target 0.6R; exit 06:00 UTC",
+      "extra": {},
+      "isNewTrial": false,
+      "n": 148,
+      "tradesPerYear": 9.3,
+      "risk": {
+        "hasFixedStop": true,
+        "noStop": false,
+        "worstCaseUsdAt001Lot": 36.92,
+        "worstExitLossUsd": 31.34,
+        "note": "Strong-day fixed stop 0.45 x ATR14. At 0.01 lot (1 oz), the stop distance in USD/oz equals the USD risk; worst case is the widest stop in the sample."
+      },
+      "perCost": {
+        "0.20": {
+          "n": 148,
+          "tradesPerYear": 9.3,
+          "winrate": 71.6,
+          "grossExpectancy": 0.2814,
+          "netExpectancy": 0.2606,
+          "tStat": 6.84,
+          "maxDrawdownR": -2.65,
+          "blocks": [
+            0.222,
+            0.293,
+            0.261
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.34,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 6,
+          "targeted": 90,
+          "timeExited": 52,
+          "dsr": 0.9919,
+          "sharpeAnnual": 1.711,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.24": {
+          "n": 148,
+          "tradesPerYear": 9.3,
+          "winrate": 71.6,
+          "grossExpectancy": 0.2814,
+          "netExpectancy": 0.2565,
+          "tStat": 6.73,
+          "maxDrawdownR": -2.68,
+          "blocks": [
+            0.217,
+            0.287,
+            0.258
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.34,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 6,
+          "targeted": 90,
+          "timeExited": 52,
+          "dsr": 0.9958,
+          "sharpeAnnual": 1.683,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.30": {
+          "n": 148,
+          "tradesPerYear": 9.3,
+          "winrate": 71.6,
+          "grossExpectancy": 0.2814,
+          "netExpectancy": 0.2503,
+          "tStat": 6.57,
+          "maxDrawdownR": -2.71,
+          "blocks": [
+            0.21,
+            0.278,
+            0.254
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.34,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 6,
+          "targeted": 90,
+          "timeExited": 52,
+          "dsr": 0.9982,
+          "sharpeAnnual": 1.643,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.45": {
+          "n": 148,
+          "tradesPerYear": 9.3,
+          "winrate": 71.6,
+          "grossExpectancy": 0.2814,
+          "netExpectancy": 0.2347,
+          "tStat": 6.16,
+          "maxDrawdownR": -2.81,
+          "blocks": [
+            0.193,
+            0.255,
+            0.244
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.34,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 6,
+          "targeted": 90,
+          "timeExited": 52,
+          "dsr": 0.9988,
+          "sharpeAnnual": 1.54,
+          "pass": true,
+          "failReasons": []
+        }
+      }
+    },
+    {
+      "id": "strong-body-0.4",
+      "family": "body",
+      "label": "Strong-day, body > 0.4 x ATR14",
+      "rule": "close>SMA200, close>prior 50-day high, body > 0.4 x ATR14; buy next 22:00 UTC open; stop 0.45 ATR14; target 0.6R; exit 06:00 UTC",
+      "extra": {
+        "extraTradesVsBase": 33,
+        "tDropPerExtraTrade": 0.0367
+      },
+      "isNewTrial": true,
+      "n": 181,
+      "tradesPerYear": 11.3,
+      "risk": {
+        "hasFixedStop": true,
+        "noStop": false,
+        "worstCaseUsdAt001Lot": 36.92,
+        "worstExitLossUsd": 31.34,
+        "note": "Strong-day fixed stop 0.45 x ATR14. At 0.01 lot (1 oz), the stop distance in USD/oz equals the USD risk; worst case is the widest stop in the sample."
+      },
+      "perCost": {
+        "0.20": {
+          "n": 181,
+          "tradesPerYear": 11.3,
+          "winrate": 68,
+          "grossExpectancy": 0.2296,
+          "netExpectancy": 0.2089,
+          "tStat": 5.65,
+          "maxDrawdownR": -2.25,
+          "blocks": [
+            0.129,
+            0.226,
+            0.239
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.36,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 11,
+          "targeted": 101,
+          "timeExited": 69,
+          "dsr": 0.841,
+          "sharpeAnnual": 1.414,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.841 (needs >= 0.95)"
+          ]
+        },
+        "0.24": {
+          "n": 181,
+          "tradesPerYear": 11.3,
+          "winrate": 68,
+          "grossExpectancy": 0.2296,
+          "netExpectancy": 0.2048,
+          "tStat": 5.54,
+          "maxDrawdownR": -2.28,
+          "blocks": [
+            0.125,
+            0.22,
+            0.236
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.36,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 11,
+          "targeted": 101,
+          "timeExited": 69,
+          "dsr": 0.8987,
+          "sharpeAnnual": 1.385,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.8987 (needs >= 0.95)"
+          ]
+        },
+        "0.30": {
+          "n": 181,
+          "tradesPerYear": 11.3,
+          "winrate": 67.4,
+          "grossExpectancy": 0.2296,
+          "netExpectancy": 0.1986,
+          "tStat": 5.37,
+          "maxDrawdownR": -2.33,
+          "blocks": [
+            0.118,
+            0.211,
+            0.232
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.36,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 11,
+          "targeted": 101,
+          "timeExited": 69,
+          "dsr": 0.944,
+          "sharpeAnnual": 1.343,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.944 (needs >= 0.95)"
+          ]
+        },
+        "0.45": {
+          "n": 181,
+          "tradesPerYear": 11.3,
+          "winrate": 67.4,
+          "grossExpectancy": 0.2296,
+          "netExpectancy": 0.183,
+          "tStat": 4.95,
+          "maxDrawdownR": -2.47,
+          "blocks": [
+            0.101,
+            0.19,
+            0.221
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.36,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 11,
+          "targeted": 101,
+          "timeExited": 69,
+          "dsr": 0.9485,
+          "sharpeAnnual": 1.237,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.9485 (needs >= 0.95)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "strong-body-0.2",
+      "family": "body",
+      "label": "Strong-day, body > 0.2 x ATR14",
+      "rule": "close>SMA200, close>prior 50-day high, body > 0.2 x ATR14; buy next 22:00 UTC open; stop 0.45 ATR14; target 0.6R; exit 06:00 UTC",
+      "extra": {
+        "extraTradesVsBase": 46,
+        "tDropPerExtraTrade": 0.0185
+      },
+      "isNewTrial": true,
+      "n": 194,
+      "tradesPerYear": 12.1,
+      "risk": {
+        "hasFixedStop": true,
+        "noStop": false,
+        "worstCaseUsdAt001Lot": 36.92,
+        "worstExitLossUsd": 31.34,
+        "note": "Strong-day fixed stop 0.45 x ATR14. At 0.01 lot (1 oz), the stop distance in USD/oz equals the USD risk; worst case is the widest stop in the sample."
+      },
+      "perCost": {
+        "0.20": {
+          "n": 194,
+          "tradesPerYear": 12.1,
+          "winrate": 69.1,
+          "grossExpectancy": 0.2327,
+          "netExpectancy": 0.2121,
+          "tStat": 6.05,
+          "maxDrawdownR": -2.51,
+          "blocks": [
+            0.119,
+            0.243,
+            0.24
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.31,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 11,
+          "targeted": 106,
+          "timeExited": 77,
+          "dsr": 0.9552,
+          "sharpeAnnual": 1.513,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.24": {
+          "n": 194,
+          "tradesPerYear": 12.1,
+          "winrate": 69.1,
+          "grossExpectancy": 0.2327,
+          "netExpectancy": 0.208,
+          "tStat": 5.93,
+          "maxDrawdownR": -2.56,
+          "blocks": [
+            0.115,
+            0.237,
+            0.237
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.31,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 11,
+          "targeted": 106,
+          "timeExited": 77,
+          "dsr": 0.9755,
+          "sharpeAnnual": 1.483,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.30": {
+          "n": 194,
+          "tradesPerYear": 12.1,
+          "winrate": 68.6,
+          "grossExpectancy": 0.2327,
+          "netExpectancy": 0.2018,
+          "tStat": 5.75,
+          "maxDrawdownR": -2.62,
+          "blocks": [
+            0.108,
+            0.229,
+            0.233
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.31,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 11,
+          "targeted": 106,
+          "timeExited": 77,
+          "dsr": 0.9886,
+          "sharpeAnnual": 1.439,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.45": {
+          "n": 194,
+          "tradesPerYear": 12.1,
+          "winrate": 68,
+          "grossExpectancy": 0.2327,
+          "netExpectancy": 0.1863,
+          "tStat": 5.31,
+          "maxDrawdownR": -2.79,
+          "blocks": [
+            0.09,
+            0.207,
+            0.222
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.31,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 11,
+          "targeted": 106,
+          "timeExited": 77,
+          "dsr": 0.9895,
+          "sharpeAnnual": 1.327,
+          "pass": true,
+          "failReasons": []
+        }
+      }
+    },
+    {
+      "id": "strong-body-none",
+      "family": "body",
+      "label": "Strong-day, body filter dropped",
+      "rule": "close>SMA200, close>prior 50-day high, body filter dropped entirely; buy next 22:00 UTC open; stop 0.45 ATR14; target 0.6R; exit 06:00 UTC",
+      "extra": {
+        "extraTradesVsBase": 59,
+        "tDropPerExtraTrade": 0.0222
+      },
+      "isNewTrial": true,
+      "n": 207,
+      "tradesPerYear": 12.9,
+      "risk": {
+        "hasFixedStop": true,
+        "noStop": false,
+        "worstCaseUsdAt001Lot": 36.92,
+        "worstExitLossUsd": 31.34,
+        "note": "Strong-day fixed stop 0.45 x ATR14. At 0.01 lot (1 oz), the stop distance in USD/oz equals the USD risk; worst case is the widest stop in the sample."
+      },
+      "perCost": {
+        "0.20": {
+          "n": 207,
+          "tradesPerYear": 12.9,
+          "winrate": 68.1,
+          "grossExpectancy": 0.215,
+          "netExpectancy": 0.1941,
+          "tStat": 5.6,
+          "maxDrawdownR": -3.17,
+          "blocks": [
+            0.095,
+            0.224,
+            0.224
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.16,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 13,
+          "targeted": 110,
+          "timeExited": 84,
+          "dsr": 0.839,
+          "sharpeAnnual": 1.401,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.839 (needs >= 0.95)"
+          ]
+        },
+        "0.24": {
+          "n": 207,
+          "tradesPerYear": 12.9,
+          "winrate": 68.1,
+          "grossExpectancy": 0.215,
+          "netExpectancy": 0.1899,
+          "tStat": 5.48,
+          "maxDrawdownR": -3.21,
+          "blocks": [
+            0.09,
+            0.218,
+            0.221
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.16,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 13,
+          "targeted": 110,
+          "timeExited": 84,
+          "dsr": 0.8991,
+          "sharpeAnnual": 1.371,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.8991 (needs >= 0.95)"
+          ]
+        },
+        "0.30": {
+          "n": 207,
+          "tradesPerYear": 12.9,
+          "winrate": 67.6,
+          "grossExpectancy": 0.215,
+          "netExpectancy": 0.1837,
+          "tStat": 5.3,
+          "maxDrawdownR": -3.28,
+          "blocks": [
+            0.083,
+            0.21,
+            0.217
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.16,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 13,
+          "targeted": 110,
+          "timeExited": 84,
+          "dsr": 0.9448,
+          "sharpeAnnual": 1.325,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.9448 (needs >= 0.95)"
+          ]
+        },
+        "0.45": {
+          "n": 207,
+          "tradesPerYear": 12.9,
+          "winrate": 67.1,
+          "grossExpectancy": 0.215,
+          "netExpectancy": 0.1681,
+          "tStat": 4.85,
+          "maxDrawdownR": -3.45,
+          "blocks": [
+            0.066,
+            0.188,
+            0.206
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.16,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 13,
+          "targeted": 110,
+          "timeExited": 84,
+          "dsr": 0.9429,
+          "sharpeAnnual": 1.212,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.9429 (needs >= 0.95)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "strong-window2",
+      "family": "window",
+      "label": "Strong-day two-day entry window",
+      "rule": "current strong-day entry plus a second entry next day if the day after the signal closes above its prior 50-day high; second entry uses that day's ATR14, stop 0.45 ATR14, target 0.6R, exit 06:00 UTC",
+      "extra": {
+        "secondEntries": 72,
+        "firstEntries": 110,
+        "extraTradesVsBase": 34,
+        "tDropPerExtraTrade": 0.0259
+      },
+      "isNewTrial": true,
+      "n": 182,
+      "tradesPerYear": 11.4,
+      "risk": {
+        "hasFixedStop": true,
+        "noStop": false,
+        "worstCaseUsdAt001Lot": 36.92,
+        "worstExitLossUsd": 31.34,
+        "note": "Strong-day fixed stop 0.45 x ATR14. At 0.01 lot (1 oz), the stop distance in USD/oz equals the USD risk; worst case is the widest stop in the sample."
+      },
+      "perCost": {
+        "0.20": {
+          "n": 182,
+          "tradesPerYear": 11.4,
+          "winrate": 68.7,
+          "grossExpectancy": 0.238,
+          "netExpectancy": 0.2176,
+          "tStat": 5.99,
+          "maxDrawdownR": -3.41,
+          "blocks": [
+            0.121,
+            0.239,
+            0.252
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.51,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 10,
+          "targeted": 102,
+          "timeExited": 70,
+          "dsr": 0.9391,
+          "sharpeAnnual": 1.498,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.9391 (needs >= 0.95)"
+          ]
+        },
+        "0.24": {
+          "n": 182,
+          "tradesPerYear": 11.4,
+          "winrate": 68.7,
+          "grossExpectancy": 0.238,
+          "netExpectancy": 0.2135,
+          "tStat": 5.88,
+          "maxDrawdownR": -3.45,
+          "blocks": [
+            0.117,
+            0.233,
+            0.25
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.51,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 10,
+          "targeted": 102,
+          "timeExited": 70,
+          "dsr": 0.9656,
+          "sharpeAnnual": 1.469,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.30": {
+          "n": 182,
+          "tradesPerYear": 11.4,
+          "winrate": 68.1,
+          "grossExpectancy": 0.238,
+          "netExpectancy": 0.2074,
+          "tStat": 5.71,
+          "maxDrawdownR": -3.51,
+          "blocks": [
+            0.11,
+            0.224,
+            0.246
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.51,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 10,
+          "targeted": 102,
+          "timeExited": 70,
+          "dsr": 0.9836,
+          "sharpeAnnual": 1.427,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.45": {
+          "n": 182,
+          "tradesPerYear": 11.4,
+          "winrate": 68.1,
+          "grossExpectancy": 0.238,
+          "netExpectancy": 0.1921,
+          "tStat": 5.28,
+          "maxDrawdownR": -3.67,
+          "blocks": [
+            0.093,
+            0.203,
+            0.235
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.51,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 10,
+          "targeted": 102,
+          "timeExited": 70,
+          "dsr": 0.986,
+          "sharpeAnnual": 1.321,
+          "pass": true,
+          "failReasons": []
+        }
+      }
+    },
+    {
+      "id": "strong-lb30",
+      "family": "lookback",
+      "label": "Strong-day, prior 30-day high",
+      "rule": "close>SMA200, close>prior 30-day high, body>0.6 ATR14; buy next 22:00 UTC open; stop 0.45 ATR14; target 0.6R; exit 06:00 UTC",
+      "extra": {
+        "extraTradesVsBase": 23,
+        "tDropPerExtraTrade": 0.0513
+      },
+      "isNewTrial": true,
+      "n": 171,
+      "tradesPerYear": 10.7,
+      "risk": {
+        "hasFixedStop": true,
+        "noStop": false,
+        "worstCaseUsdAt001Lot": 36.92,
+        "worstExitLossUsd": 31.34,
+        "note": "Strong-day fixed stop 0.45 x ATR14. At 0.01 lot (1 oz), the stop distance in USD/oz equals the USD risk; worst case is the widest stop in the sample."
+      },
+      "perCost": {
+        "0.20": {
+          "n": 171,
+          "tradesPerYear": 10.7,
+          "winrate": 65.5,
+          "grossExpectancy": 0.2309,
+          "netExpectancy": 0.2093,
+          "tStat": 5.72,
+          "maxDrawdownR": -2.79,
+          "blocks": [
+            0.182,
+            0.247,
+            0.2
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 11.9,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 8,
+          "targeted": 94,
+          "timeExited": 69,
+          "dsr": 0.8664,
+          "sharpeAnnual": 1.431,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.8664 (needs >= 0.95)"
+          ]
+        },
+        "0.24": {
+          "n": 171,
+          "tradesPerYear": 10.7,
+          "winrate": 65.5,
+          "grossExpectancy": 0.2309,
+          "netExpectancy": 0.205,
+          "tStat": 5.6,
+          "maxDrawdownR": -2.82,
+          "blocks": [
+            0.177,
+            0.24,
+            0.197
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 11.9,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 8,
+          "targeted": 94,
+          "timeExited": 69,
+          "dsr": 0.9155,
+          "sharpeAnnual": 1.401,
+          "pass": false,
+          "failReasons": [
+            "DSR 0.9155 (needs >= 0.95)"
+          ]
+        },
+        "0.30": {
+          "n": 171,
+          "tradesPerYear": 10.7,
+          "winrate": 65.5,
+          "grossExpectancy": 0.2309,
+          "netExpectancy": 0.1985,
+          "tStat": 5.43,
+          "maxDrawdownR": -2.86,
+          "blocks": [
+            0.17,
+            0.231,
+            0.192
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 11.9,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 8,
+          "targeted": 94,
+          "timeExited": 69,
+          "dsr": 0.9531,
+          "sharpeAnnual": 1.357,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.45": {
+          "n": 171,
+          "tradesPerYear": 10.7,
+          "winrate": 65.5,
+          "grossExpectancy": 0.2309,
+          "netExpectancy": 0.1823,
+          "tStat": 4.98,
+          "maxDrawdownR": -2.97,
+          "blocks": [
+            0.153,
+            0.207,
+            0.181
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 11.9,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 8,
+          "targeted": 94,
+          "timeExited": 69,
+          "dsr": 0.9541,
+          "sharpeAnnual": 1.246,
+          "pass": true,
+          "failReasons": []
+        }
+      }
+    },
+    {
+      "id": "strong-lb40",
+      "family": "lookback",
+      "label": "Strong-day, prior 40-day high",
+      "rule": "close>SMA200, close>prior 40-day high, body>0.6 ATR14; buy next 22:00 UTC open; stop 0.45 ATR14; target 0.6R; exit 06:00 UTC",
+      "extra": {
+        "extraTradesVsBase": 6,
+        "tDropPerExtraTrade": 0.085
+      },
+      "isNewTrial": true,
+      "n": 154,
+      "tradesPerYear": 9.6,
+      "risk": {
+        "hasFixedStop": true,
+        "noStop": false,
+        "worstCaseUsdAt001Lot": 36.92,
+        "worstExitLossUsd": 31.34,
+        "note": "Strong-day fixed stop 0.45 x ATR14. At 0.01 lot (1 oz), the stop distance in USD/oz equals the USD risk; worst case is the widest stop in the sample."
+      },
+      "perCost": {
+        "0.20": {
+          "n": 154,
+          "tradesPerYear": 9.6,
+          "winrate": 69.5,
+          "grossExpectancy": 0.2623,
+          "netExpectancy": 0.2412,
+          "tStat": 6.35,
+          "maxDrawdownR": -2.79,
+          "blocks": [
+            0.188,
+            0.27,
+            0.251
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.14,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 7,
+          "targeted": 90,
+          "timeExited": 57,
+          "dsr": 0.9705,
+          "sharpeAnnual": 1.589,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.24": {
+          "n": 154,
+          "tradesPerYear": 9.6,
+          "winrate": 69.5,
+          "grossExpectancy": 0.2623,
+          "netExpectancy": 0.237,
+          "tStat": 6.24,
+          "maxDrawdownR": -2.82,
+          "blocks": [
+            0.183,
+            0.264,
+            0.248
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.14,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 7,
+          "targeted": 90,
+          "timeExited": 57,
+          "dsr": 0.9835,
+          "sharpeAnnual": 1.561,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.30": {
+          "n": 154,
+          "tradesPerYear": 9.6,
+          "winrate": 69.5,
+          "grossExpectancy": 0.2623,
+          "netExpectancy": 0.2306,
+          "tStat": 6.07,
+          "maxDrawdownR": -2.86,
+          "blocks": [
+            0.176,
+            0.255,
+            0.244
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.14,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 7,
+          "targeted": 90,
+          "timeExited": 57,
+          "dsr": 0.9922,
+          "sharpeAnnual": 1.519,
+          "pass": true,
+          "failReasons": []
+        },
+        "0.45": {
+          "n": 154,
+          "tradesPerYear": 9.6,
+          "winrate": 69.5,
+          "grossExpectancy": 0.2623,
+          "netExpectancy": 0.2148,
+          "tStat": 5.65,
+          "maxDrawdownR": -2.97,
+          "blocks": [
+            0.159,
+            0.232,
+            0.233
+          ],
+          "positiveBlocks": 3,
+          "avgStopUsd": 12.14,
+          "worstStopUsd": 36.92,
+          "worstAdverseUsd": 56.83,
+          "maxLossUsd": 31.34,
+          "stopped": 7,
+          "targeted": 90,
+          "timeExited": 57,
+          "dsr": 0.9938,
+          "sharpeAnnual": 1.413,
+          "pass": true,
+          "failReasons": []
+        }
+      }
+    }
+  ]
+}
