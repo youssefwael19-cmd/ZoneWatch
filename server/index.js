@@ -75,6 +75,8 @@ const tradeSections = require("./tradeSections");
 const shadowMod = require("./shadow");
 const shadowV1Mod = require("./shadowv1");
 const shadowR45Mod = require("./shadowr45");
+const shadowGoldStrongMod = require("./shadowgoldstrong");
+const demoRulesMod = require("./demorules");
 const manualTradesMod = require("./manualtrades");
 const tvMod = require("./tradingview");
 const costsMod = require("./costs");
@@ -1007,6 +1009,20 @@ async function buildSnapshot() {
     }
   } catch (err) {
     console.error("shadow-r45:", err.message);
+  }
+
+  // Demo-only shadow logger for gold-strong-day-break-sameday-v1 (Round 11).
+  // Log only: reads closed live 15m gold bars and writes its own
+  // shadow-gold-strong-day.json. It never places orders, posts to Discord or
+  // changes a live rule. A failure here must never affect the live watcher.
+  try {
+    const goldInst = instruments.find((i) => i.symbol === "XAUUSD");
+    if (goldInst) {
+      const shadow15m = await candlesMod.getCandles(goldInst.candleSymbol, "15m", "1y");
+      shadowGoldStrongMod.cycle({ bars: shadow15m, now: Date.now() });
+    }
+  } catch (err) {
+    console.error("shadow-gold-strong:", err.message);
   }
 
   // Initial balance breakout watch (New York open) — Nasdaq and gold
@@ -2712,6 +2728,36 @@ app.get("/api/shadow-v1", (_req, res) => {
 app.get("/api/shadow-r45", (_req, res) => {
   try {
     res.json({ ok: true, ...shadowR45Mod.status() });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// Read-only log for the demo-only gold same-day shadow rule. Its own file is
+// shadow-gold-strong-day.json; it never places an order or touches live rules.
+app.get("/api/shadow-gold-strong-day", (_req, res) => {
+  try {
+    res.json({ ok: true, ...shadowGoldStrongMod.status() });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// Demo-only rules and their fixed lab record, kept separate from /api/rules.
+app.get("/api/demo-rules", (_req, res) => {
+  try {
+    res.json({
+      ok: true,
+      demoOnly: true,
+      liveRulesChanged: false,
+      rules: demoRulesMod.list().map((rule) => ({
+        ...rule,
+        shadow: {
+          startedAt: shadowGoldStrongMod.status().startedAt,
+          summary: shadowGoldStrongMod.summary(),
+        },
+      })),
+    });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
